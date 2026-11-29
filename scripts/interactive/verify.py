@@ -4,7 +4,7 @@
 This is a development and test tool of this repository; it is not part of the release.
 See docs/ja/interactive-verification.md.
 
-  verify.py run --server PATH [--agents claude,codex] [--scenarios 1,2] [--out DIR]
+  verify.py run --server PATH [--agents claude,codex] [--scenarios 1,2] [--trial N] [--out DIR]
   verify.py build-test-server --out FILE [--goos windows]   (needs Go; for scenario 4)
   verify.py summary DIR
 
@@ -53,6 +53,17 @@ def _registered(definition) -> bool:
     return SERVER in (out.stdout + out.stderr)
 
 
+def _default_model(definition) -> str:
+    """Return Kiro's configured default model, without changing user settings."""
+    try:
+        out = _cli(definition, "chat", "--list-models", "--format", "json")
+        if out.returncode != 0:
+            return ""
+        return str(json.loads(out.stdout).get("default_model", ""))
+    except (OSError, RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError):
+        return ""
+
+
 def run(args: argparse.Namespace) -> int:
     base = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="agent-lounge-iv-"))
     base.mkdir(parents=True, exist_ok=True)
@@ -73,26 +84,42 @@ def run(args: argparse.Namespace) -> int:
         if shutil.which(d.executable) is None:
             print(f"{name}: not installed, skipped", flush=True)
             continue
-        try:
-            if _registered(d):
-                print(f"{name}: a server named {SERVER} is already registered; skipped, nothing changed", flush=True)
+        local_setup = d.local_agent_setup
+        model = _default_model(d) if name == "kiro" else ""
+        if local_setup:
+            print(f"{name}: using per-folder agent configuration (default model: {model or 'unconfirmed'})", flush=True)
+        else:
+            try:
+                if _registered(d):
+                    print(f"{name}: a server named {SERVER} is already registered; skipped, nothing changed", flush=True)
+                    continue
+            except (RuntimeError, subprocess.TimeoutExpired) as e:
+                print(f"{name}: skipped, nothing changed: {e}", flush=True)
                 continue
-        except (RuntimeError, subprocess.TimeoutExpired) as e:
-            print(f"{name}: skipped, nothing changed: {e}", flush=True)
-            continue
-        url = f"http://{args.listen}/mcp"
-        reg = _cli(d, *d.register(url, ""))
-        if reg.returncode != 0:
-            print(f"{name}: registering failed: {reg.stderr.strip()}", flush=True)
-            continue
+            url = f"http://{args.listen}/mcp"
+            reg = _cli(d, *d.register(url, ""))
+            if reg.returncode != 0:
+                print(f"{name}: registering failed: {reg.stderr.strip()}", flush=True)
+                continue
         try:
             for number in numbers:
                 title, function, only = SCENARIOS[number]
                 if only and name not in only:
                     continue
-                result = Result(scenario=f"{number}-{title}", agent=name, environment=environment(d, binary))
+                result = Result(scenario=f"{number}-{title}", agent=name, environment=environment(d, binary),
+                                trial=args.trial)
+                if name == "kiro":
+                    result.values.update({
+                        "engine": "V3",
+                        "selected_model": model or "default (not confirmed)",
+                        "actual_model": "unidentified",
+                        "permission_mode": "yolo",
+                        "trust_all_tools": True,
+                    })
                 ctx = Context(definition=d, base=base, binary=binary, listen=args.listen, result=result,
-                              test_binary=test_binary, test_passphrase=passphrase)
+                              test_binary=test_binary, test_passphrase=passphrase,
+                              kiro_model=model if name == "kiro" else "",
+                              kiro_trust_all_tools=name == "kiro")
                 began = time.monotonic()
                 print(f"{name}: scenario {number} ({title}) ...", flush=True)
                 try:
@@ -111,15 +138,16 @@ def run(args: argparse.Namespace) -> int:
                     result.write(base)
                     print(f"{name}: scenario {number}: {result.status} {result.reason[:200]}", flush=True)
                 # Scenario 6 registers with a token and unregisters; register again for the next.
-                if not _registered(d):
+                if not local_setup and not _registered(d):
                     _cli(d, *d.register(url, ""))
         finally:
-            try:
-                _cli(d, *d.unregister)
-                if _registered(d):
-                    print(f"{name}: warning: {SERVER} is still registered", flush=True)
-            except (RuntimeError, subprocess.TimeoutExpired) as e:
-                print(f"{name}: warning: could not confirm that {SERVER} was unregistered: {e}", flush=True)
+            if not local_setup:
+                try:
+                    _cli(d, *d.unregister)
+                    if _registered(d):
+                        print(f"{name}: warning: {SERVER} is still registered", flush=True)
+                except (RuntimeError, subprocess.TimeoutExpired) as e:
+                    print(f"{name}: warning: could not confirm that {SERVER} was unregistered: {e}", flush=True)
     print(json.dumps(summary(base), ensure_ascii=False, indent=1))
     return 0
 
@@ -156,7 +184,8 @@ def build_test_server(args: argparse.Namespace) -> int:
         if args.goos:
             env["GOOS"] = args.goos
             env["GOARCH"] = args.goarch
-        subprocess.run(["go", "build", "-trimpath", "-ldflags", f"-X github.com/hondarer/agent-lounge-mcp/internal/tools.passphrase={passphrase}",
+        subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-ldflags",
+                        f"-X github.com/hondarer/agent-lounge-mcp/internal/tools.passphrase={passphrase}",
                         "-o", str(out), "./cmd/agent-lounge-mcp"], cwd=src, env=env, check=True)
     Path(str(out) + ".json").write_text(json.dumps({"passphrase": passphrase}) + "\n", encoding="utf-8")
     print(f"built {out} (the passphrase is in {out}.json)")
@@ -171,6 +200,7 @@ def main() -> int:
     r.add_argument("--test-server", help="executable from build-test-server, for scenario 4")
     r.add_argument("--agents", help=f"comma-separated, from {','.join(DEFINITIONS)} (default: all)")
     r.add_argument("--scenarios", help=f"comma-separated, from {','.join(SCENARIOS)} (default: all)")
+    r.add_argument("--trial", type=int, default=1, help="trial number (default: 1; later trials are saved separately)")
     r.add_argument("--listen", default="127.0.0.1:7799", help="address of the check server")
     r.add_argument("--out", help="check folder (default: a new temporary folder)")
     b = sub.add_parser("build-test-server", help="build the executable of scenario 4 (needs Go)")
@@ -181,6 +211,8 @@ def main() -> int:
     s.add_argument("folder")
     args = p.parse_args()
     if args.command == "run":
+        if args.trial < 1:
+            r.error("--trial must be at least 1")
         return run(args)
     if args.command == "build-test-server":
         return build_test_server(args)

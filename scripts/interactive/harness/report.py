@@ -19,11 +19,15 @@ class Result:
     status: str = "done"
     reason: str = ""
     values: dict[str, Any] = field(default_factory=dict)
+    trial: int = 1
     started: str = field(default_factory=lambda: time.strftime("%Y-%m-%dT%H:%M:%S%z"))
     seconds: float = 0
 
     def write(self, base: Path) -> Path:
-        path = base / self.scenario / self.agent / "result.json"
+        path = base / self.scenario / self.agent
+        if self.trial > 1:
+            path /= f"trial-{self.trial}"
+        path /= "result.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return path
@@ -32,6 +36,6 @@ class Result:
 def summary(base: Path) -> list[dict[str, Any]]:
     """Every result under base, in scenario and CLI order."""
     out = []
-    for path in sorted(base.glob("*/*/result.json")):
+    for path in sorted(base.glob("*/*/result.json")) + sorted(base.glob("*/*/trial-*/result.json")):
         out.append(json.loads(path.read_text(encoding="utf-8")))
     return out

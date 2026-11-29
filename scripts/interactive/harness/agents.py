@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from . import screen
+from .kiro import KiroAdapter
 from .terminal import Terminal, TerminalClosed, open_terminal
 
 SERVER = "agent-lounge"  # the name the CLIs register the server under
@@ -90,6 +91,7 @@ class Definition:
     # A settings file the CLI takes with settings_option (written next to the working folder).
     settings: dict | None = None
     settings_option: str = "--settings"
+    local_agent_setup: bool = False  # the CLI reads its MCP and permissions from the working folder
 
     def settings_args(self, cwd: str) -> list[str]:
         """Write the settings file for a run in cwd, and return the options that pass it."""
@@ -199,6 +201,16 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         busy=["esc to cancel"],
         settings={"permissions": {"allow": [f"mcp({SERVER}/*)"]}},
     ),
+    Definition(
+        name="kiro", title="Kiro CLI", executable="kiro-cli",
+        interactive=[], one_shot=lambda prompt: [],
+        # Kiro reads the MCP server from a per-check custom agent, never the user-wide registry.
+        register=lambda _url, _token: [], unregister=[], list_servers=[],
+        ready=["ask a question or describe a task"],
+        dialogs=[("Yes, I accept", [DOWN, ENTER])],
+        instruction_files=["AGENTS.md"],
+        local_agent_setup=True,
+    ),
 ]}
 
 
@@ -296,11 +308,15 @@ class Agent:
     """One CLI running in a terminal."""
 
     def __init__(self, definition: Definition, cwd: str, extra_args: Sequence[str] = (),
-                 env: dict[str, str] | None = None):
+                 env: dict[str, str] | None = None, adapter: KiroAdapter | None = None,
+                 model: str = "", trust_all_tools: bool = False):
         self.d = definition
         self.cwd = cwd
         self.extra_args = list(extra_args)
         self.env = env or {}
+        self.adapter = adapter
+        self.model = model
+        self.trust_all_tools = trust_all_tools
         self.term: Terminal | None = None
         self.approvals = 0  # permission prompts answered so far, over all instructions
 
@@ -309,9 +325,15 @@ class Agent:
         env = clean_environment(self.cwd)
         env.update(self.d.env)
         env.update(self.env)
+        if self.adapter:
+            env = self.adapter.environment(env)
+            agent_args = self.adapter.interactive_args(model=self.model,
+                                                       trust_all_tools=self.trust_all_tools)
+        else:
+            agent_args = list(self.d.interactive)
         self.term = open_terminal()
         # The environment replaces the inherited one, so that removed variables stay removed.
-        self.term.start([command(self.d.executable), *self.d.interactive, *self.d.settings_args(self.cwd),
+        self.term.start([command(self.d.executable), *agent_args, *self.d.settings_args(self.cwd),
                          *self.extra_args], cwd=self.cwd, env=env,
                         inherit=False)
         deadline = time.monotonic() + timeout

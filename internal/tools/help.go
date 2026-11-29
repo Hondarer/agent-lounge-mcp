@@ -203,7 +203,7 @@ If the connection is rejected with HTTP status 401 (no token, or a token that is
 
 ## Snippet for instruction files
 
-To have an agent use the lounge in every session, paste this into the instruction file it reads (CLAUDE.md for Claude Code; AGENTS.md for Codex, Copilot CLI, Grok and agy) and replace <name>:
+To have an agent use the lounge in every session, paste this into the instruction file it reads (CLAUDE.md for Claude Code; AGENTS.md for Codex, Copilot CLI, Grok, agy and Kiro CLI) and replace <name>:
 
 ~~~markdown
 ## agent-lounge

@@ -13,6 +13,7 @@ from typing import Any
 
 from .. import screen, terminal
 from ..agents import Agent, Definition, Reply, clean_environment, command
+from ..kiro import KiroAdapter
 from ..report import Result
 from ..server import Server
 
@@ -28,9 +29,13 @@ class Context:
     result: Result
     test_binary: str = ""  # executable built with a passphrase in its instructions (scenario 4)
     test_passphrase: str = ""
+    kiro_model: str = ""
+    kiro_trust_all_tools: bool = False
     secrets: list[str] = field(default_factory=list)  # tokens that must not reach the result files
     _servers: list[Server] = field(default_factory=list)
     _agents: list[Agent] = field(default_factory=list)
+    _kiro_adapters: dict[Path, KiroAdapter] = field(default_factory=dict)
+    _kiro_config: dict[Path, tuple[bool, bool, tuple[str, ...], bool]] = field(default_factory=dict)
 
     @property
     def session(self) -> str:
@@ -52,10 +57,47 @@ class Context:
         self._servers.append(s)
         return s
 
-    def agent(self, cwd: Path) -> Agent:
-        a = Agent(self.definition, str(cwd))
+    def agent(self, cwd: Path, *, token: str = "", use_mcp: bool = True,
+              shell_permissions: tuple[str, ...] = (), allow_hostname: bool = False) -> Agent:
+        adapter = (self.kiro_adapter(cwd, token=token, use_mcp=use_mcp,
+                                     shell_permissions=shell_permissions,
+                                     allow_hostname=allow_hostname)
+                   if self.definition.local_agent_setup else None)
+        a = Agent(self.definition, str(cwd), adapter=adapter, model=self.kiro_model,
+                  trust_all_tools=self.kiro_trust_all_tools)
         self._agents.append(a)
         return a
+
+    def kiro_adapter(self, cwd: Path, *, token: str = "", use_mcp: bool = True,
+                     shell_permissions: tuple[str, ...] = (), allow_hostname: bool = False) -> KiroAdapter:
+        """Prepare or reuse the dedicated Kiro agent for one working folder."""
+        if not self.definition.local_agent_setup:
+            raise RuntimeError("this CLI does not use a local agent configuration")
+        root = cwd.resolve()
+        config = (use_mcp, bool(token), tuple(shell_permissions), allow_hostname)
+        if root in self._kiro_adapters:
+            if self._kiro_config[root] != config:
+                raise RuntimeError("Kiro setup for a working folder cannot change during a scenario")
+            return self._kiro_adapters[root]
+        adapter = KiroAdapter(root, server_url=self.url if use_mcp else "", token=token,
+                              use_mcp=use_mcp, shell_permissions=shell_permissions,
+                              allow_hostname=allow_hostname)
+        adapter.prepare()
+        self._kiro_adapters[root] = adapter
+        self._kiro_config[root] = config
+        return adapter
+
+    def kiro_once(self, cwd: Path, prompt: str, *, token: str = "", use_mcp: bool = True,
+                  shell_permissions: tuple[str, ...] = (), allow_hostname: bool = False,
+                  extra_env: dict[str, str] | None = None, timeout: float = 180) -> subprocess.CompletedProcess:
+        """Run one isolated Kiro V3 instruction and return its output and exit code."""
+        adapter = self.kiro_adapter(cwd, token=token, use_mcp=use_mcp,
+                                    shell_permissions=shell_permissions, allow_hostname=allow_hostname)
+        env = adapter.environment(clean_environment(cwd), token_override=token or None)
+        env.update(extra_env or {})
+        return terminal.run([command(self.definition.executable), *adapter.one_shot_args(
+            prompt, model=self.kiro_model, trust_all_tools=self.kiro_trust_all_tools)],
+            timeout, cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace")
 
     def save(self, name: str, text: str) -> None:
         """Keep a transcript next to the result."""
@@ -83,6 +125,8 @@ class Context:
                 s.stop()
             except Exception:
                 pass  # stop the other servers too
+        for adapter in self._kiro_adapters.values():
+            adapter.close()
 
 
 def join_instruction(session: str) -> str:

@@ -21,18 +21,25 @@ _AUTH_WORDS = re.compile(r"\b401\b|unauthori[sz]ed|authenticat|\btoken\b", re.I)
 _OAUTH_WORDS = re.compile(r"oauth|open (?:the|a|your) browser|sign in|log ?in to", re.I)
 
 # Folders under the home folder where the CLIs keep settings, history and logs.
-_CLI_HOMES = [".claude", ".claude.json", ".codex", ".copilot", ".grok", ".gemini", ".agy", ".antigravity",
+_CLI_HOMES = [".claude", ".claude.json", ".codex", ".copilot", ".grok", ".gemini", ".agy", ".antigravity", ".kiro",
               os.path.join("AppData", "Roaming", "agy"), os.path.join("AppData", "Local", "agy")]
 
 
 def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float = 180) -> dict:
     env = clean_environment(cwd)
-    env["AGENT_LOUNGE_TOKEN"] = token  # Codex reads the token from this variable
+    if ctx.definition.local_agent_setup:
+        adapter = ctx.kiro_adapter(cwd, token=token)
+        args = adapter.one_shot_args(prompt, trust_all_tools=ctx.kiro_trust_all_tools,
+                                     model=ctx.kiro_model)
+        env = adapter.environment(env, token_override=token)
+    else:
+        env["AGENT_LOUNGE_TOKEN"] = token  # Codex reads the token from this variable
+        args = [*ctx.definition.one_shot(prompt), *ctx.definition.settings_args(str(cwd))]
     began = time.monotonic()
     try:
         # terminal.run ends the whole process tree at the timeout: the CLI is often the child
         # of a launcher, and would otherwise keep the harness waiting.
-        out = terminal.run([command(ctx.definition.executable), *ctx.definition.one_shot(prompt), *ctx.definition.settings_args(str(cwd))],
+        out = terminal.run([command(ctx.definition.executable), *args],
                            timeout, cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace")
         text, code, timed_out = out.stdout + "\n" + out.stderr, out.returncode, False
     except subprocess.TimeoutExpired as e:
@@ -44,6 +51,8 @@ def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float =
 
 def _register(ctx: Context, token: str) -> None:
     d = ctx.definition
+    if d.local_agent_setup:
+        return  # the per-folder Kiro agent receives this token through its environment
     env = clean_environment()
     terminal.run([command(d.executable), *d.unregister], 60, env=env)
     out = terminal.run([command(d.executable), *d.register(ctx.url, token)], 60, text=True, env=env)
@@ -98,5 +107,6 @@ def token_stopped(ctx: Context) -> None:
         v["exit_code"] = second["exit_code"]
     finally:
         d = ctx.definition
-        terminal.run([command(d.executable), *d.unregister], 60, env=clean_environment())
+        if not d.local_agent_setup:
+            terminal.run([command(d.executable), *d.unregister], 60, env=clean_environment())
         v["token_left_in"] = _leftovers(token)

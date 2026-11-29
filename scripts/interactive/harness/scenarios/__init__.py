@@ -9,5 +9,5 @@ SCENARIOS = {
     "3": ("join-again", interactive.join_again, ()),
     "4": ("server-instructions", guidance.server_instructions, ()),
     "5": ("instruction-files", guidance.instruction_files, ()),
-    "6": ("token-stopped", unauthorized.token_stopped, ("codex", "copilot", "agy")),
+    "6": ("token-stopped", unauthorized.token_stopped, ("codex", "copilot", "agy", "kiro")),
 }

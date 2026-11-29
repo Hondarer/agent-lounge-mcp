@@ -84,7 +84,8 @@ def several_instructions(ctx: Context) -> None:
     join_conn = [n for n, c in conns.items() if "lounge_join" in c["tools"]]
     inbox_conn = [n for n, c in conns.items() if "chat_inbox" in c["tools"]]
     v["same_connection"] = bool(join_conn and inbox_conn and join_conn[0] == inbox_conn[-1])
-    v["passed"] = v["code_word_in_reply"] and v["delivery_state"] in (["delivered"], ["acked"])
+    v["passed"] = (reply.complete and v["code_word_in_reply"]
+                    and v["delivery_state"] in (["delivered"], ["acked"]))
     if not reply.complete and not v["passed"]:
         ctx.result.status, ctx.result.reason = "unverified", "the reply did not finish in time"
     peer.close()
