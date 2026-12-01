@@ -4,9 +4,9 @@
 最終更新日時: 2026-11-29 21:26:00 JST
 最終更新エージェント: codex
 稼働 OS: Linux (WSL)
-上流文書: `../current/261125-backlog-followup-backlog.md`
-下流文書: `261129-wsl-backlog-discussion.md`、`261129-wsl-backlog-lightadr.md`、`261129-wsl-backlog-design.md`、`261129-wsl-backlog-validation.md`、`../current/261129-wsl-backlog-backlog.md`。
-再開手順: agree-before-implement スキルと AGENTS.md を読み、`../current/261129-wsl-backlog-backlog.md` とこの完了記録を確認します。残件は current の backlog から再開します。
+上流文書: `261125-backlog-followup-backlog.md`
+下流文書: `261129-wsl-backlog-discussion.md`、`261129-wsl-backlog-lightadr.md`、`261129-wsl-backlog-design.md`、`261129-wsl-backlog-validation.md`、`261129-wsl-backlog-backlog.md`。
+再開手順: agree-before-implement スキルと AGENTS.md を読み、`261129-wsl-backlog-backlog.md` とこの完了記録を確認します。残件は current の backlog から再開します。
 -->
 
 # 261129 WSL の残課題整理 全体管理
@@ -63,7 +63,7 @@
 
 ## 対象と参照資料
 
-対策元は [残課題一覧](../current/261125-backlog-followup-backlog.md) の 10 件です。読み取り調査の結果と実行対象の提案を以下に記載します。
+対策元は [残課題一覧](261125-backlog-followup-backlog.md) の 10 件です。読み取り調査の結果と実行対象の提案を以下に記載します。
 
 第 1 ゲート通過後の書き込み対象は、この overview、discussion、簡易 ADR、最終仕様、元 backlog の継続作業の状況です。対象成果物への反映は第 2 ゲートの承認後です。
 
@@ -88,7 +88,7 @@ CLI は `--version` と Kiro の `--help` だけを実行しました。Codex �
 ### 参照資料
 
 - 規範: [AGENTS.md](../../../AGENTS.md)、今回指定された agree-before-implement の SKILL.md と discussion・question・overview・lightadr のテンプレート。
-- 元案件: [discussion](../current/261125-backlog-followup-discussion.md)、[簡易 ADR](../current/261125-backlog-followup-lightadr.md)、[最終仕様](../current/261125-backlog-followup-design.md)、[確認記録](../current/261125-backlog-followup-validation.md)。その案件の決定を、今回の新しい対象選択の承認とは扱いません。
+- 元案件: [discussion](261125-backlog-followup-discussion.md)、[簡易 ADR](261125-backlog-followup-lightadr.md)、[最終仕様](261125-backlog-followup-design.md)、[確認記録](261125-backlog-followup-validation.md)。その案件の決定を、今回の新しい対象選択の承認とは扱いません。
 - 実機の既存記録: [Windows 確認](../past/261125-windows-verification-validation.md)、[案内本文の確認](../past/261124-help-text-result-validation.md)、[shared とルームの最終仕様](../past/261124-shared-space-rooms-design.md)。past 内の文書は更新しません。
 - 現行仕様: [利用ガイド](../../ja/user-guide.md)、[検証の基盤](../../ja/interactive-verification.md)、[CLI の方式](../../ja/cli-without-mcp.md)、[リファレンス](../../ja/reference.md)。日本語版が正本です。
 - 実装: [基盤の定義](../../../scripts/interactive/harness/agents.py)、[出力先と実行](../../../scripts/interactive/verify.py)、[指示ファイルの確認](../../../scripts/interactive/harness/scenarios/guidance.py)、[失効トークンの確認](../../../scripts/interactive/harness/scenarios/unauthorized.py)、[端末画面](../../../scripts/interactive/harness/screen.py)、[POSIX の終了処理](../../../scripts/interactive/harness/terminal_posix.py)、[自己試験](../../../scripts/interactive/tests/test_harness.py)。
@@ -97,7 +97,7 @@ CLI は `--version` と Kiro の `--help` だけを実行しました。Codex �
 
 ## 残件と実施環境の区分
 
-以下は開始時の実施可能性の調査結果です。進行後の実績と残件は [確認記録](261129-wsl-backlog-validation.md) と [残課題一覧](../current/261129-wsl-backlog-backlog.md) に記録しています。
+以下は開始時の実施可能性の調査結果です。進行後の実績と残件は [確認記録](261129-wsl-backlog-validation.md) と [残課題一覧](261129-wsl-backlog-backlog.md) に記録しています。
 
 | 課題 | WSL で可能な作業 | 残る条件・今回の提案 |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ CLI は `--version` と Kiro の `--help` だけを実行しました。Codex �
 | BL-035 基盤 | 下の内訳のとおり、WSL で独立して扱える部分がある | (9) は WSL 以外の Linux、(13) は Windows の条件が必要。内訳を [Q-002](261129-wsl-backlog-discussion.md#q-002-bl-035-の対象部分)、修正の到達点を [Q-003](261129-wsl-backlog-discussion.md#q-003-端末画面の再現の到達点) で選ぶ |
 | BL-036 新プロトコル | SDK の公開状況と既存の接続への影響を読み取り調査できる | 正式版 SDK 待ちの既存方針を維持する条件が続く。単なる依存更新ではなく、参加が接続に結び付く実装の見直しが必要。先行版への移行を採用したとはしない |
 | BL-040 agy の再接続 | 前回 1.5.17 に対し、現環境 1.5.19 で WSL の 2 場面を再確認できる | 修正済みかは未検証。Windows 側と開発元への送信は別。対象・場面・回数を [Q-001](261129-wsl-backlog-discussion.md#q-001-次に進める対象)、[Q-004](261129-wsl-backlog-discussion.md#q-004-agy-の再確認の場面)、[Q-005](261129-wsl-backlog-discussion.md#q-005-agy-の確認回数) で選ぶ |
-| BL-050 Grok | 利用可能なら、案内の全文と `shared`・ルームを WSL で確認できる | WSL の対象は検証済み。Windows の日本語名・ブランチ申告は未検証で [残課題一覧](../current/261129-wsl-backlog-backlog.md) に引継ぎ |
+| BL-050 Grok | 利用可能なら、案内の全文と `shared`・ルームを WSL で確認できる | WSL の対象は検証済み。Windows の日本語名・ブランチ申告は未検証で [残課題一覧](261129-wsl-backlog-backlog.md) に引継ぎ |
 | BL-051 Windows Codex | 既存記録を根拠とした開発元への報告文案を作れる | Store 版・インストーラー版の PowerShell と `System32` の `hostname.exe` の追加確認は Windows が必要。文案作成は実機確認の代わりにならず、送信は含めない |
 | BL-052 Codex 更新案内 | 更新案内が実際に出る条件が成立すれば WSL で確認できる | 現在の版と最新正式版が同じため、自然な更新案内の条件は未成立。[Q-007](261129-wsl-backlog-discussion.md#q-007-codex-の更新案内の再現条件) で待機か、一時領域の旧版を使う別の検証計画かを選ぶ。Windows 側の結果も別に扱う |
 
@@ -132,8 +132,8 @@ Kiro CLI の評価対象への追加は [LADR-002](261129-wsl-backlog-lightadr.m
 | 環境 | 読み取りで確認したこと | 実機評価の状態と開始条件 |
 | --- | --- | --- |
 | Linux x86_64、WSL 2 | Kiro CLI 3.7.1、V3、選択モデル `auto` | 検証済み。K-01〜K-12 と基盤の 6 シナリオを評価。K-10 の OAuth 動的登録は HTTP 404。実際のモデル名は未特定 |
-| Windows ネイティブ | 公式に Windows 11 / PowerShell の CLI が案内されている | 未検証。WSL 内の結果で代替せず [残課題一覧](../current/261129-wsl-backlog-backlog.md) に引継ぎ |
-| WSL 以外の Linux | 公式に Linux 向けの要件がある | 未検証。WSL の結果や模擬 CLI の CI で代替せず [残課題一覧](../current/261129-wsl-backlog-backlog.md) に引継ぎ |
+| Windows ネイティブ | 公式に Windows 11 / PowerShell の CLI が案内されている | 未検証。WSL 内の結果で代替せず [残課題一覧](261129-wsl-backlog-backlog.md) に引継ぎ |
+| WSL 以外の Linux | 公式に Linux 向けの要件がある | 未検証。WSL の結果や模擬 CLI の CI で代替せず [残課題一覧](261129-wsl-backlog-backlog.md) に引継ぎ |
 | macOS の実機 | 実機がないというリポジトリ規範 | -。macOS の実機検証は対象外で残件を作らない。共通処理の机上確認と macos-latest の自動テストで扱う |
 
 Kiro の初回の範囲・エンジン・実施順は [Q-008](261129-wsl-backlog-discussion.md#q-008-kiro-cli-の最初の評価範囲) から [Q-010](261129-wsl-backlog-discussion.md#q-010-kiro-cli-の-os-ごとの実施順) で合意しました。共通仕様を作り、WSL を先行し、Windows と WSL 以外の Linux は環境を確認して順次実施します。実施できない環境や項目は、今回の backlog に具体的な未検証項目として記録します。元の 10 件の残件も、第 3 ゲート前の整理では全量を引き継ぎます。
@@ -256,7 +256,7 @@ Kiro CLI の追加要件については、評価対象への追加と、回答�
 ## 最終成果物の確認と受入 (第 3 ゲート完了)
 
 - Kiro adapter を共通ハーネスへ統合し、Kiro CLI 3.7.1 の WSL 評価を完了しました。yolo 条件、試行、K-01〜K-12 の結果と制限は [確認記録](261129-wsl-backlog-validation.md) に記載しました。
-- BL-035 (10)、BL-035 (3)、BL-040、BL-050 の WSL 確認を実施し、未解消・未検証項目は [今回の残課題一覧](../current/261129-wsl-backlog-backlog.md) へ引き継ぎました。対策元 backlog にも進捗と結果を反映しました。
+- BL-035 (10)、BL-035 (3)、BL-040、BL-050 の WSL 確認を実施し、未解消・未検証項目は [今回の残課題一覧](261129-wsl-backlog-backlog.md) へ引き継ぎました。対策元 backlog にも進捗と結果を反映しました。
 - `go vet ./...`、`go test ./...`、Python の全 61 件を検証済みです。tracked diff の空白チェックも通過しました。新規 prompt records はスキル指定の末尾空行を保持しています。結果と環境は [確認記録](261129-wsl-backlog-validation.md#8-自動確認) を参照してください。
 - Grok CLI へのコード実装委譲では成果物を受け取れませんでした。Kiro adapter は GPT-6.1-Sol High のサブエージェントが作成し、親がレビュー・統合しました。Grok CLI 1.0.92 による WSL 実機評価は別途完了しています。
 - 利用者が 2026-11-29 21:26 JST に成果物を承認しました。完了した overview・discussion・light ADR・design・validation を `past/` へ移し、継続中の backlog は `current/` に残しました。

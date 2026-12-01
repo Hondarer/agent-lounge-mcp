@@ -5,7 +5,7 @@
 最終更新エージェント: claude code / セッション ID: session_01KJc53Q5uYksfBEcy3tuEmX
 稼働 OS: Linux (WSL)
 上流文書: `261120-expiry-sandbox-verification-overview.md` (全体管理文書)、`261120-expiry-sandbox-verification-discussion.md` (検討用 Markdown)、`261120-expiry-sandbox-verification-lightadr.md` (簡易 ADR)、`261120-expiry-sandbox-verification-design.md` (最終仕様)。転記元: `../past/261120-small-fixes-backlog.md` (前の案件の残課題一覧)。いずれも未作成の場合や、削除されている場合があります。
-下流文書: `../current/261121-branch-scope-backlog.md` (次の案件の残課題一覧。未対処の 14 件すべてを転記)、`../current/261121-branch-scope-overview.md` (次の案件の全体管理文書)、`../current/261121-branch-scope-discussion.md` (次の案件の検討用 Markdown)。この案件の最終仕様は `261120-expiry-sandbox-verification-design.md` です。移動または削除されている場合があります。
+下流文書: `261121-branch-scope-backlog.md` (次の案件の残課題一覧。未対処の 14 件すべてを転記)、`261121-branch-scope-overview.md` (次の案件の全体管理文書)、`261121-branch-scope-discussion.md` (次の案件の検討用 Markdown)。この案件の最終仕様は `261120-expiry-sandbox-verification-design.md` です。移動または削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱います。その開始には agree-before-implement を原則として使い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、継続作業の開始時 (全体管理文書と検討用 Markdown の作成時) から検討・設計・実装・整理の各段階において、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新することを原則とします。また、フェーズ分けした対策で対処ができていない項目がある場合は、当該継続作業の backlog にも必ず転記し、最新作業の backlog を見れば残件が把握できるようにしてください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -25,7 +25,7 @@
 
 この案件では、BL-027 (サンドボックスの中のマシンの名前)、BL-032 (最後の利用日時)、BL-041 (Git Bash の `pwd`。この案件で判明) を対応したため、整理の際に除きました (欠番)。BL-028、BL-030、BL-031、BL-035、BL-040 は、対応した番号を除き、残りだけを書いています。BL-042 は、この案件で判明しました。対処と結果は、最終仕様 `261120-expiry-sandbox-verification-design.md` と確認の記録 `261120-expiry-sandbox-verification-validation.md` にあります。残りは 14 件です。
 
-この文書の 14 件は、案件 `branch-scope` の残課題一覧 (`../current/261121-branch-scope-backlog.md`) へ、同じ課題 ID ですべて転記しました (2026-11-21)。以後の各課題の状態と経緯は、転記先で更新します。
+この文書の 14 件は、案件 `branch-scope` の残課題一覧 (`261121-branch-scope-backlog.md`) へ、同じ課題 ID ですべて転記しました (2026-11-21)。以後の各課題の状態と経緯は、転記先で更新します。
 
 優先度は、Claude Code の提案です。利用者の評価は受けていません。
 

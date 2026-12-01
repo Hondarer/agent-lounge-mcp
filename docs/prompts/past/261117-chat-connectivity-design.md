@@ -288,7 +288,7 @@ Dates and numbers that are part of the specification stay: supported versions, m
 
 ## 疎通確認の手順
 
-登録と各エージェントへの指示の入力は、利用者が行います。Claude Code は、下の手順を利用ガイドと記録の用紙として用意し、伝えられた結果を `docs/prompts/current/261117-chat-connectivity-validation.md` に記録します。
+登録と各エージェントへの指示の入力は、利用者が行います。Claude Code は、下の手順を利用ガイドと記録の用紙として用意し、伝えられた結果を `docs/prompts/past/261117-chat-connectivity-validation.md` に記録します。
 
 ### 準備
 

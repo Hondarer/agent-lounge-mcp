@@ -5,7 +5,7 @@
 最終更新エージェント: claude code / セッション ID: session_01KJc53ReNCYHwdPaqjNwsEV
 稼働 OS: Linux (WSL)
 上流文書: なし (利用者の指示から、単体の残課題一覧として作成)。
-下流文書: `../current/261123-backlog-batch-backlog.md` (次の案件の残課題一覧。未対処の全件を転記)、`../current/261123-backlog-batch-overview.md` (次の案件の全体管理文書)、`../current/261123-backlog-batch-discussion.md` (次の案件の検討用 Markdown)。移動または削除されている場合があります。
+下流文書: `261123-backlog-batch-backlog.md` (次の案件の残課題一覧。未対処の全件を転記)、`261123-backlog-batch-overview.md` (次の案件の全体管理文書)、`261123-backlog-batch-discussion.md` (次の案件の検討用 Markdown)。移動または削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。上流文書がないため、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、agree-before-implement を原則として使い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新することを原則とします。対処ができていない項目がある場合は、当該継続作業の backlog にも必ず転記してください。
 -->
 

@@ -4,7 +4,7 @@
 最終更新日時: 2026-12-02 07:51:13 JST
 最終更新エージェント: kiro / セッション ID: sess_57706df5-3eb1-43b5-a30a-1f62ee962f23
 稼働 OS: Linux (WSL)
-上流文書: `261129-wsl-backlog-overview.md`、`261129-wsl-backlog-validation.md`、`../current/261125-backlog-followup-backlog.md`
+上流文書: `261129-wsl-backlog-overview.md`、`261129-wsl-backlog-validation.md`、`261125-backlog-followup-backlog.md`
 下流文書: `../current/261202-kiro-backlog-overview.md`、`../current/261202-kiro-backlog-discussion.md`、`../current/261202-kiro-backlog-design.md`、`../current/261202-kiro-backlog-validation.md`、`../current/261202-kiro-backlog-backlog.md` (継続案件。残課題は `../current/261202-kiro-backlog-backlog.md` へ転記)
 関連記録: `261129-wsl-backlog-discussion.md`、`261129-wsl-backlog-lightadr.md`、`261129-wsl-backlog-design.md`
 再開手順: 元課題 ID とこの記録の結果を保ち、次の作業では対象と条件を agree-before-implement で定めてください。利用者の承認なしに、外部送信・Windows 実機操作・未合意の機能実装へ進まないでください。
@@ -47,5 +47,5 @@ Kiro WSL 評価は V3、選択モデル `auto`、実モデル名未特定、`--t
 
 - 今回の確認結果: [validation](261129-wsl-backlog-validation.md)
 - 今回の前提・決定: [overview](261129-wsl-backlog-overview.md)、[discussion](261129-wsl-backlog-discussion.md)、[light ADR](261129-wsl-backlog-lightadr.md)、[承認済み design](261129-wsl-backlog-design.md)
-- 元の全課題: [261125 backlog](../current/261125-backlog-followup-backlog.md)
+- 元の全課題: [261125 backlog](261125-backlog-followup-backlog.md)
 

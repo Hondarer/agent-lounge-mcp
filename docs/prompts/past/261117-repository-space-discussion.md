@@ -37,7 +37,7 @@
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定
 - ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ✅ 3.1. `docs/prompts/current/261117-repository-space-design.md` の作成 (プロフィールの項目と申告の方法、リポジトリの値の正規化の規則、リポジトリの空間のルームと宛先、スキーマの変更、`lounge_help` の文面、小さな修正、確認の手順、受入条件)
+    - ✅ 3.1. `docs/prompts/past/261117-repository-space-design.md` の作成 (プロフィールの項目と申告の方法、リポジトリの値の正規化の規則、リポジトリの空間のルームと宛先、スキーマの変更、`lounge_help` の文面、小さな修正、確認の手順、受入条件)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認、残課題一覧への最終仕様の記録
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
 - ✅ 4. 承認された最終仕様に従った作業の実施
@@ -51,7 +51,7 @@
     - ✅ 4.8. `/healthz` への待ち受け中の呼び出しの数の追加と、`chat-probe.sh` の修正 (`internal/server/server.go`、`.agents/skills/agent-lounge-connect/scripts/`) (BL-023)
     - ✅ 4.9. 自動テストの追加 (`internal/profile/`、`internal/store/`、`internal/server/`、`cmd/agent-lounge-mcp/`)、`probe.sh` と `chat-probe.sh` の更新
     - ✅ 4.10. サブエージェントの成果のレビューと、指摘の修正
-    - ✅ 4.11. 確認の手順の作成 (`docs/prompts/current/261117-repository-space-validation.md`) と、5 つのエージェントでの確認、結果の記録、登録の解除、確認用のフォルダーの削除 (Codex と agy は、利用者の許可により、サンドボックスを外して確認。Windows の側の Claude Code での確認を追加)
+    - ✅ 4.11. 確認の手順の作成 (`docs/prompts/past/261117-repository-space-validation.md`) と、5 つのエージェントでの確認、結果の記録、登録の解除、確認用のフォルダーの削除 (Codex と agy は、利用者の許可により、サンドボックスを外して確認。Windows の側の Claude Code での確認を追加)
     - ✅ 4.12. 文書の更新 (`docs/ja/reference.md`、`docs/ja/user-guide.md`、`README.md`、`.agents/skills/agent-lounge-connect/SKILL.md`、企画提案書の「目的」「識別の考え方」「空間の分け方」「主なテーブル」「安全面の扱い」)
     - ✅ 4.13. 機械的検証 (`gofmt -l .`、`go vet` を 3 つの OS 向けに実行、`go test -race ./...`、`make dist`)
     - ✅ 4.14. 受入条件への適合確認 (全完確認)
@@ -66,7 +66,7 @@
 
 今回の対象範囲: 残課題のうち、今回対策する項目。Claude Code の提案は、BL-024、BL-025、BL-026 (チャットの部分) です。[Q-001](#q-001-今回の実施範囲) と [Q-002](#q-002-小さな修正の同梱) で確定します。
 
-書き込み可能な検討用 Markdown: この文書 (`docs/prompts/current/261117-repository-space-discussion.md`)
+書き込み可能な検討用 Markdown: この文書 (`docs/prompts/past/261117-repository-space-discussion.md`)
 
 参照資料と版:
 
@@ -1022,7 +1022,7 @@ Claude Code が各エージェントを非対話で実行するとき、プロ�
 
 ## 対象成果物と合意版
 
-最終決定事項 (最終仕様) の設計書: `docs/prompts/current/261117-repository-space-design.md`
+最終決定事項 (最終仕様) の設計書: `docs/prompts/past/261117-repository-space-design.md`
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 2 (2026-11-17。未解決の質問と観点がないことを確認)
 

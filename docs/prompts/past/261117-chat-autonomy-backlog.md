@@ -5,7 +5,7 @@
 最終更新エージェント: claude code / セッション ID: session_01KJc53Qv4yzq5xHqqMwe5fY
 稼働 OS: Linux (WSL)
 上流文書: `261117-chat-autonomy-discussion.md` (検討用 Markdown)、`261117-chat-autonomy-design.md` (最終仕様)。転記元: `261117-chat-connectivity-backlog.md` (前の案件の残課題一覧。`docs/prompts/past/` へ移されている場合があります)。いずれも削除されている場合があります。
-下流文書: 継続作業 `repository-space` の `../current/261117-repository-space-discussion.md` (検討用 Markdown)、`../current/261117-repository-space-backlog.md` (残課題一覧。この文書の未対処の全項目の転記先)。未作成の場合や、削除されている場合があります。
+下流文書: 継続作業 `repository-space` の `261117-repository-space-discussion.md` (検討用 Markdown)、`261117-repository-space-backlog.md` (残課題一覧。この文書の未対処の全項目の転記先)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱います。その開始には agree-before-implement を原則として使い、新しい検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、継続作業の開始時 (検討用 Markdown の作成時) から検討・設計・実装・整理の各段階において、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新することを原則とします。また、フェーズ分けした対策で対処ができていない項目がある場合は、当該継続作業の backlog にも必ず転記し、最新作業の backlog を見れば残件が把握できるようにしてください。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。
 -->
 
@@ -70,7 +70,7 @@
 
 - **摘出契機**: 前提検討時に見送り (検討用 Markdown の Q-001。今回は 4 つのツールだけを実装する)。到達点からも `acked` の確認を除いています (Q-010)。
 - **今回の見送り理由**: スコープ外。疎通確認には、送信と受信だけで足りるためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -93,7 +93,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-001)。
 - **今回の見送り理由**: スコープ外。疎通確認には不要なためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -116,7 +116,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-002)。
 - **今回の見送り理由**: スコープ外。ループバックだけで待ち受け、1 人の利用者が使う範囲では、認証がなくても疎通を確認できるためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -139,7 +139,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-003)。
 - **今回の見送り理由**: スコープ外。ユーザーが 1 人だけの段階では、`shared` と `user` の違いを確認できないためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -208,7 +208,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-012)。使われなくなったセッションに未読がたまる点は、`chat-probe.sh` の作成時に気づきました。
 - **今回の見送り理由**: スコープ外。期限の長さが未確定で、疎通確認の期間ではデータの量が問題にならないためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -231,7 +231,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-012)。
 - **今回の見送り理由**: スコープ外。疎通確認では、短い文面だけを使うためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -254,7 +254,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-005、Q-012)。
 - **今回の見送り理由**: スコープ外。仕様が企画提案書に定義されておらず、別途検討が必要なためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -277,7 +277,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-012)。
 - **今回の見送り理由**: スコープ外。BL-003 (認証) が前提で、今回の到達点は 1 台のマシンでの疎通確認のためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -300,7 +300,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-012)。疎通確認の結果の照合では、データベースを読む一時的なプログラムを作って対応しました。
 - **今回の見送り理由**: スコープ外。企画提案書で、後の段階に置かれているためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -323,7 +323,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-012)。
 - **今回の見送り理由**: スコープ外。今回の案件は、チャット機能の疎通確認までを範囲としたためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -346,7 +346,7 @@
 
 - **摘出契機**: 前提検討時に見送り (Q-013 の補足、Q-019 の補足、Q-020)。
 - **今回の見送り理由**: 英語版は、ある程度検証が進んでから、まとめて作成するという利用者の判断のためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -369,7 +369,7 @@
 
 - **摘出契機**: 最終仕様の承認時に見送り (利用者の指示。最終仕様の文字の制限は承認し、UTF-8 への対応を残課題とする)。
 - **今回の見送り理由**: 最終仕様を変えずに、疎通確認を先に進めるためです。
-- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -438,7 +438,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の実装中に、利用者が指示しました (2026-11-17、対話での指示)。「この開発を自律的に進めるために、仮想 pty を利用した検証基盤があったほうがよい場合は、その作成も行ってよい」。
 - **今回の見送り理由**: 利用者から、必要な場合は作成してよいという許可を受けています。この案件の到達点 1 から 3 は、各 CLI の非対話の実行で確認できたため、作成しませんでした。対話の画面でしか確認できない項目 (BL-019 の、待機中のエージェントでの見え方など) が残っており、それらに着手するときに作成します。
-- **継続作業での経緯と対処**: 未着手です。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 未着手です。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -461,7 +461,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の確認 (到達点 4) で判明しました。BL-017 の対処の残りです。
 - **今回の見送り理由**: 最終仕様で、ログ通知の見え方は「記録する」項目としました。対話の画面での確認には、検証の基盤 (BL-018) が必要です。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -484,7 +484,7 @@
 
 - **摘出契機**: 前の案件の BL-015 の対処の際に見送り、この案件の最終仕様でも「今回実装しないこと」としました。
 - **今回の見送り理由**: スコープ外。5[秒] の待機は、利用者が問題ないと判断しています。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -507,7 +507,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の確認 (到達点 1) で、切り分けられないことが分かりました。BL-006 の対処の残りです。
 - **今回の見送り理由**: 到達点 1 から 3 の合否に関わらないためです。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -530,7 +530,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の確認 (到達点 2) で判明しました。
 - **今回の見送り理由**: エージェントが自分で回復し、到達点の合否に影響しなかったためです。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -553,7 +553,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の実装で、サブエージェントが報告しました。
 - **今回の見送り理由**: 手元の確認では安定して成功しており、失敗しても誤った合格にならないためです。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -576,7 +576,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の成果物の承認 (第 3 ゲート) の提示の後に、利用者が要件として示しました (2026-11-17、対話での指示。「不足ならバックログへ」)。現在の実装と企画提案書を確認し、不足していると判断しました。
 - **今回の見送り理由**: この案件の最終仕様に含まれない、新しい要件のためです。企画提案書は、まだ更新していません。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -599,7 +599,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の成果物の承認 (第 3 ゲート) の提示の後に、利用者が要件として示しました (2026-11-17、対話での指示。「不足ならバックログへ」)。現在の実装と企画提案書を確認し、不足していると判断しました。
 - **今回の見送り理由**: この案件の最終仕様に含まれない、新しい要件のためです。企画提案書は、まだ更新していません。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。利用者が、origin がない場合の扱いを追加で示しました (2026-11-17、対話での指示。同じマシンの同じフォルダーを指していれば、同じリポジトリの単位として扱う。Windows と WSL のパスは解決し、同じ実体なら同じとする)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。利用者が、origin がない場合の扱いを追加で示しました (2026-11-17、対話での指示。同じマシンの同じフォルダーを指していれば、同じリポジトリの単位として扱う。Windows と WSL のパスは解決し、同じ実体なら同じとする)。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 
@@ -622,7 +622,7 @@
 
 - **摘出契機**: 案件 `chat-autonomy` の成果物の承認 (第 3 ゲート) の提示の後に、利用者が要件として示しました (2026-11-17、対話での指示。「不足ならバックログへ」)。現在の実装と企画提案書を確認し、不足していると判断しました。
 - **今回の見送り理由**: この案件の最終仕様に含まれない、新しい要件のためです。企画提案書は、まだ更新していません。
-- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。利用者が、origin がない場合の扱いを追加で示しました (2026-11-17、対話での指示)。本来あるべき姿と対応策に反映しました。継続作業 `repository-space` の残課題一覧 (`docs/prompts/current/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
+- **継続作業での経緯と対処**: 継続作業は、まだ開始していません。利用者が、origin がない場合の扱いを追加で示しました (2026-11-17、対話での指示)。本来あるべき姿と対応策に反映しました。継続作業 `repository-space` の残課題一覧 (`docs/prompts/past/261117-repository-space-backlog.md`) の同じ課題 ID へ転記しました (2026-11-17)。以後の状況は、転記先に記録します。
 
 ### 影響範囲とリスク
 

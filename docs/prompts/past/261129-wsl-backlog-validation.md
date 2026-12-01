@@ -5,7 +5,7 @@
 最終更新エージェント: codex
 稼働 OS: Linux (WSL)
 上流文書: `261129-wsl-backlog-overview.md`、`261129-wsl-backlog-design.md`
-下流文書: `../current/261129-wsl-backlog-backlog.md`
+下流文書: `261129-wsl-backlog-backlog.md`
 -->
 
 # 261129 WSL の残課題整理 確認記録
@@ -117,5 +117,5 @@ Python の Kiro adapter と既存ハーネスの変更は、リポジトリの�
 
 ## 9. 残課題
 
-未完了および未検証の元 backlog 項目は [今回の残課題一覧](../current/261129-wsl-backlog-backlog.md) に移しました。主な項目は、端末再現差、agy の最初の再接続指示、Windows ネイティブと WSL 以外の Linux、Grok の Windows 評価です。
+未完了および未検証の元 backlog 項目は [今回の残課題一覧](261129-wsl-backlog-backlog.md) に移しました。主な項目は、端末再現差、agy の最初の再接続指示、Windows ネイティブと WSL 以外の Linux、Grok の Windows 評価です。
 

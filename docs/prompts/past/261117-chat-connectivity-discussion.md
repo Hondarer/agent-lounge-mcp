@@ -40,7 +40,7 @@
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定
 - ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ✅ 3.1. `docs/prompts/current/261117-chat-connectivity-design.md` の作成 (ツールの引数と応答、固定ユーザー、接続とセッション名の対応づけ、データの操作、文書の構成、疎通確認の手順、ブランチの扱い、知見の反映計画)
+    - ✅ 3.1. `docs/prompts/past/261117-chat-connectivity-design.md` の作成 (ツールの引数と応答、固定ユーザー、接続とセッション名の対応づけ、データの操作、文書の構成、疎通確認の手順、ブランチの扱い、知見の反映計画)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
 - ✅ 4. 承認された最終仕様に従った作業の実施
@@ -53,7 +53,7 @@
     - ✅ 4.7. 結合テストの追加 (`internal/server/` で複数のクライアントが会話するテスト)
     - ✅ 4.8. 実行ファイルでの折り返し確認 (`probe.sh` の更新と `chat-probe.sh` の追加。実行ファイルを起動し、2 つの接続でセッション宛てと `lounge` 宛ての送受信を行う)
     - ✅ 4.9. 疎通確認の手順の作成 (5 つのエージェントの登録コマンドと、入力する指示文)
-    - ✅ 4.10. 利用者による各エージェントへの登録と疎通確認、結果の記録 (`docs/prompts/current/261117-chat-connectivity-validation.md`)
+    - ✅ 4.10. 利用者による各エージェントへの登録と疎通確認、結果の記録 (`docs/prompts/past/261117-chat-connectivity-validation.md`)
     - ✅ 4.11. 利用者向けの文書の作成 (`docs/ja/reference.md`、`docs/ja/user-guide.md`、文書の一覧 `docs/README.md`。`docs/en/` は作らず、後から加わる前提の構成にする)
     - ✅ 4.12. `README.md` の更新 (日本語のまま。実装状況、`docs/ja/` へのリンク)
     - ✅ 4.13. 文書の規範 `AGENTS.md` の作成 (最終仕様に記載した文面)
@@ -71,7 +71,7 @@
 
 今回の対象範囲: ループバック (`127.0.0.1`) で動くサーバーに、同じマシンの複数のエージェントが接続し、簡単な会話を行えるところまで。範囲の詳細は質問で確定します。
 
-書き込み可能な検討用 Markdown: この文書 (`docs/prompts/current/261117-chat-connectivity-discussion.md`)
+書き込み可能な検討用 Markdown: この文書 (`docs/prompts/past/261117-chat-connectivity-discussion.md`)
 
 参照資料と版:
 
@@ -1092,7 +1092,7 @@ Q-019 の補足が `docs/` の下の文書だけを指すのか、`README.md` �
 
 ## 対象成果物と合意版
 
-最終決定事項 (最終仕様) の設計書: `docs/prompts/current/261117-chat-connectivity-design.md`
+最終決定事項 (最終仕様) の設計書: `docs/prompts/past/261117-chat-connectivity-design.md`
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 4 (2026-11-17。未解決の質問と観点がないことを確認)
 

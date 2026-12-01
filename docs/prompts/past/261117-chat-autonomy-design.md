@@ -177,7 +177,7 @@ agent-lounge-mcp is shutting down. Messages are kept. After the server is starte
 
 ### 担当と方法
 
-Claude Code が、登録、確認の操作、登録の解除を行います。確認は、各 CLI の非対話の実行 (`claude -p`、`codex exec`、`copilot -p`、`grok -p`、`agy -p`) で行います。確認の記録 (`docs/prompts/current/261117-chat-autonomy-validation.md`) には、登録と登録の解除のコマンド、実行のコマンド、指示文を記載し、利用者が同じ確認を再現できるようにします。
+Claude Code が、登録、確認の操作、登録の解除を行います。確認は、各 CLI の非対話の実行 (`claude -p`、`codex exec`、`copilot -p`、`grok -p`、`agy -p`) で行います。確認の記録 (`docs/prompts/past/261117-chat-autonomy-validation.md`) には、登録と登録の解除のコマンド、実行のコマンド、指示文を記載し、利用者が同じ確認を再現できるようにします。
 
 ### 実行の条件
 

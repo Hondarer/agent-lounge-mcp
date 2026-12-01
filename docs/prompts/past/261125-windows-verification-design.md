@@ -137,7 +137,7 @@ S4 を利用者の側 (このセッション) で起動し、Codex を `-s works
 Table: 文書の更新
 
 - BL-040 が直っていた場合は、利用ガイドの「エージェントの接続」の注意 (agy を起動し直す案内) と、スキルの文書の同じ案内を改めます。直っていない場合は、確認した版を更新します。
-- 確認の記録は、`docs/prompts/current/261125-windows-verification-validation.md` に書きます。Windows 担当の報告は、出典 (Windows 担当の報告) を付けて要点を書きます。
+- 確認の記録は、`docs/prompts/past/261125-windows-verification-validation.md` に書きます。Windows 担当の報告は、出典 (Windows 担当の報告) を付けて要点を書きます。
 
 ## 6. 作業の進め方
 

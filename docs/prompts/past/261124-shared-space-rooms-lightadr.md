@@ -54,7 +54,7 @@
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
-| 2026-11-24 06:30 | 対話での指示 | (選択肢なし) | 「docs/prompts/current/261123-backlog-batch-backlog.md の BL-004, BL-009 を /home/user/c-modernization-kit/app/general/.agents/skills/agree-before-implement で進行したい。」 | 新規に決定 |
+| 2026-11-24 06:30 | 対話での指示 | (選択肢なし) | 「docs/prompts/past/261123-backlog-batch-backlog.md の BL-004, BL-009 を /home/user/c-modernization-kit/app/general/.agents/skills/agree-before-implement で進行したい。」 | 新規に決定 |
 | 2026-11-24 06:38 | [Q-001](261124-shared-space-rooms-discussion.md#q-001-2-つの課題の進め方) | A: 2 つを合わせて設計し、1 つの最終仕様にまとめる。実装は課題ごとにコミットする | なし | 決定を補足 (進め方) |
 | 2026-11-24 06:38 | [Q-002](261124-shared-space-rooms-discussion.md#q-002-bl-031-の-6-を合わせて扱うか) | C: その他 | 「BL-031 の (6) は、これを仕様として許容します。この MCP を通して共有される情報には機密情報はありません。(クローズ)」 | 決定を補足 (BL-031 の (6) を容認して除く) |
 | 2026-11-24 06:38 | [Q-003](261124-shared-space-rooms-discussion.md#q-003-bl-033-の-1-を合わせて扱うか) | B: 含める | 「読めてよい。Q-002 と同様の理由。」 | 決定を補足 (BL-033 の (1) を含める) |

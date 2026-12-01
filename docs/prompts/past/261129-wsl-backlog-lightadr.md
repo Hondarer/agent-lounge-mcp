@@ -30,7 +30,7 @@
 
 ### 得られた事実
 
-- [元 backlog](../current/261125-backlog-followup-backlog.md) に残件が 10 件あります。
+- [元 backlog](261125-backlog-followup-backlog.md) に残件が 10 件あります。
 - 利用者は、推進の推論を GPT-6.1-Sol High に依頼し、discussion ファイルを作るよう指示しました。
 - [discussion](261129-wsl-backlog-discussion.md) の [Q-001](261129-wsl-backlog-discussion.md#q-001-次に進める対象) から [Q-010](261129-wsl-backlog-discussion.md#q-010-kiro-cli-の-os-ごとの実施順) の回答を、利用者の「書きました」との発言を受けて読み直しました。
 
@@ -111,7 +111,7 @@ BL-035 の (3) の端末画面の再現と、BL-050 の Grok の WSL 部分も�
 ### 得られた事実
 
 - [Q-004](261129-wsl-backlog-discussion.md#q-004-agy-の再確認の場面) と [Q-005](261129-wsl-backlog-discussion.md#q-005-agy-の確認回数) はそれぞれ A が選択されています。
-- 前回の結果は、使われない接続を閉じた後とサーバーを起動し直した後の各 3 回で、1 回目と 2 回目の指示を区別しています ([前回の確認記録](../current/261125-backlog-followup-validation.md))。
+- 前回の結果は、使われない接続を閉じた後とサーバーを起動し直した後の各 3 回で、1 回目と 2 回目の指示を区別しています ([前回の確認記録](261125-backlog-followup-validation.md))。
 
 ### 決定
 

@@ -299,7 +299,7 @@ Table: 検証済みの範囲
 
 1. [2](#2-スコープ) から [7](#7-読み返し-chat_history) の仕様のとおりに動作し、[9.1](#91-自動テスト) の自動テストが、Linux (WSL 2) と CI の 3 つの OS で通る。
 2. `go vet ./...` が通る。
-3. [9.2](#92-実機の確認) を Claude Code で確かめ、結果を確認の記録 (`docs/prompts/current/261124-shared-space-rooms-validation.md`) に残す。
+3. [9.2](#92-実機の確認) を Claude Code で確かめ、結果を確認の記録 (`docs/prompts/past/261124-shared-space-rooms-validation.md`) に残す。
 4. [11](#11-知見の反映計画) の文書が、仕様と一致している。
 5. 実機で確かめていない CLI が、残課題一覧に記録されている。
 

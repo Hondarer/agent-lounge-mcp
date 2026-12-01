@@ -25,7 +25,7 @@
 
 **Context**
 
-[元 backlog](../current/261125-backlog-followup-backlog.md) の 10 件を、WSL だけで行える作業と、Windows・別マシン・外部製品の条件が残る作業に分けました。詳しい区分と根拠は [overview](261129-wsl-backlog-overview.md#残件と実施環境の区分) にあります。現在は検討文書の作成までで、以下の作業は実施していません。
+[元 backlog](261125-backlog-followup-backlog.md) の 10 件を、WSL だけで行える作業と、Windows・別マシン・外部製品の条件が残る作業に分けました。詳しい区分と根拠は [overview](261129-wsl-backlog-overview.md#残件と実施環境の区分) にあります。現在は検討文書の作成までで、以下の作業は実施していません。
 
 追加指示により、Kiro CLI は Windows と Linux の両方で評価対象に加わりました。この追加自体は未決事項ではありません。評価の最初の到達点と実施順は [Q-008](#q-008-kiro-cli-の最初の評価範囲) から [Q-010](#q-010-kiro-cli-の-os-ごとの実施順) で確認します。
 
@@ -66,7 +66,7 @@ BL-031 の権限と接続元制限も開発環境としては WSL で扱えま�
 
 [Q-012](#q-012-grok-の残件の対象への追加)。
 
-[Q-002](#q-002-bl-035-の対象部分)、[Q-006](#q-006-grok-の利用上限の確認)、[Q-007](#q-007-codex-の更新案内の再現条件)、[前の案件の簡易 ADR](../current/261125-backlog-followup-lightadr.md)。
+[Q-002](#q-002-bl-035-の対象部分)、[Q-006](#q-006-grok-の利用上限の確認)、[Q-007](#q-007-codex-の更新案内の再現条件)、[前の案件の簡易 ADR](261125-backlog-followup-lightadr.md)。
 
 **Assessment**
 
@@ -119,7 +119,7 @@ BL-035 は、異なる原因の課題をまとめています。(10) の Claude 
 
 [Q-011](#q-011-端末画面の課題の対象への追加)。
 
-[Q-001](#q-001-次に進める対象)、[Q-003](#q-003-端末画面の再現の到達点)、[元 backlog の BL-035](../current/261125-backlog-followup-backlog.md#bl-035-検証の基盤の残り-他の-cli-の許可の画面画面の再現の細部wsl-ではない-linux-ほか)。
+[Q-001](#q-001-次に進める対象)、[Q-003](#q-003-端末画面の再現の到達点)、[元 backlog の BL-035](261125-backlog-followup-backlog.md#bl-035-検証の基盤の残り-他の-cli-の許可の画面画面の再現の細部wsl-ではない-linux-ほか)。
 
 **Assessment**
 
@@ -137,7 +137,7 @@ BL-035 は、異なる原因の課題をまとめています。(10) の Claude 
 
 **Context**
 
-[元 backlog の BL-035](../current/261125-backlog-followup-backlog.md) には、行末の遅延した折り返し、代替画面でのカーソルの保存、幅の広い文字の半分の上書きの相違が残っています。現状の推奨策は「実機シナリオに影響する場合に修正」です。[screen.py](../../../scripts/interactive/harness/screen.py) は OS 共通の処理なので、入力した端末出力と期待画面による自動テストを WSL で作れますが、その結果だけで実機シナリオへの影響を断定することはできません。
+[元 backlog の BL-035](261125-backlog-followup-backlog.md) には、行末の遅延した折り返し、代替画面でのカーソルの保存、幅の広い文字の半分の上書きの相違が残っています。現状の推奨策は「実機シナリオに影響する場合に修正」です。[screen.py](../../../scripts/interactive/harness/screen.py) は OS 共通の処理なので、入力した端末出力と期待画面による自動テストを WSL で作れますが、その結果だけで実機シナリオへの影響を断定することはできません。
 
 **Answer**
 
@@ -182,7 +182,7 @@ BL-035 は、異なる原因の課題をまとめています。(10) の Claude 
 
 **Context**
 
-[以前の確認記録](../past/261125-windows-verification-validation.md#25-agy-の閉じられた接続の後-bl-040) では、使われない MCP 接続を閉じた後と、サーバーを起動し直した後の両方で、最初の指示が失敗しました。[報告文案](../current/261125-backlog-followup-validation.md#1-agy-の開発元への報告の文面-bl-040) に共通の再現手順があります。使われない接続の確認は `--connection-idle 30s` の検証専用サーバーで 50[秒] 待つ従来条件を使い、どちらも 1 回目と 2 回目の指示を区別して記録する案です。1.5.19 での動作はまだ確認していません。
+[以前の確認記録](../past/261125-windows-verification-validation.md#25-agy-の閉じられた接続の後-bl-040) では、使われない MCP 接続を閉じた後と、サーバーを起動し直した後の両方で、最初の指示が失敗しました。[報告文案](261125-backlog-followup-validation.md#1-agy-の開発元への報告の文面-bl-040) に共通の再現手順があります。使われない接続の確認は `--connection-idle 30s` の検証専用サーバーで 50[秒] 待つ従来条件を使い、どちらも 1 回目と 2 回目の指示を区別して記録する案です。1.5.19 での動作はまだ確認していません。
 
 **Answer**
 

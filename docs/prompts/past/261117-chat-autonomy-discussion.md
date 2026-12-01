@@ -39,7 +39,7 @@
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定
 - ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ✅ 3.1. `docs/prompts/current/261117-chat-autonomy-design.md` の作成 (`lounge_help` の内容、`instructions` と説明文、`chat_inbox` の待ち受け、停止の通知、確認の手順、受入条件)
+    - ✅ 3.1. `docs/prompts/past/261117-chat-autonomy-design.md` の作成 (`lounge_help` の内容、`instructions` と説明文、`chat_inbox` の待ち受け、停止の通知、確認の手順、受入条件)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認、残課題一覧への最終仕様の記録
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
 - ✅ 4. 承認された最終仕様に従った作業の実施
@@ -49,7 +49,7 @@
     - ✅ 4.4. 停止するときの通知の実装 (`cmd/agent-lounge-mcp/main.go`、`internal/server/server.go`、`internal/tools/`: ログ通知、停止中の呼び出しへのエラー、待ち受け中の `chat_inbox` の返却) (BL-017)
     - ✅ 4.5. 自動テストの追加 (`internal/store/`、`internal/server/`、`cmd/agent-lounge-mcp/`: 待ち受けの完了と時間切れ、停止の通知、`lounge_help`)
     - ✅ 4.6. 実行ファイルでの確認 (`probe.sh` と `chat-probe.sh` の更新: ツールの一覧、待ち受け中の受信)
-    - ✅ 4.7. 確認の手順の作成 (`docs/prompts/current/261117-chat-autonomy-validation.md`: 登録と登録の解除のコマンド、スキルと指示ファイルのないフォルダーでの起動、非対話の実行のコマンドと指示文、記入欄。利用者が再現できる形にする)
+    - ✅ 4.7. 確認の手順の作成 (`docs/prompts/past/261117-chat-autonomy-validation.md`: 登録と登録の解除のコマンド、スキルと指示ファイルのないフォルダーでの起動、非対話の実行のコマンドと指示文、記入欄。利用者が再現できる形にする)
     - ✅ 4.8. Claude Code による 5 つのエージェントへの登録、非対話の実行での確認、結果の記録、登録の解除 ((到達点 1 から 3 は 5 つすべてで成功。Claude Code が 60[秒] の待ち受けを完了できないため、扱いを利用者に相談中。登録は解除していない))
     - ✅ 4.9. 文書の更新 (`docs/ja/reference.md`、`docs/ja/user-guide.md`、`README.md`、`.agents/skills/agent-lounge-connect/SKILL.md`、企画提案書の「受信の制約と対策」と「未確定の事項」)
     - ✅ 4.10. 機械的検証 (`gofmt -l .`、`go vet` を 3 つの OS 向けに実行、`go test -race ./...`、`make dist`)
@@ -65,7 +65,7 @@
 
 今回の対象範囲: 残課題のうち、今回対策する項目。Claude Code の提案は、BL-016、BL-005、BL-006、BL-017 の 4 つです。[Q-001](#q-001-今回の実施範囲) で確定します。
 
-書き込み可能な検討用 Markdown: この文書 (`docs/prompts/current/261117-chat-autonomy-discussion.md`)
+書き込み可能な検討用 Markdown: この文書 (`docs/prompts/past/261117-chat-autonomy-discussion.md`)
 
 参照資料と版:
 
@@ -578,7 +578,7 @@ MCP には、サーバーの停止を伝える専用の通知がありません�
 - [ ] D: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
-その他の回答 / 補足: docs/prompts/current/261117-chat-autonomy-backlog.md への全量転記を確認したので、A。
+その他の回答 / 補足: docs/prompts/past/261117-chat-autonomy-backlog.md への全量転記を確認したので、A。
 
 回答者: Tetsuo Honda  
 回答日時: 2026-11-17 07:44:59 JST
@@ -646,7 +646,7 @@ Claude Code が各エージェントを非対話で実行するとき、ツー�
 
 ## 対象成果物と合意版
 
-最終決定事項 (最終仕様) の設計書: `docs/prompts/current/261117-chat-autonomy-design.md`
+最終決定事項 (最終仕様) の設計書: `docs/prompts/past/261117-chat-autonomy-design.md`
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 3 (2026-11-17。未解決の質問と観点がないことを確認)
 

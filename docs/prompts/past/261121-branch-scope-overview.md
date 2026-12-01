@@ -169,7 +169,7 @@
   - MCP ツール・案内文: `internal/tools/lounge.go`、`chat.go`、`delivery.go`、`memory.go`、`help.go`、`catalog_test.go`、`internal/server/branch_test.go`、`repository_test.go`
   - 管理コマンド・書き出し: `cmd/agent-lounge-mcp/admin.go`、`admin_test.go`、`internal/export/export_test.go`
   - 正本ドキュメント・スキル: `docs/ja/reference.md`、`docs/ja/user-guide.md`、`docs/agent-lounge-mcp-proposal.md`、`README.md`、`.agents/skills/agent-lounge-connect/SKILL.md`
-  - 確認の記録・残課題一覧: `docs/prompts/current/261121-branch-scope-validation.md`、`261121-branch-scope-backlog.md`
+  - 確認の記録・残課題一覧: `docs/prompts/past/261121-branch-scope-validation.md`、`261121-branch-scope-backlog.md`
 - **検証結果**:
   - `go vet ./...`、`go test -race ./...`: 全パッケージ PASS (`lounge_help` 本文 19,026 バイト / 上限 19,300 バイト)
   - 実機確認 (Linux x86_64 WSL 2、`dist/agent-lounge-mcp`): `probe.sh`、`chat-probe.sh`、ブランチ申告 (`git branch --show-current`)、ブランチのルーム分離、ブランチメモリ、`git switch` 後の呼び直し、`session list`・`memory list --scope branch`・`export` を確認済み (`261121-branch-scope-validation.md`)

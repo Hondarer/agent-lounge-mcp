@@ -5,7 +5,7 @@
 最終更新エージェント: agy / セッション ID: cf8c6742-ed01-40ae-981f-5fef110f9399
 稼働 OS: Linux (WSL)
 上流文書: なし。このファイル単体で、忘却の進み方の変更案を記録する。
-下流文書: `../current/261121-branch-scope-overview.md`、`../current/261121-branch-scope-discussion.md` (Q-017 から Q-021)、`../current/261121-branch-scope-design.md` (2.8)、`../current/261121-branch-scope-validation.md`。
+下流文書: `261121-branch-scope-overview.md`、`261121-branch-scope-discussion.md` (Q-017 から Q-021)、`261121-branch-scope-design.md` (2.8)、`261121-branch-scope-validation.md`。
 関連: `261121-branch-scope-backlog.md` (作業中の別案件)。そちらの未対処項目は、このファイルへ転記していない。
 再開手順: このファイルを開いたエージェントは、BL-043 の「採用する計算」に従って実装する。実装に入るときは、agree-before-implement スキルがある環境ではそれに従い、全体管理文書と検討用 Markdown を新たに作る。その場合も、このファイルの計算式と日数を変えるときは、変えた理由をこのファイルに残す。BL-004 から BL-042 の未対処は `261121-branch-scope-backlog.md` にある。案件 `branch-scope` が `docs/prompts/current/` に残っているため、このファイルには転記していない。
 -->
@@ -24,7 +24,7 @@
 
 優先度は、依頼の内容からの提案である。利用者の評価は受けていない。
 
-`docs/prompts/current/261121-branch-scope-backlog.md` の未対処 14 件 (BL-004、BL-009、BL-011、BL-013、BL-014、BL-028、BL-030、BL-031、BL-033、BL-034、BL-035、BL-036、BL-040、BL-042) は、案件 `branch-scope` が同じ `current/` で作業中のため、このファイルへは転記していない。BL-034 (空間の種類ごとの半減期) は、この案件の対象ではない。
+`docs/prompts/past/261121-branch-scope-backlog.md` の未対処 14 件 (BL-004、BL-009、BL-011、BL-013、BL-014、BL-028、BL-030、BL-031、BL-033、BL-034、BL-035、BL-036、BL-040、BL-042) は、案件 `branch-scope` が同じ `current/` で作業中のため、このファイルへは転記していない。BL-034 (空間の種類ごとの半減期) は、この案件の対象ではない。
 
 ## 残課題一覧
 
