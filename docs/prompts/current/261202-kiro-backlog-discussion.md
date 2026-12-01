@@ -27,7 +27,7 @@
 
 - **経緯と背景**: 依頼文の「kiro」には 2 通りの読み方があります。1 つは、いま対話しているエージェント (Kiro CLI 3.7.1 上で動作) が、この環境で実機確認まで進められる課題です。もう 1 つは、Kiro CLI を評価対象とする課題 (残課題一覧の「Kiro CLI Windows」「Kiro CLI native Linux」) です。後者は、Windows 実機と WSL 以外の Linux が必要で、この環境では進められません。
 - **この環境の事実**: Linux (WSL2、Oracle Linux 8.10)。導入済みの CLI は codex 0.172.0、agy 1.5.21、kiro-cli 3.7.1、claude 2.1.333、copilot 1.0.115、grok 1.0.92 です (実行して確認)。
-- **根拠資料**: [今回の残課題一覧](261129-wsl-backlog-backlog.md)
+- **根拠資料**: [今回の残課題一覧](../past/261129-wsl-backlog-backlog.md)
 
 **Answer**
 
@@ -69,7 +69,7 @@ A が選択され、補足はない。対象は、このエージェントがこ
 **Context**
 
 - **経緯と背景**: 残課題一覧の 17 件のうち、この WSL 環境で実機確認または要求整理まで進められる候補を、次のとおり選びました。ほかの項目を対象から外した理由は、表の後に示します。
-- **根拠資料**: [今回の残課題一覧](261129-wsl-backlog-backlog.md)、[元の全課題](../current/261125-backlog-followup-backlog.md)
+- **根拠資料**: [今回の残課題一覧](../past/261129-wsl-backlog-backlog.md)、[元の全課題](261125-backlog-followup-backlog.md)
 
 | 選択肢 | 課題 ID | 内容 | 進め方の概要 | 注意 |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ BL-035 (1) で、許可画面を観測して定義と自己試験を追加する
 **Context**
 
 - **経緯と背景**: 基盤は、許可画面への応答を Copilot CLI のシェルのコマンドとパスへのアクセスだけに定義しています。Claude Code、Codex、Grok、agy は、確認した環境の設定では許可画面を出さないため、定義がありません。Kiro CLI は、確認用フォルダーごとの専用 agent 設定と `--trust-all-tools` で評価しており、許可画面を出さない条件が評価条件 (V3) に含まれています。
-- **根拠資料**: `scripts/interactive/harness/agents.py` (`approvals`、Kiro の定義)、[今回の残課題一覧](261129-wsl-backlog-backlog.md)
+- **根拠資料**: `scripts/interactive/harness/agents.py` (`approvals`、Kiro の定義)、[今回の残課題一覧](../past/261129-wsl-backlog-backlog.md)
 - **影響**: Kiro を含めると、Kiro の評価条件 (`--trust-all-tools`) とは別に、許可画面を出す専用の起動条件を追加することになります。
 
 **Answer**

@@ -4,7 +4,7 @@
 最終更新日時: 2026-12-02 07:51:13 JST
 最終更新エージェント: kiro / セッション ID: sess_57706df5-3eb1-43b5-a30a-1f62ee962f23
 稼働 OS: Linux (WSL)
-上流文書: `261202-kiro-backlog-overview.md`、`261202-kiro-backlog-design.md`、`261202-kiro-backlog-validation.md`、`261129-wsl-backlog-backlog.md` (対策元)
+上流文書: `261202-kiro-backlog-overview.md`、`261202-kiro-backlog-design.md`、`261202-kiro-backlog-validation.md`、`../past/261129-wsl-backlog-backlog.md` (対策元)
 関連記録: `261202-kiro-backlog-discussion.md`、`261202-kiro-backlog-lightadr.md`
 再開手順: 元課題 ID とこの記録の結果を保ち、次の作業では対象と条件を agree-before-implement で定めてください。利用者の承認なしに、外部送信・Windows 実機操作・未合意の機能実装へ進まないでください。
 -->
@@ -13,7 +13,7 @@
 
 ## 整理状態
 
-案件 `kiro-backlog` で、BL-035 (1)・(7)・(17)・実機 CLI の時間切れ (WSL) を実施し、BL-040 を agy 1.5.21 で再確認しました。BL-035 の 4 件は、WSL の範囲で完了し、残る範囲を「残」の行に分けました。BL-040 は未解消です。それ以外の項目は、対策元 `261129-wsl-backlog-backlog.md` から変更なく転記しました。
+案件 `kiro-backlog` で、BL-035 (1)・(7)・(17)・実機 CLI の時間切れ (WSL) を実施し、BL-040 を agy 1.5.21 で再確認しました。BL-035 の 4 件は、WSL の範囲で完了し、残る範囲を「残」の行に分けました。BL-040 は未解消です。それ以外の項目は、対策元 `../past/261129-wsl-backlog-backlog.md` から変更なく転記しました。
 
 ## 残課題一覧
 
@@ -43,4 +43,4 @@
 
 - 今回の確認結果: `261202-kiro-backlog-validation.md`
 - 今回の前提・決定: `261202-kiro-backlog-overview.md`、`261202-kiro-backlog-discussion.md`、`261202-kiro-backlog-lightadr.md`、`261202-kiro-backlog-design.md`
-- 対策元: `261129-wsl-backlog-backlog.md`
+- 対策元: `../past/261129-wsl-backlog-backlog.md`
