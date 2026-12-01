@@ -4,7 +4,7 @@
 最終更新日時: 2026-11-25 22:07:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53ReNCYHwdPaqjNwsEV
 稼働 OS: Linux (WSL)
-上流文書: `../past/261125-windows-verification-backlog.md` (対策元の残課題一覧)。削除されている場合があります。
+上流文書: `261125-windows-verification-backlog.md` (対策元の残課題一覧)。削除されている場合があります。
 下流文書: `261125-backlog-followup-discussion.md` (検討用 Markdown)、`261125-backlog-followup-lightadr.md` (簡易 ADR)、`261125-backlog-followup-design.md` (最終仕様)、`261125-backlog-followup-backlog.md` (残課題一覧)、`261125-backlog-followup-validation.md` (確認の記録)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
@@ -30,7 +30,7 @@
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
-    - ✅ 1.1. 前提条件と要求事項の調査 (Grok の上限、Go SDK の版、CLI の版の確認。対策元 `../past/261125-windows-verification-backlog.md` の候補の状態を「検討中」へ更新)
+    - ✅ 1.1. 前提条件と要求事項の調査 (Grok の上限、Go SDK の版、CLI の版の確認。対策元 `261125-windows-verification-backlog.md` の候補の状態を「検討中」へ更新)
     - ✅ 1.2. 確認項目 [Q-001](261125-backlog-followup-discussion.md#q-001-この案件で扱う残課題) と [Q-002](261125-backlog-followup-discussion.md#q-002-前の案件の進め方の引き継ぎ) の作成
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (Q-001 から Q-005)
     - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR への決定事項の反映 (LADR-001 から LADR-005)、課題ごとの進め方の Q-003 から Q-005 の追加、WBS の見直し、対策元 `backlog.md` への方針の反映
@@ -60,7 +60,7 @@
 
 対象成果物: `scripts/interactive/harness/agents.py` と自己試験 (BL-052)、`docs/ja/interactive-verification.md`、`docs/ja/user-guide.md`、確認の記録 (BL-040 の報告の文面を含む)
 
-今回の対象範囲: 残課題一覧 `../past/261125-windows-verification-backlog.md` のうち、BL-051、BL-052、BL-040 ([Q-001](261125-backlog-followup-discussion.md#q-001-この案件で扱う残課題))。
+今回の対象範囲: 残課題一覧 `261125-windows-verification-backlog.md` のうち、BL-051、BL-052、BL-040 ([Q-001](261125-backlog-followup-discussion.md#q-001-この案件で扱う残課題))。
 
 書き込み可能な検討文書: この文書、検討用 Markdown (`261125-backlog-followup-discussion.md`)、簡易 ADR (`261125-backlog-followup-lightadr.md`)
 
@@ -68,7 +68,7 @@
 
 - リポジトリ: `main` の `535709d`。
 - WSL の側: Linux x86_64 (WSL 2)、Go 1.27.4、Claude Code 2.1.331、Codex 0.172.0、Copilot CLI 1.0.114、Grok 1.0.92 (利用の上限)、agy 1.5.17。
-- Windows の側: 前の案件の環境 (`../past/261125-windows-verification-validation.md` の 1 章)。Codex は 0.172.0 に上がっている。
+- Windows の側: 前の案件の環境 (`261125-windows-verification-validation.md` の 1 章)。Codex は 0.172.0 に上がっている。
 - Go SDK: 最新は v1.9.0-pre.1 (2026-11-25 20:29 に確認)。
 
 ## 観点別の確認
@@ -120,7 +120,7 @@
 | 2026-11-25 21:01 | 作業の再開 (BL-051) | Q-006 が解決済み (B。検討用 Markdown の版 5、簡易 ADR の LADR-004 を書き換え)。最終仕様の 3.2 から 3.3 を、原因の調査に書き換えた |
 | 2026-11-25 21:07 | 作業の中断 (BL-051) | 原因が判明 (Windows 担当の報告)。文書の変え方を Q-007 で確認 (検討用 Markdown の版 6) |
 | 2026-11-25 21:15 | 作業の再開 (BL-051) | Q-007 が解決済み (A。検討用 Markdown の版 7、簡易 ADR の LADR-004 を書き換え)。最終仕様の 3.4 を書き換えた |
-| 2026-11-25 21:18 | 残課題の整理 | 残課題一覧 `261125-backlog-followup-backlog.md` を作成。対策元の全項目が次フェーズへ転記になったため、案件 `windows-verification` の記録を `../past/` へ移した |
+| 2026-11-25 21:18 | 残課題の整理 | 残課題一覧 `261125-backlog-followup-backlog.md` を作成。対策元の全項目が次フェーズへ転記になったため、案件 `windows-verification` の記録を `` へ移した |
 | 2026-11-25 22:00 | 第 3 ゲートの通過 | 利用者の「案件は承認。mainにマージしてプッシュ。」。`main` へマージ。あわせて、Windows の側の確認用のデータの後片付けの指示 |
 | 2026-11-25 22:07 | CI の確認と後片付け | `main` の CI (run 45619232198) が 3 つの OS とビルドで通過。Windows 担当が `%TEMP%\alm-wv` の削除、登録の確認、作業ブランチの削除、CLI の方式の残りのファイルの削除を報告 |
 

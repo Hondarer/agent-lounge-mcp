@@ -4,7 +4,7 @@
 最終更新日時: 2026-12-02 07:51:28 JST
 最終更新エージェント: kiro / セッション ID: sess_57706df5-3eb1-43b5-a30a-1f62ee962f23
 稼働 OS: Linux (WSL)
-上流文書: `../past/261129-wsl-backlog-backlog.md` (対策元の残課題一覧。元の全課題は `261125-backlog-followup-backlog.md`)
+上流文書: `../past/261129-wsl-backlog-backlog.md` (対策元の残課題一覧。元の全課題は `../past/261125-backlog-followup-backlog.md`)
 下流文書: `261202-kiro-backlog-validation.md` (確認記録)、`261202-kiro-backlog-discussion.md` (検討用 Markdown)、`261202-kiro-backlog-lightadr.md` (簡易 ADR)、`261202-kiro-backlog-design.md` (最終仕様)、`261202-kiro-backlog-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
@@ -63,7 +63,7 @@
 参照資料と版:
 
 - `../past/261129-wsl-backlog-backlog.md` (最終更新 2026-11-29 21:24 JST)
-- `261125-backlog-followup-backlog.md`
+- `../past/261125-backlog-followup-backlog.md`
 - リポジトリの `AGENTS.md` (ドキュメント方針: `docs/ja/` が正本。`docs/en/` は未作成)
 - 環境: Linux (WSL2、Oracle Linux 8.10)。codex 0.172.0、agy 1.5.21、kiro-cli 3.7.1、claude 2.1.333、copilot 1.0.115、grok 1.0.92。Codex の公式最新 release は rust-v0.172.0 (2026-11-24 公開)
 
@@ -118,6 +118,7 @@
 | 2026-12-02 (作業の途中) | WSL の異常終了と再開 | 4.1 から 4.4 の記録がないため実機確認をやり直す方針 (LADR-008)。パターンで探したプロセスの終了を使わない条件を LADR-007 に追加 |
 | 2026-12-02 07:51 | 4.5 から 4.10 の完了 | 第 3 ゲート (成果物の承認) の提示に進む |
 | 2026-12-02 07:53 | 第 3 ゲート通過 | 成果物を承認。`AGENTS.md` の追記 (ユーザーの編集) を含めてコミットする。この案件の残課題一覧に未解消の項目があるため、記録は `current/` に残す。対策元 `261129-wsl-backlog-backlog.md` は、全項目が転記済みのため `past/` へ移動 |
+| 2026-12-02 08:00 | 元の全課題の転記 | 利用者の指示で、`../past/261125-backlog-followup-backlog.md` の 10 件を残課題一覧 `261202-kiro-backlog-backlog.md` に同じ課題 ID で転記。`261125-backlog-followup-*` の 6 点は、全項目が転記済みのため `past/` へ移動 |
 
 ## 反映と検証の記録
 

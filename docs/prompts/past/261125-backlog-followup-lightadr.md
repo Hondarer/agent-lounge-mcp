@@ -32,7 +32,7 @@
 
 ### 背景と課題
 
-残課題一覧 `../past/261125-windows-verification-backlog.md` の 10 件のうち、次の案件で扱う項目を選ぶ必要がありました。
+残課題一覧 `261125-windows-verification-backlog.md` の 10 件のうち、次の案件で扱う項目を選ぶ必要がありました。
 
 ### 得られた事実
 
@@ -61,7 +61,7 @@
 
 ### 得られた事実
 
-- 前の案件では、4 つの進め方 (`../past/261125-windows-verification-lightadr.md` の LADR-002 から LADR-004) で支障なく進みました。
+- 前の案件では、4 つの進め方 (`261125-windows-verification-lightadr.md` の LADR-002 から LADR-004) で支障なく進みました。
 
 ### 決定
 
@@ -87,7 +87,7 @@ agy は、閉じられた MCP の接続の後とサーバーの起動し直し�
 
 ### 得られた事実
 
-- agy 1.5.12 から 1.5.17 で再現し、1.5.17 では WSL と Windows の 12 回とも 1 回目の指示が `unknown tool` でした (`../past/261125-windows-verification-validation.md` の 2.5)。
+- agy 1.5.12 から 1.5.17 で再現し、1.5.17 では WSL と Windows の 12 回とも 1 回目の指示が `unknown tool` でした (`261125-windows-verification-validation.md` の 2.5)。
 - agy は、新しい接続の初期化とツールの一覧の取得を終えています。
 
 ### 決定
