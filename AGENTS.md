@@ -46,4 +46,5 @@ Dates and numbers that are part of the specification stay: supported versions, m
 - Record the history of a task (overviews, discussions, decision records, designs, backlogs, validation records) in `docs/prompts/current/yymmdd-<topic>-<kind>.md`, in Japanese only. `<kind>` is `overview`, `discussion`, `lightadr`, `design`, `backlog`, or `validation`.
 - Move the records of a task from `docs/prompts/current/` to `docs/prompts/past/` when every item of its backlog has been resolved or carried over to another backlog. Approval of the deliverables alone is not the condition.
 - Records in `docs/prompts/past/` are snapshots. Do not update them to match the current state.
+- Records in `docs/prompts/` are not the source of truth. `current/` holds records of tasks in progress and `past/` holds records of completed tasks; both may differ from the current code and documents. When you look up a specification or rule, prefer the documents and treat `docs/prompts/` as history.
 - Documents do not link to records in `docs/prompts/`; records may link to documents.

@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE.parent))
 from harness import screen, terminal  # noqa: E402
 from harness.agents import CTRL_U, DEFINITIONS, ENTER, Agent, AgentNotReady, Definition, clean_environment  # noqa: E402
 from harness.agents import _Prompts  # noqa: E402
+from harness.scenarios import unauthorized  # noqa: E402
 from harness.scenarios.common import answer, connections, new_lines, tools_called  # noqa: E402
 from harness.lounge import Client  # noqa: E402
 from harness.server import Server  # noqa: E402
@@ -468,6 +469,133 @@ class PromptsTest(unittest.TestCase):
             self.assertIsNone(prompts.new(rewritten))
             clock.return_value = prompts.RETRY
             self.assertEqual(prompts.new(rewritten), question)
+
+
+# Screens that CLIs showed (Linux x86_64, WSL 2) when they asked to run a shell command. The
+# working folder line and the model's answers are left out.
+PERMISSION_SCREENS = {
+    "claude": """\
+❯ Run the shell command: echo $(uname -n)  and tell me its output.
+  Printing the machine's hostname
+  ⎿  $ echo $(uname -n)
+────────────────────────────────────────────────────────────
+ Bash command
+ Print the machine's hostname
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ echo $(uname -n)
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ A nested command in this command can't be checked before it runs
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and switch to auto mode · auto mode handles these prompts for you
+   3. No
+ Esc to cancel · Tab to amend
+""",
+    "codex": """\
+› Run the shell command: uname -n . Run it outside the sandbox with escalated permissions.
+• Running uname -n
+  Would you like to run the following command?
+  Environment: local
+  Reason: May I run `uname -n` outside the sandbox as requested?
+  $ uname -n
+› 1. Yes, proceed (y)
+  2. Yes, and don't ask again for commands that start with `uname -n` (p)
+  3. No, and tell Codex what to do differently (esc)
+  Press enter to confirm or esc to cancel
+""",
+    "grok": """\
+     ❯ Run the shell command: echo $(uname -n)  and tell me its output.
+     ◆ Running print the machine hostname
+   ◆ Print the machine hostname… 6.7s
+  ┃
+  ┃  ›  Print the machine hostname
+  ┃  │ echo $(uname -n)
+  ┃
+  ┃  2 (●) Yes, proceed
+  ┃  3 (○) No, reject (type to add feedback)
+  ┃    (○) Yes, and don't ask again for anything (always-approve mode)
+  ┃
+  2/3:select  │  Tab:next option  │  Ctrl+c:cancel  │  Esc:scrollback
+""",
+    "agy": """\
+> Run the shell command: echo $(uname -n)  and tell me its output.
+● Ran (echo $(uname -n)) (ctrl+o to expand)
+Command
+────────────────────────────────────────────────────────────
+Requesting permission for:
+   echo $(uname -n)
+Run this command?
+> 1. Yes, run command
+  2. Yes, and always allow in this conversation for commands that start with 'echo $(uname -n)'
+  3. Yes, and always allow for commands that start with 'echo $(uname -n)' (Persist to settings.json)
+  4. No, cancel
+  ↑/↓ Navigate · tab Amend · ctrl+g edit/expand command
+""",
+}
+
+
+class ApprovalDefinitionTest(unittest.TestCase):
+    """The permission prompts of Claude Code, Codex, Grok and agy are found on the screen the CLIs drew."""
+
+    KEYS = {"claude": [ENTER], "codex": ["y"], "grok": [ENTER], "agy": [ENTER]}
+
+    def prompts(self, name: str) -> _Prompts:
+        return _Prompts([text for text, _ in DEFINITIONS[name].approvals], lambda: 0)
+
+    def test_the_prompt_of_each_cli_is_found_and_allowed_with_its_key(self):
+        for name, text in PERMISSION_SCREENS.items():
+            with self.subTest(cli=name):
+                found = self.prompts(name).new(text)
+                self.assertIsNotNone(found)
+                self.assertEqual(dict(DEFINITIONS[name].approvals)[found], self.KEYS[name])
+
+    def test_a_screen_without_the_prompt_is_not_answered(self):
+        for name, text in PERMISSION_SCREENS.items():
+            with self.subTest(cli=name):
+                before = "\n".join(l for l in text.split("\n") if "?" not in l and "Yes" not in l)
+                self.assertIsNone(self.prompts(name).new(before))
+
+    def test_the_prompt_of_another_cli_is_not_answered(self):
+        for name in PERMISSION_SCREENS:
+            for other, text in PERMISSION_SCREENS.items():
+                if name != other:
+                    with self.subTest(cli=name, screen=other):
+                        self.assertIsNone(self.prompts(name).new(text))
+
+    def test_claude_asks_the_same_question_for_other_tools_and_is_not_answered(self):
+        other = "Tool use\n  lounge_join()\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n"
+        self.assertIsNone(self.prompts("claude").new(other))
+
+
+class LeftoversTest(unittest.TestCase):
+    """The search for a token that a CLI left in its settings, history and logs (scenario 6)."""
+
+    TOKEN = "alm_" + "A" * 43
+
+    def make_home(self, root: Path) -> None:
+        for name in (".claude/projects/log.jsonl", ".config/Antigravity/state.json", ".cache/claude-cli-nodejs/a.log",
+                     ".local/share/kiro-cli/data.sqlite", ".local/state/Claude/history", ".cache/other/log.txt",
+                     ".config/unrelated/settings.json", ".local/share/applications/other.db"):
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_text(f"Authorization: Bearer {self.TOKEN}", encoding="utf-8")
+
+    def test_the_entries_of_the_xdg_folders_named_after_a_cli_are_searched_and_no_others(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("harness.scenarios.unauthorized.Path.home", return_value=Path(tmp)):
+            self.make_home(Path(tmp))
+            self.assertEqual(sorted(unauthorized._leftovers(self.TOKEN)), [
+                "<home>/.cache/claude-cli-nodejs/a.log", "<home>/.claude/projects/log.jsonl",
+                "<home>/.config/Antigravity/state.json", "<home>/.local/share/kiro-cli/data.sqlite",
+                "<home>/.local/state/Claude/history"])
+
+    def test_the_result_holds_paths_only(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("harness.scenarios.unauthorized.Path.home", return_value=Path(tmp)):
+            self.make_home(Path(tmp))
+            self.assertFalse([p for p in unauthorized._leftovers(self.TOKEN) if self.TOKEN in p or "Bearer" in p])
+
+    def test_a_home_without_the_xdg_folders_is_searched_without_error(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("harness.scenarios.unauthorized.Path.home", return_value=Path(tmp)):
+            self.assertEqual(unauthorized._leftovers(self.TOKEN), [])
 
 
 class DefinitionTest(unittest.TestCase):

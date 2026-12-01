@@ -24,6 +24,12 @@ _OAUTH_WORDS = re.compile(r"oauth|open (?:the|a|your) browser|sign in|log ?in to
 _CLI_HOMES = [".claude", ".claude.json", ".codex", ".copilot", ".grok", ".gemini", ".agy", ".antigravity", ".kiro",
               os.path.join("AppData", "Roaming", "agy"), os.path.join("AppData", "Local", "agy")]
 
+# Folders under the home folder in which the CLIs may keep data under a name of their own (the
+# XDG folders). Only the entries directly in them whose names hold a CLI's name are searched: a
+# whole cache or data folder is gigabytes of files of other programs.
+_XDG_FOLDERS = [".config", ".cache", os.path.join(".local", "share"), os.path.join(".local", "state")]
+_CLI_NAMES = ("claude", "codex", "copilot", "grok", "gemini", "agy", "antigravity", "kiro")
+
 
 def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float = 180) -> dict:
     env = clean_environment(cwd)
@@ -60,11 +66,25 @@ def _register(ctx: Context, token: str) -> None:
         raise RuntimeError(f"registering with a token failed: {out.stderr.strip()}")
 
 
+def _cli_folders(home: Path) -> list[str]:
+    """The paths (relative to home) to search: the CLI folders of the home folder, and the entries
+    of the XDG folders that are named after a CLI."""
+    names = list(_CLI_HOMES)
+    for folder in _XDG_FOLDERS:
+        try:
+            entries = sorted(entry.name for entry in (home / folder).iterdir())
+        except OSError:
+            continue  # the folder does not exist (or cannot be read)
+        names += [os.path.join(folder, entry) for entry in entries if any(n in entry.lower() for n in _CLI_NAMES)]
+    return names
+
+
 def _leftovers(token: str) -> list[str]:
-    """Files under the CLI folders of the home folder that still hold token."""
+    """Files under the CLI folders of the home folder that still hold token. Only paths are
+    returned: the token itself is never part of the result."""
     home = Path.home()
     found = []
-    for name in _CLI_HOMES:
+    for name in _cli_folders(home):
         root = home / name
         paths = [root] if root.is_file() else (root.rglob("*") if root.is_dir() else [])
         for path in paths:

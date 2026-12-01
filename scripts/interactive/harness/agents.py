@@ -140,6 +140,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
     Definition(
         name="claude", title="Claude Code", executable="claude",
         interactive=["--allowedTools", f"mcp__{SERVER}", "Write", "Read", "Edit"],
+        # A shell command that the permission mode of the user does not allow shows this prompt
+        # (1. Yes is selected). In the mode the check folders usually start in it does not show.
+        approvals=[("Bash command\nDo you want to proceed?", [ENTER])],
         one_shot=lambda prompt: ["-p", prompt, "--allowedTools", f"mcp__{SERVER}"],
         register=_claude_register, unregister=["mcp", "remove", "--scope", "user", SERVER],
         list_servers=["mcp", "list"],
@@ -152,6 +155,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         name="codex", title="Codex", executable="codex",
         interactive=["-c", _CODEX_APPROVE, "-c", _CODEX_NO_UPDATE_CHECK, "--sandbox", "workspace-write", "--ask-for-approval", "never"],
         one_shot=lambda prompt: ["exec", "--skip-git-repo-check", "-s", "read-only", "-c", _CODEX_APPROVE, prompt],
+        # With --ask-for-approval on-request, a command that must run outside the sandbox asks
+        # first. The "y" key chooses 1. Yes, proceed (once, not for the session).
+        approvals=[("Would you like to run the following command?", ["y"])],
         register=_codex_register, unregister=["mcp", "remove", SERVER], list_servers=["mcp", "list"],
         ready=["Ask Codex to do anything", "? for shortcuts"],
         dialogs=[("Do you trust the contents of this directory", [ENTER]),
@@ -184,6 +190,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         name="grok", title="Grok", executable="grok",
         interactive=["--allow", f"mcp__{SERVER}"],
         one_shot=lambda prompt: ["-p", prompt, "--allow", f"mcp__{SERVER}"],
+        # With --permission-mode default, a command asks first; the prompt has no question line,
+        # so the selected answer stands for it (Yes, proceed: once, not for the session).
+        approvals=[("(●) Yes, proceed", [ENTER])],
         register=_grok_register, unregister=["mcp", "remove", SERVER], list_servers=["mcp", "list"],
         ready=["Shift+Tab:mode", "Ctrl+x:shortcuts", "always-approve", "Resume session"],
         dialogs=[("Yes, I trust this folder", [ENTER]), ("Do you trust the contents of this directory", ["y"])],
@@ -194,6 +203,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         name="agy", title="agy", executable="agy",
         interactive=[],
         one_shot=lambda prompt: ["-p", prompt],
+        # With --mode accept-edits, a shell command asks first (1. Yes, run command is selected:
+        # once, not for the conversation).
+        approvals=[("Requesting permission for:\nRun this command?", [ENTER])],
         register=_agy_register, unregister=["mcp", "remove", SERVER], list_servers=["mcp", "list"],
         ready=["? for shortcuts"],
         dialogs=[("Yes, I trust this folder", [ENTER])],
