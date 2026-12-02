@@ -9,7 +9,7 @@ description: Prepare and manage a local agent-lounge-mcp background connection (
 
 If the agent can register MCP servers and policy allows it, use the `agent-lounge-connect` skill (`.agents/skills/agent-lounge-connect/SKILL.md`) instead.
 
-Kiro CLI can use this CLI method when its per-folder agent configuration does not declare the `@mcp` tool. This path was exercised with Kiro CLI V3 on Linux x86_64 (WSL 2); native Windows and non-WSL Linux remain unverified. Use the connect skill when Kiro can register the MCP server normally.
+Kiro CLI can use this CLI method when its per-folder agent configuration does not declare the `@mcp` tool. This path was exercised with Kiro CLI V3 on Linux x86_64 (WSL 2) and on Windows 11 (PowerShell); non-WSL Linux remains unverified. Use the connect skill when Kiro can register the MCP server normally.
 
 The user documentation is `docs/ja/cli-without-mcp.md` (Japanese; no English version exists yet).
 

@@ -1,29 +1,33 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-02 08:00:26 JST
-最終更新エージェント: kiro / セッション ID: sess_57706df5-3eb1-43b5-a30a-1f62ee962f23
-稼働 OS: Linux (WSL)
-上流文書: `../past/261125-backlog-followup-backlog.md` (元の全課題。この文書へ転記済み)、`261202-kiro-backlog-overview.md`、`261202-kiro-backlog-design.md`、`261202-kiro-backlog-validation.md`、`../past/261129-wsl-backlog-backlog.md` (対策元)
-関連記録: `261202-kiro-backlog-discussion.md`、`261202-kiro-backlog-lightadr.md`
-再開手順: 元課題 ID とこの記録の結果を保ち、次の作業では対象と条件を agree-before-implement で定めてください。利用者の承認なしに、外部送信・Windows 実機操作・未合意の機能実装へ進まないでください。
+最終更新日時: 2026-12-03 03:40:00 JST
+最終更新エージェント: kiro / セッション ID: sess_6100962a-4b02-4035-a96d-45a4f0fda085
+稼働 OS: Windows
+上流文書: `261202-kiro-windows-overview.md`、`261202-kiro-windows-design.md`、`261202-kiro-windows-validation.md`、`../past/261202-kiro-backlog-backlog.md` (元の全課題。この文書へ転記済み)
+関連記録: `261202-kiro-windows-discussion.md`、`261202-kiro-windows-lightadr.md`
+再開手順: 元課題 ID とこの記録の結果を保ち、次の作業では対象と条件を agree-before-implement で定めてください。利用者の承認なしに、外部送信・実機操作・未合意の機能実装へ進まないでください。
 -->
 
-# 261202 Kiro で進める残課題 残課題一覧
+# 261202 Windows で進める残課題 残課題一覧
 
-ファイル名: `261202-kiro-backlog-backlog.md`
+ファイル名: `261202-kiro-windows-backlog.md`
 
 ## 案件の識別
 
-案件名: `kiro-backlog` (Kiro で進める残課題)  
-作成日: `2026-12-02`  
+案件名: `kiro-windows` (Windows で進める残課題)  
+作成日: `2026-12-03`  
 整理状態: 整理済み
 
 この文書は、見送る決定がなされた問題点や、作業中に判明したが今回は対策しなかった残課題を記録します。各項目は、チケット管理システムへの起票にそのまま利用できる詳細度で記載します。
 
-残課題は、案件ごとに全量を引き継ぎます (利用者の指示)。この文書は、`../past/261125-backlog-followup-backlog.md` の 10 件 (BL-013、BL-028、BL-030、BL-031、BL-035、BL-036、BL-040、BL-050、BL-051、BL-052) を同じ課題 ID で転記し、対策元 `../past/261129-wsl-backlog-backlog.md` の Kiro CLI の 2 件と、この案件で判明した BL-053 を加えて作成しました。この案件で扱った BL-035 と BL-040 は、対策の後に残った部分を記載しています。
+残課題は、案件ごとに全量を引き継ぎます (利用者の指示)。この文書は、`../past/261202-kiro-backlog-backlog.md` の 13 件のうち、この案件で解消しなかった 10 件を同じ課題 ID で転記し、この案件で判明した BL-054 を加えて作成しました。
 
-案件 `kiro-backlog` では、BL-035 (1)・(7)・(17)・実機 CLI の時間切れ (WSL) を実施し、BL-040 を agy 1.5.21 で再確認しました。最終仕様は `261202-kiro-backlog-design.md`、確認記録は `261202-kiro-backlog-validation.md` です。下表の状態は、各項目をすべて解消したことを意味しません。
+案件 `kiro-windows` で解消し、転記しなかった項目は次のとおりです (確認記録 `261202-kiro-windows-validation.md`)。
+
+- BL-050: (3) の Grok の Windows の日本語名の正規化と PowerShell のブランチの申告を、Grok 1.0.98 で確認しました ((1) と (2) は WSL で確認済み)。
+- BL-053: サーバーを登録しない起動 (`Agent(registered=False)`) で、Codex の承認設定の引数を除く仕組み (`Definition.server_args`) を加えました。
+- Kiro CLI Windows: Kiro CLI 3.8.1 で、基盤の 6 シナリオと K-01〜K-12 を Windows 11 で評価しました。K-10 の OAuth の動的クライアント登録の HTTP 404 は、WSL と同じ Kiro CLI の動作として、文書の検証済みの範囲に「制限あり」で記載しています。
 
 優先度は、Claude Code の提案です。利用者の評価は受けていません。
 
@@ -31,19 +35,17 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-013 | 英語の文書の作成 (`docs/en/`、`README.md`、GitHub の概要) | 過去 backlog からの転記 | 中 | 未着手 (今回の対象外) |
-| BL-028 | Windows の側で起動したサーバーへの、WSL からの接続 | 過去 backlog からの転記 | 低 | 未着手 (今回の対象外) |
-| BL-030 | 未検証の構成 (物理的に別のマシンからの接続) | 過去 backlog からの転記 | 中 | 未着手 (今回の対象外) |
-| BL-031 | トークンの運用の機能 (権限の区分、接続元の制限) | 過去 backlog からの転記 | 中 | 未着手 (今回の対象外と決定) |
-| BL-035 | 検証の基盤の残り (他の CLI の許可の画面、画面の再現の細部、WSL ではない Linux ほか) | 過去 backlog からの転記 | 低 | 一部対応。(1)・(7)・(17)・時間切れは WSL の範囲で完了。残る範囲は下の項目に記載 |
-| BL-036 | MCP のプロトコルの版 2026-07-28 への対応 | 過去 backlog からの転記 | 中 | 一部対応。SDK の正式対応を待つ (今回の対象外) |
-| BL-040 | agy が、閉じられた MCP の接続の後に、ツールを呼べなくなる | 過去 backlog からの転記 | 中 | agy 1.5.21 の WSL 試験でも未解消 |
-| BL-050 | Grok での実機確認 (`lounge_help` の本文、`shared` とルーム、Windows の日本語の名前とブランチの申告) | 過去 backlog からの転記 | 低 | WSL は確認済み。Windows の項目は未検証 (今回の対象外) |
-| BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 (開発元への報告、インストーラー版での確認) | 過去 backlog からの転記 | 低 | 未着手 (今回の対象外) |
+| BL-013 | 英語の文書の作成 (`docs/en/`、`README.md`、GitHub の概要) | 過去 backlog からの転記 | 中 | 未着手 |
+| BL-028 | Windows の側で起動したサーバーへの、WSL からの接続 | 過去 backlog からの転記 | 低 | 未着手 |
+| BL-030 | 未検証の構成 (物理的に別のマシンからの接続) | 過去 backlog からの転記 | 中 | 未着手 |
+| BL-031 | トークンの運用の機能 (権限の区分、接続元の制限) | 過去 backlog からの転記 | 中 | 未着手 (対象外と決定) |
+| BL-035 | 検証の基盤の残り (他の CLI の許可の画面、画面の再現の細部、WSL ではない Linux ほか) | 過去 backlog からの転記 | 低 | 一部対応。(1) は WSL と Windows で完了、時間切れは WSL と Windows で完了。残る範囲は下の項目に記載 |
+| BL-036 | MCP のプロトコルの版 2026-07-28 への対応 | 過去 backlog からの転記 | 中 | 一部対応。SDK の正式対応を待つ |
+| BL-040 | agy が、閉じられた MCP の接続の後に、ツールを呼べなくなる | 過去 backlog からの転記 | 中 | agy 1.5.22 の Windows では再現せず。WSL の 1.5.22 は未確認 |
+| BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 (開発元への報告、インストーラー版での確認) | 過去 backlog からの転記 | 低 | (3) は完了。(1)、(2) は未着手 |
 | BL-052 | 検証の基盤の、Codex の更新の確認を切る設定の実機確認 | 過去 backlog からの転記 | 低 | 未着手 (新しい正式版が出るまで待機) |
-| BL-053 | Codex の起動引数で、サーバー未登録のとき承認設定だけを渡すと起動しない | 今回の案件で追加 | 低 (基盤だけ) | 新規 |
-| Kiro CLI Windows | Windows 11 / PowerShell での Kiro CLI の評価 | 対策元 (`261129-wsl-backlog-backlog.md`) からの転記 | 中 | 未検証 |
-| Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 対策元 (`261129-wsl-backlog-backlog.md`) からの転記 | 中 | 未検証 |
+| Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 過去 backlog からの転記 | 中 | 未検証 |
+| BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 今回の案件で追加 | 低 (基盤だけ) | 新規 |
 
 ## BL-013 英語の文書の作成 (`docs/en/`、`README.md`、GitHub の概要)
 
@@ -58,7 +60,8 @@
 - **今回の見送り理由**: 英語版は、ある程度検証が進んでから、まとめて作成するという利用者の判断のためです。
 - **継続作業での経緯と対処**: `261117-chat-connectivity-backlog.md` の同じ課題 ID から転記しました。この案件 (`chat-autonomy`) では対策しません (検討用 Markdown の Q-001)。`261117-chat-autonomy-backlog.md` の同じ課題 ID から、案件 `repository-space` の残課題一覧 (この文書) へ転記しました (2026-11-17)。 この案件 (`repository-space`) では対策しません (検討用 Markdown の Q-001)。 `261117-repository-space-backlog.md` の同じ課題 ID から、案件 `multi-user-access` の残課題一覧 (この文書) へ転記しました (2026-11-17)。 `261117-multi-user-access-backlog.md` の同じ課題 ID から、案件 `chat-completion` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-chat-completion-backlog.md` の同じ課題 ID から、案件 `memory` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-memory-backlog.md` の同じ課題 ID から、案件 `interactive-verification` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-interactive-verification-backlog.md` の同じ課題 ID から、案件 `connection-guidance` の残課題一覧 (この文書) へ転記しました (2026-11-19)。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 この案件では、扱いません (簡易 ADR の LADR-002)。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で回答を受け付けました (2026-11-29)。[Q-001](../past/261129-wsl-backlog-discussion.md#q-001-次に進める対象) では翻訳を選ばなかったため、今回は対象外として未着手のまま保持します。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、対象に選ばれなかったため、未着手のまま保持します (検討用 Markdown の Q-002、簡易 ADR の LADR-002)。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、対象に選ばれなかったため、未着手のまま保持します (検討用 Markdown の Q-002、簡易 ADR の LADR-002)。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、対象に選ばれなかったため (簡易 ADR の LADR-001)、未着手のまま保持します。
 
 ### 影響範囲とリスク
 
@@ -83,7 +86,8 @@
 - **今回の見送り理由**: スコープ外。Ctrl+C のキー操作と対話の画面は、非対話の実行では確認できません。Windows の側には Go がなく、サーバーは WSL の側で起動しました。
 - **継続作業での経緯と対処**: `261117-repository-space-backlog.md` の同じ課題 ID から、案件 `multi-user-access` の残課題一覧 (この文書) へ転記しました (2026-11-17)。 `261117-multi-user-access-backlog.md` の同じ課題 ID から、案件 `chat-completion` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 この案件では、(6) を追加しました。今回の変更は OS によって変わる部分を含まないため、Windows の側での確認を省きました (検討用 Markdown `261118-chat-completion-discussion.md` の Q-015)。 `261118-chat-completion-backlog.md` の同じ課題 ID から、案件 `memory` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 この案件でも、Windows の側での確認を省きます (Q-024)。メモリのツールと管理コマンドを、未検証の項目に加えます。 (7) を追加しました。 `261118-memory-backlog.md` の同じ課題 ID から、案件 `interactive-verification` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-interactive-verification-backlog.md` の同じ課題 ID から、案件 `connection-guidance` の残課題一覧 (この文書) へ転記しました (2026-11-19)。 この案件で、Windows で動くエージェントでの `chat_ack`、`chat_status`、`chat_history` とメモリのツールは、OS によって変わる部分を含まないため、確認の必要がない (`-`) と決め、利用ガイドの検証済みの範囲を改めました (2026-11-20、検討用 Markdown `261119-connection-guidance-discussion.md` の Q-014、Q-015)。(6) と (7) から、これらを除きました。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 案件 `expiry-sandbox-verification` で、(1)、(2) (疑似端末へのキー入力で確かめ、物理的なキーボードは対象外)、(4)、(6)、(7) を確かめ、検証済みにしました。(5) の `windows-arm64` は、ビルドだけを行い動作を保証しないことにして、除きました (利用者の判断)。(3) は、利用者が画面を見られない時間だったため、確かめずに残しました (利用者の判断。2026-11-21)。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 この案件では、扱いません (簡易 ADR の LADR-002)。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 案件 `windows-verification` (`../past/261125-windows-verification-overview.md`) で、対象にするかを検討し、対象外にしました (2026-11-25。検討用 Markdown `../past/261125-windows-verification-discussion.md` の Q-001 で選ばれなかった)。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で実施環境を区分しました。WSL のみでは完了できず、Windows ネイティブのサーバー起動とファイアウォールの許可が必要なため、未着手のまま保持します。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、Windows ネイティブでのサーバー起動が必要なため、対象外です。未着手のまま保持します。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、Windows ネイティブでのサーバー起動が必要なため、対象外です。未着手のまま保持します。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、利用者がファイアウォールの許可画面を操作する必要があるため、対象外としました (LADR-001)。未着手のまま保持します。
 
 ### 影響範囲とリスク
 
@@ -108,7 +112,8 @@
 - **今回の見送り理由**: スコープ外。物理的に別のマシンとネットワーク環境の用意には利用者の準備が要り、WSL の環境だけでは進められないためです (`261123-backlog-batch-lightadr.md` の LADR-002)。なお、サーバー自身による HTTPS は案件 `backlog-batch` で取り下げました (LADR-010)。
 - **継続作業での経緯と対処**: `261117-multi-user-access-backlog.md` の同じ課題 ID から、案件 `chat-completion` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-chat-completion-backlog.md` の同じ課題 ID から、案件 `memory` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-memory-backlog.md` の同じ課題 ID から、案件 `interactive-verification` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-interactive-verification-backlog.md` の同じ課題 ID から、案件 `connection-guidance` の残課題一覧 (この文書) へ転記しました (2026-11-19)。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 案件 `expiry-sandbox-verification` で、nginx を置いた構成を、WSL の podman で確かめ、利用ガイドの例を検証済みにしました (2026-11-21)。物理的に別のマシンと、サーバー自身の HTTPS は、残しました。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 案件 `backlog-batch` (`261123-backlog-batch-overview.md`) で、サーバー自身の HTTPS を取り下げるかを検討しています (2026-11-23。検討用 Markdown `261123-backlog-batch-discussion.md` の Q-035)。物理的に別のマシンからの接続の検証は、その案件では扱いません。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 サーバー自身の HTTPS は、取り下げました (2026-11-23。この案件の簡易 ADR の LADR-010)。物理的に別のマシンからの接続の検証だけを残します。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で実施環境を区分しました。物理的な別マシンが必要です。同じマシンの Windows やコンテナーでの確認に置き換えず、未着手のまま保持します。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、別のマシンが必要なため、対象外です。未着手のまま保持します。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、別のマシンが必要なため、対象外です。未着手のまま保持します。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、別のマシンが必要なため、対象外です (LADR-001)。未着手のまま保持します。
 
 ### 影響範囲とリスク
 
@@ -134,7 +139,8 @@
 - **今回の見送り理由**: スコープ外。企画提案書は、強い安全対策を対象外としています。(2)、(3) は接続の側の項目で、案件 `shared-space-rooms` の対象 (共有の範囲) に含めませんでした。
 - **継続作業での経緯と対処**: `261117-multi-user-access-backlog.md` の同じ課題 ID から、案件 `chat-completion` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-chat-completion-backlog.md` の同じ課題 ID から、案件 `memory` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 `261118-memory-backlog.md` の同じ課題 ID から、案件 `interactive-verification` の残課題一覧 (この文書) へ転記しました (2026-11-18)。 案件 `interactive-verification` で、5 番の実態を、2 つの OS で調べました (2026-11-19。トークンの形 `alm_` と 43 文字で、各 CLI の設定、履歴、ログのフォルダーを走査)。本物のトークンは、どちらの OS でも、案件 `multi-user-access` の確認のものだけでした。残っていた場所は、確認用のフォルダーで動かした Grok のセッションの履歴 (設定ファイルの `Authorization` の値を、Grok が読んで履歴に残したもの) と、確認を行った Claude Code のセッションの会話の記録 (確認のコマンドに書いたもの) です。トークンは発行し直しまたはデータベースの削除で、無効になっています。Grok の履歴は削除しました。Claude Code の会話の記録は、セッションの再開に使うため、残しています。各エージェントのセッションのデータが残ることは、セキュリティの問題ではなく、各エージェントの動作であるため、今後は原則として対処しません (利用者の判断。2026-11-19)。5 番は、この判断に従い、追加の対策を行いません。 協調テストで使うデータベースはテスト用で、テストの後に削除するため、テストのトークンが会話や確認の記録に残っても問題ない、という判断も受けました (利用者。2026-11-19)。この案件のシナリオ 6 のトークンは、どこにも残っていませんでした。CLI の設定のバックアップ (`.claude/backups/`) は、入れ替わって、トークンを含まなくなっていました。 `261118-interactive-verification-backlog.md` の同じ課題 ID から、案件 `connection-guidance` の残課題一覧 (この文書) へ転記しました (2026-11-19)。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 案件 `expiry-sandbox-verification` で、(1) を対応しました (`--expires-in`、`user expiry`、期限切れの 401。2026-11-21)。(2) から (6) は残しました。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 案件 `backlog-batch` (`261123-backlog-batch-overview.md`) で、(4) と (5) を取り下げるかを検討しています (2026-11-23。検討用 Markdown `261123-backlog-batch-discussion.md` の Q-033、Q-034)。(2)、(3)、(6) は、保留を続けます (その案件の簡易 ADR の LADR-002)。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 (4) と (5) は、取り下げました (2026-11-23。この案件の簡易 ADR の LADR-010)。利用ガイドの注意は残します。(2)、(3)、(6) は、保留を続けます (LADR-002)。 なお、BL-047 の対応にあわせて、CLI の方式ではトークンを設定ファイルに保存しないことを利用ガイドに書き足しました (2026-11-23。最終仕様 `261123-backlog-batch-design.md` の 10 章)。 継続案件 `shared-space-rooms` (`../past/261124-shared-space-rooms-overview.md`) で、(6) を仕様として容認し、この項目から除くと決めました (2026-11-24。検討用 Markdown `../past/261124-shared-space-rooms-discussion.md` の Q-002、簡易 ADR `../past/261124-shared-space-rooms-lightadr.md` の LADR-002。利用者の判断: この MCP を通して共有される情報には機密情報はなく、接続と情報の共有は別に考える)。(2)、(3) は、保留を続けます。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で回答を受け付けました (2026-11-29)。[Q-001](../past/261129-wsl-backlog-discussion.md#q-001-次に進める対象) では要求の検討開始を選ばなかったため、(2)、(3) は今回も対象外として保持します。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、要求整理を含めて対象外と決めました (Q-002、LADR-002)。未着手のまま保持します。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、要求整理を含めて対象外と決めました (Q-002、LADR-002)。未着手のまま保持します。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、対象外です (LADR-001)。未着手のまま保持します。
 
 ### 影響範囲とリスク
 
@@ -160,7 +166,8 @@
 - **今回の見送り理由**: 確認の結果に影響しなかったためです。(1) の他の CLI の画面は、画面を出す設定にしないと、文字列を調べられません。案件 `backlog-batch` では (17) だけを対策し、残る番号は扱いませんでした (`261123-backlog-batch-design.md` の 1.2)。
 - **継続作業での経緯と対処**: 案件 `interactive-verification` で追加しました (2026-11-19)。 `261118-interactive-verification-backlog.md` の同じ課題 ID から、案件 `connection-guidance` の残課題一覧 (この文書) へ転記しました (2026-11-19)。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 この案件で、一部の番号を検討します (Q-001、Q-004)。 (1)、(2)、(4)、(5)、(6)、(8) を直し、(11) を記録して除きます。(1) は Copilot CLI の画面だけを定義します (Q-004、Q-010、Q-011、最終仕様の第 6 章)。(3)、(7)、(9)、(10) と、他の 4 つの CLI の許可の画面は、この項目に残します。 (2)、(4)、(5)、(6)、(8) を対応し、(11) は残ったプロセスがないことを確かめて除きました (2026-11-20)。(1) は、Copilot CLI のシェルのコマンドの許可の画面に応答する形にし、一括の許可 (`--allow-tool shell`) をやめました。WSL と Windows の実機で確かめました (確認の記録 `261120-small-fixes-validation.md`)。(12) から (16) を追加しました。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 案件 `expiry-sandbox-verification` で、(14)、(15)、(16) を直し、(12) を確かめました (2026-11-21)。(12) のうち、Windows の Codex の作業中の表示は、BL-042 に分けました。(16) の確認の中で、Copilot CLI のパスへのアクセスの許可の画面に応答する定義と、完了の合言葉の綴りの誤りへの対処を足しました。(9) の macOS は、動作を保証しないことにして除きました (利用者の判断)。(17) を追加しました。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 案件 `backlog-batch` (`261123-backlog-batch-overview.md`) で、(17) の対策の検討を始めました (2026-11-23。検討用 Markdown `261123-backlog-batch-discussion.md` の Q-014)。その他の番号は、その案件では扱いません。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 最終仕様 (`261123-backlog-batch-design.md` の 8 章 ((17))) を作成しました (2026-11-23)。承認の後に着手します。 案件 `backlog-batch` で、(17) の許可の画面への再応答の条件を実装し、自動テスト (Python の 46 件、CI の 3 つの OS を含む) と Copilot CLI の対話の画面で確認して対応を完了しました (2026-11-23。確認の記録 `261123-backlog-batch-validation.md`)。残るのは、(1)、(3)、(7)、(9)、(10)、(13) と、実機の CLI での時間切れでのプロセスのツリーの終了の未確認です。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で (3) と (10) を確認しました。Claude Code 2.1.332 は通常の一時フォルダーと `CLAUDE_CODE_TMPDIR/claude-UID` の両方で `CLAUDE.md` を読み、シナリオ 5 を完了しました。(3) は遅延折り返し、代替画面のカーソル保存、幅の広い文字の部分上書きを合成出力で再現しましたが、実機判定への影響は示せず、修正していません。未選択の内訳は [今回の残課題一覧](../past/261129-wsl-backlog-backlog.md) へ引き継ぎました。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、(1)、(7)、(17) と、実機 CLI の時間切れでのプロセスのツリーの終了を、WSL の範囲で対処しました (確認記録 `261202-kiro-backlog-validation.md` の 3 から 6 章)。(1): Claude Code 2.1.334、Codex 0.172.0、Grok 1.0.97、agy 1.5.21 の許可画面を、許可を求める設定で観測し、既存の `approvals` の定義と一致して応答が完了することを確認しました。(7): CLI 名を含む `.config`、`.cache`、`.local/share`、`.local/state` の直下のエントリーを走査対象に加え、自己試験を追加しました。(17): Copilot CLI 1.0.118 で、作業フォルダーの外のパスを読むコマンドの許可画面が連続して 2 回出て、基盤が 2 画面に応答し完了しました (1 回)。読み取りだけのコマンドでは画面が出ませんでした。時間切れ: 6 つの CLI の 2 つの経路 (12 件) で、5 秒後に残るプロセスはありませんでした。残るもの: (1) の Windows と WSL 以外の Linux での観測、(7) の実機の CLI でのシナリオ 6 の実行 (CLI 名を含まないフォルダーのトークンは確認できない)、(17) の、読み取りだけのコマンドの許可画面での連続の確認、時間切れの Windows での確認、(3)、(9)、(13) (変更なし)。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、(1)、(7)、(17) と、実機 CLI の時間切れでのプロセスのツリーの終了を、WSL の範囲で対処しました (確認記録 `../past/261202-kiro-backlog-validation.md` の 3 から 6 章)。(1): Claude Code 2.1.334、Codex 0.172.0、Grok 1.0.97、agy 1.5.21 の許可画面を、許可を求める設定で観測し、既存の `approvals` の定義と一致して応答が完了することを確認しました。(7): CLI 名を含む `.config`、`.cache`、`.local/share`、`.local/state` の直下のエントリーを走査対象に加え、自己試験を追加しました。(17): Copilot CLI 1.0.118 で、作業フォルダーの外のパスを読むコマンドの許可画面が連続して 2 回出て、基盤が 2 画面に応答し完了しました (1 回)。読み取りだけのコマンドでは画面が出ませんでした。時間切れ: 6 つの CLI の 2 つの経路 (12 件) で、5 秒後に残るプロセスはありませんでした。残るもの: (1) の Windows と WSL 以外の Linux での観測、(7) の実機の CLI でのシナリオ 6 の実行 (CLI 名を含まないフォルダーのトークンは確認できない)、(17) の、読み取りだけのコマンドの許可画面での連続の確認、時間切れの Windows での確認、(3)、(9)、(13) (変更なし)。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、(1) の Windows での観測と、実機 CLI の時間切れの Windows での確認を行いました (確認記録 `261202-kiro-windows-validation.md` の 5、6 章)。(1): Claude Code 2.1.333、Codex 0.172.0、Grok 1.0.98、agy 1.5.22 で許可画面を出し、4 つとも応答して完了しました。Claude Code の見出し `PowerShell command` と Grok の選択中の印 `(•)` を定義に加え、自己試験を足しました。Codex と agy は WSL の定義と同じでした。時間切れ: 6 つの CLI の 2 つの経路 (12 件) で、5 秒後に残るプロセスはありませんでした。残るもの: (1) の WSL 以外の Linux での観測、(7) の実機の CLI でのシナリオ 6 の実行、(17) の読み取りだけのコマンドの許可画面での連続の確認、(3)、(9)、(13)。
 
 ### 影響範囲とリスク
 
@@ -169,7 +176,7 @@
 
 ### 推奨される対応策
 
-- **恒久対応案**: (1) は、許可を求める設定で各 CLI を起動し、画面の文字列とキーを定義に加えます。(3) は、端末再現の不一致が実機シナリオに影響する場合に修正します。(7) は、必要に応じて走査対象のフォルダーを広げます。(9) は、WSL ではない Linux で確認します。(13) は、再発したときに、端末の出力の全体を保存して調べます。実機の CLI での時間切れでのプロセスのツリーの終了は、時間切れを発生させて動作を確かめます。
+- **恒久対応案**: (1) は、許可を求める設定で各 CLI を起動し、画面の文字列とキーを定義に加えます。(3) は、端末再現の不一致が実機シナリオに影響する場合に修正します。(7) は、必要に応じて走査対象のフォルダーを広げます。(9) は、WSL ではない Linux で確認します。(13) は、再発したときに、端末の出力の全体を保存して調べます。実機の CLI での時間切れでのプロセスのツリーの終了は、WSL と Windows で確認済みです。
 - **参考情報**: 確認の記録の「実装のレビュー」と「基盤で見つけた問題と対処」、`docs/ja/interactive-verification.md`。
 
 ## BL-036 MCP のプロトコルの版 2026-07-28 への対応
@@ -185,7 +192,8 @@
 - **今回の見送り理由**: 2026-07-28 に対応する Go SDK は先行版 (v1.9.0-pre.1) だけで、対応は状態を持たない受け口に限られます。参加を MCP の接続に結び付けている今の設計 (`internal/tools/presence.go`) を作り直す必要があります。古い版での接続し直しで、5 つの CLI は使えています (検討用 Markdown `261119-connection-guidance-discussion.md` の Q-003)。
 - **継続作業での経緯と対処**: 案件 `interactive-verification` で追加しました (2026-11-19)。案件 `connection-guidance` で、元の項目の 2 番 (停止の通知の手段) を対応しました。停止のログ通知とログの機能の宣言をやめ、停止はツールの呼び出しのエラーだけで伝えます (2026-11-20、Q-004、最終仕様の第 2 章)。1 番 (版への対応) は、今の動作をテストで保ち、この項目に残しました (Q-003、最終仕様の第 3 章)。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 この案件では、扱いません (簡易 ADR の LADR-002。Go SDK の公開されている最新は v1.9.0-pre.1 で、正式版は出ていません。2026-11-23 に確認)。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で公式 release を読み取り確認しました。最新正式版は v1.8.0、先行版は v1.9.0-pre.1 でした。正式版待ちという既存方針の開始条件は未成立のため、依存の更新や参加の再設計は開始していません。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、SDK の正式対応を待つため、対象外です。変更なし。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、SDK の正式対応を待つため、対象外です。変更なし。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、SDK の正式対応を待つため、対象外です (LADR-001)。変更なし。
 
 ### 影響範囲とリスク
 
@@ -210,7 +218,8 @@
 - **今回の見送り理由**: agy の側の不具合と見られ、サーバーの側では直せません。利用者は、使われない接続を閉じる設定を、この制限を文書に書いたうえで採用しました (Q-016、Q-017)。
 - **継続作業での経緯と対処**: 案件 `connection-guidance` で追加しました (2026-11-19)。改善の後のサーバー (`--connection-idle 30s`) で確かめ直し、2 回目の指示でも失敗する場合があることが分かりました (2026-11-20)。利用ガイドの会話の手順と検証済みの範囲、スキルの文書に、agy を起動し直して同じ名前で参加させることを書きました。 `261119-connection-guidance-backlog.md` の同じ課題 ID から、案件 `small-fixes` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 `261120-small-fixes-backlog.md` の同じ課題 ID から、案件 `expiry-sandbox-verification` の残課題一覧 (この文書) へ転記しました (2026-11-20)。 案件 `expiry-sandbox-verification` で、agy 1.5.13 で確かめ直しました。直っていません (2026-11-21)。 `261120-expiry-sandbox-verification-backlog.md` の同じ課題 ID から、案件 `branch-scope` の残課題一覧 (この文書) へ転記しました (2026-11-21)。 案件 `backlog-batch` (`261123-backlog-batch-overview.md`) で、agy 1.5.14 で確かめ直す予定です (2026-11-23)。 `261121-branch-scope-backlog.md` の同じ課題 ID から、案件 `backlog-batch` の残課題一覧 (この文書) へ転記しました (2026-11-23)。 最終仕様 (`261123-backlog-batch-design.md` の 9.2 の e) を作成しました (2026-11-23)。承認の後に着手します。 案件 `backlog-batch` で、agy 1.5.14 を使って閉じられた接続の後とサーバーの起動し直しの後を各 3 回確かめ直しましたが、1 回目の指示は 6 回とも失敗し、2 回目の指示も閉じられた接続の後は 3 回中 1 回失敗しました (2026-11-23。確認の記録 `261123-backlog-batch-validation.md` の 2.2)。確認した版を 1.5.14 に更新し、未着手のまま残します。 `261123-backlog-batch-backlog.md` の同じ課題 ID から、案件 `shared-space-rooms` の残課題一覧 (この文書) へ転記しました (2026-11-24)。 `../past/261124-shared-space-rooms-backlog.md` の同じ課題 ID から、案件 `help-text-result` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件では、扱いません (簡易 ADR の LADR-001)。 案件 `windows-verification` (`../past/261125-windows-verification-overview.md`) で、対象にしました (2026-11-25。検討用 Markdown `../past/261125-windows-verification-discussion.md` の Q-001、簡易 ADR `../past/261125-windows-verification-lightadr.md` の LADR-001)。最終仕様 `../past/261125-windows-verification-design.md` を作成しました。承認の後に着手します。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 案件 `windows-verification` で、agy 1.5.17 を使い、WSL の側と Windows の側で、閉じられた接続の後とサーバーの起動し直しの後を各 3 回確かめ直しました (2026-11-25。確認の記録 `../past/261125-windows-verification-validation.md` の 2.5)。1 回目の指示は 12 回とも `unknown tool` で失敗し、2 回目の指示は WSL の側で 6 回中 4 回、Windows の側で 6 回中 5 回、合言葉を答えました。直っていないため、確認した版を 1.5.17 に更新し、残します。 案件 `backlog-followup` (`../past/261125-backlog-followup-overview.md`) で、対象にしました (2026-11-25。検討用 Markdown `../past/261125-backlog-followup-discussion.md` の Q-001)。対処の方法を決め (同じ検討用 Markdown の Q-003 から Q-005)、最終仕様 `../past/261125-backlog-followup-design.md` を作成しました。承認の後に着手します。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 案件 `backlog-followup` で、agy の開発元への報告の文面 (英語) を作りました (2026-11-25。確認の記録 `../past/261125-backlog-followup-validation.md` の 1 章。簡易 ADR の LADR-003)。送るのは利用者です。サーバーの `--connection-idle` の既定値と文書は変えていません。直るまで残します。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で、WSL の agy 1.5.19 を各 3 回確認しました。idle 接続の終了後とサーバー再起動後のどちらも、最初の指示では `lounge_join` と `chat_inbox` を呼ばず、合言葉を読み取れませんでした (各 3/3 回)。2 回目に同名で再参加して受信箱を読むよう指示すると、両場面とも 3/3 回で再参加し、合言葉を読みました。現象は未解消で、Windows の再確認と開発元への送信を含む後続作業を [今回の残課題一覧](../past/261129-wsl-backlog-backlog.md) へ引き継ぎました。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、agy 1.5.21 を WSL で、idle 接続の終了後とサーバー再起動後の各場面 3 回、試行ごとに最初から準備して確認しました (確認記録の 1 章)。最初の指示は 6 回とも、agy が再初期化したがツールを呼べず (画面に `unknown tool` が出たのは idle で 2 回、再起動で 3 回)、メッセージは `queued` のままでした。2 回目の指示は 6 回とも `lounge_join` と `chat_inbox` を呼び、受信しました。未解消です。Windows の再確認と開発元への報告は、この案件では行っていません。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、agy 1.5.21 を WSL で、idle 接続の終了後とサーバー再起動後の各場面 3 回、試行ごとに最初から準備して確認しました (確認記録の 1 章)。最初の指示は 6 回とも、agy が再初期化したがツールを呼べず (画面に `unknown tool` が出たのは idle で 2 回、再起動で 3 回)、メッセージは `queued` のままでした。2 回目の指示は 6 回とも `lounge_join` と `chat_inbox` を呼び、受信しました。未解消です。Windows の再確認と開発元への報告は、この案件では行っていません。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、agy を 1.5.22 に更新し、Windows 11 で、閉じられた接続の後とサーバーの起動し直しの後を各 3 回確認しました (確認記録 `261202-kiro-windows-validation.md` の 7 章)。6 回とも、1 回目の指示で、agy は再初期化の後に `chat_inbox` で参加していないエラーを受け、同じ名前で参加し直して受信し、合言葉を答えました。2 回目の指示も 6 回とも答えました。Windows の agy 1.5.22 では現象が出ませんでした。WSL の agy 1.5.22 は確かめていないため、項目を残します。開発元への報告は行っていません。
 
 ### 影響範囲とリスク
 
@@ -219,33 +228,8 @@
 
 ### 推奨される対応策
 
-- **恒久対応案**: 利用者が、報告の文面 (`../past/261125-backlog-followup-validation.md` の 1 章) を agy の開発元へ送ります。agy の新しい版で、同じ確認を繰り返します (確認の記録の「閉じられた接続の後の動作」の手順)。直らない場合は、agy の開発元に報告することを検討します。agy の利用者が多い場合は、`--connection-idle` の既定値を長くすることも検討します。
+- **恒久対応案**: WSL の agy 1.5.22 以降で、同じ確認 (`261202-kiro-windows-validation.md` の 7 章の手順) を各 3 回行います。WSL でも 1 回目の指示から使える場合は、この項目を閉じ、利用ガイドの制限の記載を版の条件に合わせます。WSL で再現する場合は、利用者が、報告の文面 (`../past/261125-backlog-followup-validation.md` の 1 章) を agy の開発元へ送ります。agy の新しい版で、同じ確認を繰り返します (確認の記録の「閉じられた接続の後の動作」の手順)。直らない場合は、agy の開発元に報告することを検討します。agy の利用者が多い場合は、`--connection-idle` の既定値を長くすることも検討します。
 - **参考情報**: 確認の記録 `261119-connection-guidance-validation.md` の「閉じられた接続の後の動作」、`261123-backlog-batch-validation.md` の 2.2、`../past/261125-windows-verification-validation.md` の 2.5。Go SDK の `StreamableHTTPOptions.SessionTimeout`。
-
-## BL-050 Grok での実機確認 (`lounge_help` の本文、`shared` とルーム、Windows の日本語の名前とブランチの申告)
-
-### 概要と問題点
-
-- **現状の事象**: Grok CLI 1.0.92 の WSL 2 評価で、(1) `lounge_help` を参加前後に全文読むことと、(2) `shared`・ルームの操作を確認しました。(3) Windows の日本語名の正規化と PowerShell の branch 申告は未検証です。過去の評価では利用上限 (`402 Payment Required`) により実行できませんでしたが、今回の WSL 評価は完了しています。
-- **本来あるべき姿**: Grok でも、(1) から (3) が確かめてあり、利用ガイドの「検証済みの範囲」の Grok の未検証の記載がなくなります。
-
-### 経緯と見送り理由
-
-- **摘出契機**: 案件 `help-text-result` の実機の確認で、Grok が利用の上限で実行できませんでした ((1))。案件 `windows-verification` の確認でも、WSL の側 (2026-11-25 19:14) と Windows の側の両方で、上限のままでした ((2)、(3))。
-- **今回の見送り理由**: 利用者の指示 (「トークンリミットの場合は未検証としてください。」、および `../past/261125-windows-verification-lightadr.md` の LADR-004) により、未検証としました。
-- **継続作業での経緯と対処**: 案件 `help-text-result` で記録しました。 `../past/261124-help-text-result-backlog.md` の同じ課題 ID から、案件 `windows-verification` の残課題一覧 (この文書) へ転記しました (2026-11-25)。この案件の確認でも Grok は上限のままだったため、元の BL-048 と、BL-014 と BL-044 の Grok の分を、この項目にまとめました。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。 この案件では、扱いません (簡易 ADR `../past/261125-backlog-followup-lightadr.md` の LADR-001)。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
-- **今回の継続検討**: Grok CLI 1.0.92 の WSL 評価で、参加前後の `lounge_help` 全文と shared・ルームの操作を確認しました。Windows の名前正規化と PowerShell の branch 申告は未検証のまま [今回の残課題一覧](../past/261129-wsl-backlog-backlog.md) へ引き継ぎました。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、Windows が必要なため、対象外です。変更なし。
-
-### 影響範囲とリスク
-
-- **影響対象**: `docs/ja/user-guide.md` の検証済みの範囲 (Grok の未検証の行と記載)。
-- **放置した場合のリスク**: Grok が、案内だけでは `shared` のスコープやルームを正しく使えない場合や、Windows の側で名前やブランチの申告に不都合がある場合に、気付けません。(1) のリスクは小さいと見込みます (変更の前から、Grok にはテキストの結果が渡っていた)。
-
-### 推奨される対応策
-
-- **恒久対応案**: Windows ネイティブ環境で (3) の日本語名の正規化と PowerShell の branch 申告を確認し、結果を `docs/ja/user-guide.md` の検証済み範囲へ反映します。
-- **参考情報**: `../past/261124-help-text-result-validation.md` の 2 章、`../past/261125-windows-verification-validation.md` の 2.1・3.1。
 
 ## BL-051 Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 (開発元への報告、インストーラー版での確認)
 
@@ -260,7 +244,8 @@
 - **今回の見送り理由**: 案件 `backlog-followup` で原因を調べ、利用ガイドに注意と回避の手順を書きました。開発元への報告とインストーラー版での確認は、利用者の判断 (検討用 Markdown `../past/261125-backlog-followup-discussion.md` の Q-007 の A) で残しました。この機械にはインストーラー版の PowerShell 7 がありません。
 - **継続作業での経緯と対処**: 案件 `windows-verification` で記録しました。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。案件 `backlog-followup` で、Codex 0.172.0 での 5 回の確認 (5 回とも空)、原因の調査、回避の構成での 3 回の確認 (3 回とも申告できた) を行い、利用ガイドに注意と回避の手順を書きました (確認の記録 `../past/261125-backlog-followup-validation.md` の 3 章)。題名と内容を、残った部分に書き換えました。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で回答を受け付けました (2026-11-29)。[Q-001](../past/261129-wsl-backlog-discussion.md#q-001-次に進める対象) では報告文案の作成を選ばなかったため、今回は対象外です。開発元への報告と Windows の追加確認を残します。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、Windows が必要なため、対象外です。変更なし。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、Windows が必要なため、対象外です。変更なし。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、(3) を確認しました (確認記録 `261202-kiro-windows-validation.md` の 9 章)。`WindowsApps` を除き、`System32` を `usr\bin` より先に置いた `PATH` で、`-s read-only` と `-s workspace-write` の各 3 回とも、Codex 0.172.0 は Windows PowerShell 5.1 から `hostname` を実行し、マシンの名前を答えました。利用ガイドの注意と検証済みの範囲に反映しました。(1) と (2) は対象外のまま残します。
 
 ### 影響範囲とリスク
 
@@ -270,7 +255,7 @@
 ### 推奨される対応策
 
 - **暫定対応案 (ワークアラウンド)**: Codex を起動するときの `PATH` から `WindowsApps` を外します (利用ガイドの注意)。
-- **恒久対応案**: (1) Codex の開発元へ、現象と再現の手順 (Store 版の `pwsh` が先にある `PATH` で、`codex exec -s read-only` から `hostname` を実行させる) を報告します。(2) インストーラー版の PowerShell 7 を入れた環境で同じ確認をし、結果を利用ガイドに書きます。(3) `System32` を `usr\bin` より先に置いた `PATH` で、`hostname` が成功することを確かめます。
+- **恒久対応案**: (1) Codex の開発元へ、現象と再現の手順 (Store 版の `pwsh` が先にある `PATH` で、`codex exec -s read-only` から `hostname` を実行させる) を報告します。(2) インストーラー版の PowerShell 7 を入れた環境で同じ確認をし、結果を利用ガイドに書きます。(3) は確認済みです。
 - **参考情報**: `../past/261125-backlog-followup-validation.md` の 3 章。
 
 ## BL-052 検証の基盤の、Codex の更新の確認を切る設定の実機確認
@@ -286,7 +271,8 @@
 - **今回の見送り理由**: 更新の案内は、Codex の新しい版が出るまで再現できないためです。
 - **継続作業での経緯と対処**: 案件 `windows-verification` で記録しました。 `../past/261125-windows-verification-backlog.md` の同じ課題 ID から、案件 `backlog-followup` の残課題一覧 (この文書) へ転記しました (2026-11-25)。案件 `backlog-followup` で、起動のオプションを足し、起動とシナリオ 1 を確かめました (確認の記録 `../past/261125-backlog-followup-validation.md` の 2 章)。題名と内容を、残った確認に書き換えました。 `../past/261125-backlog-followup-backlog.md` の同じ課題 ID から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。
 - **今回の継続検討**: 案件 [wsl-backlog](../past/261129-wsl-backlog-overview.md) で Codex と公式の最新正式 release がいずれも 0.172.0 であることを読み取り確認しました。[Q-001](../past/261129-wsl-backlog-discussion.md#q-001-次に進める対象) の G は未選択であり、[Q-007](../past/261129-wsl-backlog-discussion.md#q-007-codex-の更新案内の再現条件) の A は新しい正式版を待つ判断です。更新案内が出る条件を満たしていないため、今回の追加確認は行っていません。
-- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](261202-kiro-backlog-overview.md)で、Codex の公式の最新版が導入済みの 0.172.0 と同じで、更新の案内が出る条件がないため、対象外です。変更なし。
+- **案件 kiro-backlog での検討**: 案件 [kiro-backlog](../past/261202-kiro-backlog-overview.md)で、Codex の公式の最新版が導入済みの 0.172.0 と同じで、更新の案内が出る条件がないため、対象外です。変更なし。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、Codex の版が 0.172.0 のままで、更新の案内が出る条件がないため、対象外です (LADR-001)。変更なし。
 
 ### 影響範囲とリスク
 
@@ -297,52 +283,6 @@
 
 - **恒久対応案**: Codex の新しい版が出た後、更新する前に、基盤で Codex のシナリオを 1 回実行し、更新の案内が出ないことと、`codex --version` が変わらないことを確かめます。案内が出た場合は、その画面を記録して、定義の `dialogs` に「更新しない」を選ぶキーを足します。
 - **参考情報**: `../past/261125-backlog-followup-validation.md` の 2 章。
-
-## BL-053 Codex の起動引数で、サーバー未登録のとき承認設定だけを渡すと起動しない
-
-### 概要と問題点
-
-- **現状の事象**: 検証の基盤の Codex の定義は、起動引数に `-c mcp_servers.agent-lounge.default_tools_approval_mode=approve` を含みます。`agent-lounge` のサーバーを Codex に登録していない状態でこの引数だけを渡すと、Codex 0.172.0 は `Error: invalid transport in mcp_servers.agent-lounge` で起動しません。
-- **本来あるべき姿**: サーバーを登録していない用途 (許可画面の観測、時間切れの確認など) でも、承認設定を外した引数で Codex を起動できます。
-
-### 経緯と見送り理由
-
-- **摘出契機**: 案件 `kiro-backlog` の実機の時間切れの確認 (2026-12-02。確認記録 6.1) で判明しました。
-- **今回の見送り理由**: 基盤は、サーバーを登録してから CLI を起動するため、通常のシナリオの実行には影響しません。確認では、承認設定を外した引数を確認用スクリプトの側で使い回避しました。
-- **継続作業での経緯と対処**: 案件 `kiro-backlog` で追加しました (2026-12-02)。
-
-### 影響範囲とリスク
-
-- **影響対象**: `scripts/interactive/harness/agents.py` の Codex の定義 (`interactive`、`one_shot`)。
-- **放置した場合のリスク**: サーバーを登録せずに基盤の `Agent` で Codex を起動する用途で、起動に失敗します。
-
-### 推奨される対応策
-
-- **恒久対応案**: サーバーを登録しない起動の場合に、承認設定の引数を除く仕組みを検討します。そのような用途が増えない場合は、対応しません。
-- **参考情報**: 確認記録の 6.1。
-
-## Kiro CLI Windows Windows 11 / PowerShell での K-01〜K-12 と基盤シナリオの評価
-
-### 概要と問題点
-
-- **現状の事象**: Kiro CLI の評価 (K-01〜K-12 と基盤シナリオ) は、Linux x86_64 (WSL 2) の Kiro CLI 3.7.1 だけで行いました。Windows 11 の PowerShell では未検証です。
-- **本来あるべき姿**: Windows の実機で評価し、WSL の記録と分けて記録します。
-
-### 経緯と見送り理由
-
-- **摘出契機**: 案件 `wsl-backlog` の Kiro CLI の評価 (2026-11-29)。
-- **今回の見送り理由**: Windows の実機が必要なため、WSL の案件の対象外です。
-- **継続作業での経緯と対処**: `261129-wsl-backlog-backlog.md` から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。この案件では対象外です。
-
-### 影響範囲とリスク
-
-- **影響対象**: `docs/ja/` の Kiro CLI の検証済みの範囲。
-- **放置した場合のリスク**: Windows の Kiro CLI で、同じ結果になるかが分かりません。
-
-### 推奨される対応策
-
-- **恒久対応案**: 対応版、ログイン、Python/pywinpty、Windows 向けのサーバーを確認し、Windows 11 / PowerShell で K-01〜K-12 と基盤シナリオを評価します。
-- **参考情報**: `../past/261129-wsl-backlog-validation.md`。
 
 ## Kiro CLI native Linux WSL 以外の Linux での K-01〜K-12 と基盤シナリオの評価
 
@@ -356,6 +296,7 @@
 - **摘出契機**: 案件 `wsl-backlog` の Kiro CLI の評価 (2026-11-29)。
 - **今回の見送り理由**: WSL 以外の Linux の実機が必要なため、WSL の案件の対象外です。
 - **継続作業での経緯と対処**: `261129-wsl-backlog-backlog.md` から、案件 `kiro-backlog` の残課題一覧 (この文書) へ転記しました (2026-12-02)。この案件では対象外です。
+- **案件 kiro-windows での検討**: 案件 [kiro-windows](261202-kiro-windows-overview.md) で、WSL 以外の Linux の実機がないため、対象外です (LADR-001)。Windows 11 の評価は完了しました (確認記録 `261202-kiro-windows-validation.md` の 4 章)。
 
 ### 影響範囲とリスク
 
@@ -366,3 +307,27 @@
 
 - **恒久対応案**: WSL 以外の Linux で、ディストリビューション、CPU、glibc/musl、CLI の版、ログインを記録して K-01〜K-12 と基盤シナリオを評価します。
 - **参考情報**: `../past/261129-wsl-backlog-validation.md`。
+
+## BL-054 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある
+
+### 概要と問題点
+
+- **現状の事象**: Windows 11 で、基盤 (`verify.py run --agents kiro`) のシナリオ 1〜6 を続けて実行したところ、シナリオ 6 (`token-stopped`) の開始の表示の後、5 分以上進まず、`result.json` を書かないまま止まりました (1 回)。確認用フォルダーには、専用 agent 設定、トークンの残りの走査の前後のファイル (`before.txt`、`after.txt`)、サーバーのログが残っていました。シナリオ 6 だけを実行し直すと、約 60 秒で `done` になりました。止まったときの基盤の Python のプロセスは、確認の時点で残っていませんでした。
+- **本来あるべき姿**: シナリオ 6 が、時間の上限までに結果を書いて終わるか、止まった理由を `reason` に書いて `unverified` になります。
+
+### 経緯と見送り理由
+
+- **摘出契機**: 案件 `kiro-windows` の Kiro CLI Windows の評価 (確認記録 `261202-kiro-windows-validation.md` の 4.1)。
+- **今回の見送り理由**: 1 回だけで、実行し直すと再現しませんでした。原因を調べるには、止まったときの端末の出力とプロセスの状態が要りますが、記録していません。最終仕様に、この調査は含まれません。
+- **継続作業での経緯と対処**: 案件 `kiro-windows` で追加しました。
+
+### 影響範囲とリスク
+
+- **影響対象**: `scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`。製品には影響しません。
+- **放置した場合のリスク**: 続けて実行する確認で、Kiro CLI のシナリオ 6 の結果が欠け、後続の CLI の確認も始まりません。
+
+### 推奨される対応策
+
+- **暫定対応案 (ワークアラウンド)**: 止まった場合は、`--scenarios 6` で実行し直します。
+- **恒久対応案**: 再発したときに、基盤のプロセスのスタック (`py-spy dump` など) と Kiro の子プロセスの状態を記録して原因を調べます。`after.txt` があるため、止まった位置は、トークンの走査の後 (結果の書き出しまたは後片付け) と見込まれます。
+- **参考情報**: 確認記録 `261202-kiro-windows-validation.md` の 4.1。

@@ -38,7 +38,7 @@
 ### 得られた事実
 
 - 実行環境は Linux (WSL2、Oracle Linux 8.10) です。
-- Kiro CLI を評価対象とする残課題 (Windows、WSL 以外の Linux) は、Windows 実機または WSL 以外の Linux を必要とします (`../past/261129-wsl-backlog-backlog.md`)。
+- Kiro CLI を評価対象とする残課題 (Windows、WSL 以外の Linux) は、Windows 実機または WSL 以外の Linux を必要とします (`261129-wsl-backlog-backlog.md`)。
 
 ### 決定
 

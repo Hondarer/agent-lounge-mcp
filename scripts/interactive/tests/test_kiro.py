@@ -115,13 +115,18 @@ class KiroAdapterTest(unittest.TestCase):
         outside = Path(self.temp.name).parent / (Path(self.temp.name).name + "-outside")
         outside.mkdir()
         try:
-            (self.root / ".kiro").symlink_to(outside, target_is_directory=True)
+            try:
+                (self.root / ".kiro").symlink_to(outside, target_is_directory=True)
+            except OSError as exc:
+                # Windows without the symbolic link privilege (WinError 1314).
+                self.skipTest(f"cannot create a symbolic link: {exc.errno}")
             adapter = KiroAdapter(self.root, server_url="http://127.0.0.1:7799/mcp")
             with self.assertRaises(KiroPreparationError):
                 adapter.prepare()
             self.assertEqual(list(outside.iterdir()), [])
         finally:
-            (self.root / ".kiro").unlink()
+            if (self.root / ".kiro").is_symlink():
+                (self.root / ".kiro").unlink()
             outside.rmdir()
 
     def test_shell_permissions_must_be_from_the_bounded_allowlist(self):

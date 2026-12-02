@@ -4,7 +4,7 @@
 最終更新日時: 2026-12-02 07:51:28 JST
 最終更新エージェント: kiro / セッション ID: sess_57706df5-3eb1-43b5-a30a-1f62ee962f23
 稼働 OS: Linux (WSL)
-上流文書: `../past/261129-wsl-backlog-backlog.md` (対策元の残課題一覧。元の全課題は `../past/261125-backlog-followup-backlog.md`)
+上流文書: `261129-wsl-backlog-backlog.md` (対策元の残課題一覧。元の全課題は `261125-backlog-followup-backlog.md`)
 下流文書: `261202-kiro-backlog-validation.md` (確認記録)、`261202-kiro-backlog-discussion.md` (検討用 Markdown)、`261202-kiro-backlog-lightadr.md` (簡易 ADR)、`261202-kiro-backlog-design.md` (最終仕様)、`261202-kiro-backlog-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
@@ -26,7 +26,7 @@
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
-    - ✅ 1.1. 前提条件と要求事項の調査 (残課題一覧の読み取り、導入済み CLI の版、Codex の最新 release の確認、対策元 `../past/261129-wsl-backlog-backlog.md` の状態更新)
+    - ✅ 1.1. 前提条件と要求事項の調査 (残課題一覧の読み取り、導入済み CLI の版、Codex の最新 release の確認、対策元 `261129-wsl-backlog-backlog.md` の状態更新)
     - ✅ 1.2. 課題・論点の抽出と明確化のための確認項目 ([Q-001](261202-kiro-backlog-discussion.md#q-001-kiro-で進められるの範囲) から [Q-009](261202-kiro-backlog-discussion.md#q-009-agy-の再確認の試行回数)) の作成
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (Q-001 から Q-009 の回答を記録)
     - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR (`261202-kiro-backlog-lightadr.md`) への決定事項の反映 (LADR-001 から LADR-006)、WBS の見直し
@@ -34,7 +34,7 @@
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認
     - ✅ 2.2. 方針・前提条件の合意確定
 - ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ✅ 3.1. `261202-kiro-backlog-design.md` の作成 (対策元 `../past/261129-wsl-backlog-backlog.md` に最終仕様のパスと対策方針を反映)
+    - ✅ 3.1. `261202-kiro-backlog-design.md` の作成 (対策元 `261129-wsl-backlog-backlog.md` に最終仕様のパスと対策方針を反映)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート: 作業着手の合意)
 - ✅ 4. 承認された最終仕様に従った作業の実施
@@ -47,7 +47,7 @@
     - ✅ 4.7. `go vet ./...`、`go test ./...`、`python3 -m unittest discover -s scripts/interactive/tests` の実施
     - ✅ 4.8. 受入条件への適合確認と確認記録 `261202-kiro-backlog-validation.md` の作成
     - ✅ 4.9. 簡易 ADR の最終確認
-    - ✅ 4.10. 残課題一覧 (`261202-kiro-backlog-backlog.md`) の再構築と整理、対策元 `../past/261129-wsl-backlog-backlog.md` の最終状態の確定
+    - ✅ 4.10. 残課題一覧 (`261202-kiro-backlog-backlog.md`) の再構築と整理、対策元 `261129-wsl-backlog-backlog.md` の最終状態の確定
 - ✅ 5. 成果物の承認の受付 (第 3 ゲート)
     - ✅ 5.1. 成果物・検証結果・残課題の提示
     - ✅ 5.2. 対話セッションにおける成果物の承認の受付
@@ -58,12 +58,12 @@
 
 今回の対象範囲: BL-035 (1)・(7)・(17)・実機 CLI の時間切れ、BL-040 (WSL のみ)。BL-031 (要求整理) は対象外。
 
-書き込み可能な検討文書: この文書、確認記録 (`261202-kiro-backlog-validation.md`)、検討用 Markdown (`261202-kiro-backlog-discussion.md`)、簡易 ADR (`261202-kiro-backlog-lightadr.md`)、残課題一覧 (`261202-kiro-backlog-backlog.md`)、対策元 `../past/261129-wsl-backlog-backlog.md`
+書き込み可能な検討文書: この文書、確認記録 (`261202-kiro-backlog-validation.md`)、検討用 Markdown (`261202-kiro-backlog-discussion.md`)、簡易 ADR (`261202-kiro-backlog-lightadr.md`)、残課題一覧 (`261202-kiro-backlog-backlog.md`)、対策元 `261129-wsl-backlog-backlog.md`
 
 参照資料と版:
 
-- `../past/261129-wsl-backlog-backlog.md` (最終更新 2026-11-29 21:24 JST)
-- `../past/261125-backlog-followup-backlog.md`
+- `261129-wsl-backlog-backlog.md` (最終更新 2026-11-29 21:24 JST)
+- `261125-backlog-followup-backlog.md`
 - リポジトリの `AGENTS.md` (ドキュメント方針: `docs/ja/` が正本。`docs/en/` は未作成)
 - 環境: Linux (WSL2、Oracle Linux 8.10)。codex 0.172.0、agy 1.5.21、kiro-cli 3.7.1、claude 2.1.333、copilot 1.0.115、grok 1.0.92。Codex の公式最新 release は rust-v0.172.0 (2026-11-24 公開)
 
@@ -110,7 +110,7 @@
 
 | 日時 (JST) | 出来事 | 内容・参照先 |
 | --- | --- | --- |
-| 2026-12-02 04:45 | 案件の開始 | 全体管理文書と検討用 Markdown を作成。対策元 `../past/261129-wsl-backlog-backlog.md` に継続案件の開始を記録 |
+| 2026-12-02 04:45 | 案件の開始 | 全体管理文書と検討用 Markdown を作成。対策元 `261129-wsl-backlog-backlog.md` に継続案件の開始を記録 |
 | 2026-12-02 04:55 | Q-001、Q-002 の回答 | 対象を確定 (BL-035 (1)・(7)・(17)・実機 CLI の時間切れ、BL-040)。実施条件の Q-003 から Q-009 を追加し、版を 2 に更新。簡易 ADR を作成 |
 | 2026-12-02 05:00 | Q-003 から Q-009 の回答 | すべて推奨案 (A) を選択、補足なし。簡易 ADR に LADR-003 から LADR-006 を追加 |
 | 2026-12-02 05:10 | 第 1 ゲート通過 | 未解決の質問と懸念なし。最終仕様 `261202-kiro-backlog-design.md` を作成 |
@@ -118,7 +118,7 @@
 | 2026-12-02 (作業の途中) | WSL の異常終了と再開 | 4.1 から 4.4 の記録がないため実機確認をやり直す方針 (LADR-008)。パターンで探したプロセスの終了を使わない条件を LADR-007 に追加 |
 | 2026-12-02 07:51 | 4.5 から 4.10 の完了 | 第 3 ゲート (成果物の承認) の提示に進む |
 | 2026-12-02 07:53 | 第 3 ゲート通過 | 成果物を承認。`AGENTS.md` の追記 (ユーザーの編集) を含めてコミットする。この案件の残課題一覧に未解消の項目があるため、記録は `current/` に残す。対策元 `261129-wsl-backlog-backlog.md` は、全項目が転記済みのため `past/` へ移動 |
-| 2026-12-02 08:00 | 元の全課題の転記 | 利用者の指示で、`../past/261125-backlog-followup-backlog.md` の 10 件を残課題一覧 `261202-kiro-backlog-backlog.md` に同じ課題 ID で転記。`261125-backlog-followup-*` の 6 点は、全項目が転記済みのため `past/` へ移動 |
+| 2026-12-02 08:00 | 元の全課題の転記 | 利用者の指示で、`261125-backlog-followup-backlog.md` の 10 件を残課題一覧 `261202-kiro-backlog-backlog.md` に同じ課題 ID で転記。`261125-backlog-followup-*` の 6 点は、全項目が転記済みのため `past/` へ移動 |
 
 ## 反映と検証の記録
 

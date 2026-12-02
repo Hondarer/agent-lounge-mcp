@@ -188,6 +188,7 @@ CLI の画面が版によって変わり、基盤が操作できなくなった�
 | `quit_keys` | 終了のキー |
 | `instruction_files` | その CLI が読む指示ファイル (シナリオ 5 で、文面を置くファイルを選ぶ順) |
 | `settings`、`settings_option` | 起動のたびに書く設定ファイルの内容と、それを渡すオプション (agy の、ツールの許可) |
+| `server_args` | サーバーを登録せずに起動するとき (`Agent` の `registered=False`) に、起動の引数から除く引数の組。Codex 0.172.0 は、登録していないサーバーの承認の設定 (`-c mcp_servers.agent-lounge.default_tools_approval_mode=approve`) を渡すと起動しないため、Codex の定義はこの引数を持ちます |
 | Kiro CLI | 確認用フォルダー内の専用 agent 設定。MCP 登録と許可範囲を個別に指定 |
 
 Table: CLI の定義の項目
@@ -213,7 +214,8 @@ Table: CLI の定義の項目
 | 許可の画面への応答、作業中の表示による完了の判定を加えた基盤での、5 つの CLI のシナリオ 2 と 3 の実行 (すべて `done`) | 検証済 | 実機。Linux x86_64 (WSL 2): Claude Code 2.1.329、Codex 0.169.0、Copilot CLI 1.0.114、Grok 1.0.89、agy 1.5.13。Windows 10.0.26300: Claude Code 2.1.325、Codex 0.170.0、Copilot CLI 1.0.114、Grok 1.0.89、agy 1.5.11 |
 | Copilot CLI の、シェルのコマンドとパスへのアクセスの許可の画面への応答 (シナリオ 5。5 回とも参加し、応答が完了する) | 検証済 | 実機。Linux x86_64 (WSL 2): シナリオ 5 を 5 回実行し、5 回とも完了 (応答した画面の数は 7 から 10)。Windows 10.0.26300: パスへのアクセスの画面の応答を加える前の基盤で、応答した画面の数は 24。Copilot CLI 1.0.114 |
 | Claude Code、Codex、Grok、agy の、シェルのコマンドの許可の画面への応答 (画面の文字列と許可のキーの観測、応答して応答が完了すること) | 検証済 | 実機 (対話の画面)。Linux x86_64 (WSL 2)、Intel Xeon Gold 6254、Python 3.12.15。Claude Code 2.1.334 (`--permission-mode default`)、Codex 0.172.0 (`--sandbox workspace-write --ask-for-approval on-request`。サンドボックスの外での実行を求める指示)、Grok 1.0.97 (`--permission-mode default`)、agy 1.5.21 (`--mode accept-edits`)。いずれも、応答した画面は 1 で、応答が完了しました。この環境には `hostname` コマンドがないため、読み取りだけの `uname -n` を実行させました |
-| Claude Code、Codex、Grok、agy の許可の画面への応答の、模擬の CLI を使った自己試験 (画面の見分け、許可のキー、別の CLI や別のツールの画面に応答しないこと) | 検証済 | 自動テスト (`python3 -m unittest discover -s scripts/interactive/tests`、全 68 件が通過)。Linux x86_64 (WSL 2、Python 3.12.15) |
+| Claude Code、Codex、Grok、agy の、Windows での、シェルのコマンドの許可の画面への応答 (画面の文字列と許可のキーの観測、応答して応答が完了すること) | 検証済 | 実機 (対話の画面)。Windows 11 (10.0.26300)、Intel Xeon Gold 6254、Python 3.14.3、pywinpty 3.1.2。Claude Code 2.1.333 (`--permission-mode default`)、Codex 0.172.0 (`--sandbox workspace-write --ask-for-approval on-request`。サンドボックスの外での実行を求める指示)、Grok 1.0.98 (`--permission-mode default`)、agy 1.5.22 (`--mode accept-edits`)。いずれも、応答した画面は 1 で、応答が完了しました。Claude Code と Grok は、`hostname` だけでは許可の画面を出さなかったため、`hostname; Get-Content C:\Windows\win.ini -TotalCount 1` を実行させました。Claude Code の画面の見出しは `PowerShell command`、Grok の選択中の印は `(•)` で、この 2 つを定義に加えました。Codex と agy の画面は、WSL の定義と同じでした |
+| Claude Code、Codex、Grok、agy の許可の画面への応答の、模擬の CLI を使った自己試験 (画面の見分け、許可のキー、別の CLI や別のツールの画面に応答しないこと。Windows の Claude Code の `PowerShell command` の画面と、Grok の `(•)` の画面を含む) | 検証済 | 自動テスト (`python -m unittest discover -s scripts/interactive/tests`)。Linux x86_64 (WSL 2、Python 3.12.15) は Windows の画面を加える前の 68 件が通過。Windows 11 (10.0.26300、Python 3.14.3) は 73 件のうち 71 件が通過し、2 件は省略 (シンボリック リンクを作る権限がない場合の 1 件を含む) |
 | Copilot CLI の、同じ許可の画面が連続する場面 (2 つの呼び出しを同時に求め、応答した画面の数が 2 で、応答が完了すること) | 検証済 | 実機。Linux x86_64 (WSL 2)。Copilot CLI 1.0.118。作業フォルダーの外のパス (`/etc/hostname`) を読む 2 つのコマンドで、「Allow path access」の画面が 2 回続けて出ました (試行は 1 回)。読み取りだけのコマンド (`uname -n`、`hostname`) では、この版の既定の設定では許可の画面が出ませんでした |
 | シナリオ 6 の、CLI 名を含む `.config`、`.cache`、`.local/share`、`.local/state` の直下のエントリーの走査 (対象の選び方、パスだけが出力されること、フォルダーがないホームでの動作) | 検証済 | 自動テスト。Linux x86_64 (WSL 2、Python 3.12.15)。実機の CLI でトークンが残るかの確認は、未検証です |
 | 作業中の表示 (`busy`) の文字列が、作業中の画面に出て、終了後の画面に出ないこと | 検証済 (Claude Code、Copilot CLI、Grok、agy。WSL と Windows)、制限あり (Codex) | 実機。作業中と終了後の画面を記録しました。Linux x86_64 (WSL 2) と Windows 10.0.26300。Codex 0.171.0 は、WSL と Windows のどちらでも、`esc to interrupt` を作業の始めの数秒だけ表示し、長く出力する間は表示しません (1 秒ごとに保存した画面のうち、WSL は 72 枚中 2 枚、Windows は 68 枚中 2 枚)。このため、Codex は `done` で完了を判定します。Windows の Copilot CLI 1.0.114 は、作業中だけ `ctrl+c interrupt` を表示します |
@@ -223,13 +225,14 @@ Table: CLI の定義の項目
 | 起動時の更新の確認を切った Codex の起動と、シナリオ 1 の実行 (`done`)、定義の引数の自己試験 (全 51 件) | 検証済 | 実機と自動テスト。Codex 0.172.0。Linux x86_64 (WSL 2、Python 3.12) は 51 件が通過。Windows 10.0.26300 (Python 3.14.3) は 50 件が通過し 1 件は省略、`ResourceWarning` の行は 0 件 |
 | 起動時の更新の確認を切った Codex が、新しい版があっても更新の案内を出さないこと | 未検証 | 確認の時点で 0.172.0 が最新で、更新の案内が出る状況がありませんでした |
 | Kiro CLI 3.7.1 のシナリオ 1〜6 | 検証済 | 実機。Linux x86_64 (WSL 2)、V3、選択モデル `auto` (実際のモデル名は特定できず)。評価用に `--trust-all-tools` を指定し、6 シナリオすべて `done`。シナリオ 5 の 5 回の作業は完了し、途中の知らせは 4/5 回読みました。合言葉の返答とメモリ検索は各 0/5 回でした。 |
+| Kiro CLI 3.8.1 の Windows でのシナリオ 1〜6 | 検証済 | 実機。Windows 11 (10.0.26300)、PowerShell、V3、選択モデル `auto` (実際のモデル名は特定できず)。評価用に `--trust-all-tools` を指定し、6 シナリオすべて `done`。シナリオ 5 は `AGENTS.md` を見つけ、5 回の作業を完了し、途中の知らせは 4/5 回読みました。合言葉の返答は 2/5 回、メモリ検索は 1/5 回でした。シナリオ 6 は、古いトークンでは参加せず、OAuth に触れ、終了コード 3 でした |
 | Claude Code 2.1.332 のシナリオ 5 での `CLAUDE.md` の読み込み (通常の一時フォルダーと `CLAUDE_CODE_TMPDIR/claude-UID` の下の作業フォルダー) | 検証済 | 実機。Linux x86_64 (WSL 2)。両方の配置で指示ファイルを見つけ、5 回の作業を完了しました。 |
 | 端末画面の遅延折り返し、代替画面のカーソル保存、幅の広い文字の半分の上書き | 制限あり | 合成出力では 3 件の再現差を確認しました。実際の Grok CLI 1.0.92 の起動画面で代替画面への切替を観測しましたが、Grok の評価結果に影響せず、実機シナリオの判定を変える事例は確認していません。 |
 | 入力欄を消すキー (Ctrl+U) が、5 つの CLI の入力欄を消すこと | 検証済 | 実機。Linux x86_64 (WSL 2)。Windows 10.0.26300 (Claude Code 2.1.325、Codex 0.170.0、Copilot CLI 1.0.114、Grok 1.0.89、agy 1.5.11) |
-| 時間切れと強制終了でのプロセスのツリーの終了 (実機の 6 つの CLI で、一回限りの実行を短い時間切れで打ち切る場合と、対話の画面の応答の途中で終了のキーを送らずに `stop` を呼ぶ場合。5[秒] 後に、プロセスグループと、記録した子孫に生きているプロセスがないこと) | 検証済 | 実機。Linux x86_64 (WSL 2)。Claude Code 2.1.334、Codex 0.172.0、Copilot CLI 1.0.118、Grok 1.0.97、agy 1.5.21、Kiro CLI 3.7.1。12 件 (6 つの CLI の 2 つの経路) のすべてで、残るプロセスはありませんでした。Windows は未検証です |
+| 時間切れと強制終了でのプロセスのツリーの終了 (実機の 6 つの CLI で、一回限りの実行を短い時間切れで打ち切る場合と、対話の画面の応答の途中で終了のキーを送らずに `stop` を呼ぶ場合。5[秒] 後に、プロセスグループと、記録した子孫に生きているプロセスがないこと) | 検証済 | 実機。Linux x86_64 (WSL 2)。Claude Code 2.1.334、Codex 0.172.0、Copilot CLI 1.0.118、Grok 1.0.97、agy 1.5.21、Kiro CLI 3.7.1。12 件 (6 つの CLI の 2 つの経路) のすべてで、残るプロセスはありませんでした。Windows 11 (10.0.26300、Python 3.14.3、pywinpty 3.1.2): Claude Code 2.1.333、Codex 0.172.0、Copilot CLI 1.0.119、Grok 1.0.98、agy 1.5.22、Kiro CLI 3.8.1。一回限りの実行は 8[秒] で時間切れになり、対話の画面は応答の途中で `stop` を呼びました。12 件のすべてで、記録した子孫 (1 から 8 個) に、5[秒] 後に生きているものはありませんでした |
 | macOS | - | 実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。 |
 | WSL ではない Linux | 未検証 | |
-| Windows ネイティブでの Kiro CLI | 未検証 | 今回の実機評価環境は Linux x86_64 (WSL 2) です。Windows 11 の PowerShell 上では評価していません。 |
+| Windows ネイティブでの Kiro CLI | 検証済 | 上の「Kiro CLI 3.8.1 の Windows でのシナリオ 1〜6」の行を参照してください。K-01〜K-12 は、利用ガイドの検証済みの範囲に書いています |
 
 Table: 検証済みの範囲
 
@@ -240,7 +243,7 @@ Table: 検証済みの範囲
 - 許可の画面は、質問の行と、その上の 8 行 (求めているコマンド) で見分けます。応答した画面と同じ内容の画面がそのまま残っている場合は、画面のうち許可の画面 (質問の行とその上の 8 行) より外の部分が応答の後に変わり、かつ応答の後に CLI が英字か数字を出力してその後 2[秒] 止まったときだけ、新しい画面とみなして再び応答します (同じコマンドの許可を続けて求められた場合)。画面の外の部分が変わらない場合と、英字や数字の出力がない場合は、15[秒] たってからもう一度応答します。
 - 基盤は、端末の画面を、よく使われる制御だけで再現します。色、文字の装飾、マウス、一部の画面の制御は扱いません。判定は、画面に表示された文字列の有無だけで行います。
 - エージェントの応答は、実行のたびに変わります。結果は、その時点の CLI の版とモデルでの記録です。
-- 定義にない許可の画面には応答しません。先に与えた許可で足りない操作をエージェントが行うと、応答が完了せず、時間切れになります。許可の画面を定義しているのは、Copilot CLI のシェルのコマンドとパスへのアクセス、および Claude Code、Codex、Grok、agy のシェルのコマンドです。この 4 つの CLI の既定の起動オプションは、シェルのコマンドの許可を求めない設定のため、許可の画面を出すには、CLI の許可の設定を変える必要があります (検証済みの範囲に、確認した設定を書いています)。Copilot CLI の、読み取りだけのコマンドは、既定の設定で許可の画面が出ないことがあります。Kiro CLI では評価用に `--trust-all-tools` を使いました。
+- 定義にない許可の画面には応答しません。先に与えた許可で足りない操作をエージェントが行うと、応答が完了せず、時間切れになります。許可の画面を定義しているのは、Copilot CLI のシェルのコマンドとパスへのアクセス、および Claude Code、Codex、Grok、agy のシェルのコマンドです。この 4 つの CLI の既定の起動オプションは、シェルのコマンドの許可を求めない設定のため、許可の画面を出すには、CLI の許可の設定を変える必要があります (検証済みの範囲に、確認した設定を書いています)。Copilot CLI の、読み取りだけのコマンドは、既定の設定で許可の画面が出ないことがあります。Windows の Claude Code と Grok も、`hostname` だけでは許可の画面を出しませんでした。Kiro CLI では評価用に `--trust-all-tools` を使いました。
 - Claude Code 2.1.332 は、通常の一時フォルダーと `CLAUDE_CODE_TMPDIR/claude-UID` の下の作業フォルダーの両方で、配置した `CLAUDE.md` を読み、シナリオ 5 の 5 回の作業を完了しました。この結果はこの版と WSL 2 の条件に限ります。
 - モデルが、指示ファイルの内容を答えるのを断ることがあります (Copilot CLI)。やり直しても答えがない場合、シナリオ 5 は `unverified` になります。
 - CLI は、起動のときに、自分で版を上げることがあります。結果の `environment` の版は、各シナリオの前に調べた値です。

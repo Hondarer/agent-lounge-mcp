@@ -92,6 +92,20 @@ class Definition:
     settings: dict | None = None
     settings_option: str = "--settings"
     local_agent_setup: bool = False  # the CLI reads its MCP and permissions from the working folder
+    # Argument groups that name the server and make the CLI fail when it is not registered
+    # (see without_server).
+    server_args: Sequence[Sequence[str]] = ()
+
+    def without_server(self, args: Sequence[str]) -> list[str]:
+        """Return args without the groups of server_args, for a start with no server registered."""
+        out = list(args)
+        for group in self.server_args:
+            n = len(group)
+            for i in range(len(out) - n + 1):
+                if out[i:i + n] == list(group):
+                    del out[i:i + n]
+                    break
+        return out
 
     def settings_args(self, cwd: str) -> list[str]:
         """Write the settings file for a run in cwd, and return the options that pass it."""
@@ -142,7 +156,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         interactive=["--allowedTools", f"mcp__{SERVER}", "Write", "Read", "Edit"],
         # A shell command that the permission mode of the user does not allow shows this prompt
         # (1. Yes is selected). In the mode the check folders usually start in it does not show.
-        approvals=[("Bash command\nDo you want to proceed?", [ENTER])],
+        # On Windows the heading names the PowerShell tool instead of Bash.
+        approvals=[("Bash command\nDo you want to proceed?", [ENTER]),
+                   ("PowerShell command\nDo you want to proceed?", [ENTER])],
         one_shot=lambda prompt: ["-p", prompt, "--allowedTools", f"mcp__{SERVER}"],
         register=_claude_register, unregister=["mcp", "remove", "--scope", "user", SERVER],
         list_servers=["mcp", "list"],
@@ -165,6 +181,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         instruction_files=["AGENTS.md"],
         busy=["esc to interrupt"],
         done=["Worked for"],
+        # Codex 0.172.0 stops with "invalid transport" when this option names a server that is
+        # not registered.
+        server_args=[["-c", _CODEX_APPROVE]],
     ),
     Definition(
         name="copilot", title="Copilot CLI", executable="copilot",
@@ -191,8 +210,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         interactive=["--allow", f"mcp__{SERVER}"],
         one_shot=lambda prompt: ["-p", prompt, "--allow", f"mcp__{SERVER}"],
         # With --permission-mode default, a command asks first; the prompt has no question line,
-        # so the selected answer stands for it (Yes, proceed: once, not for the session).
-        approvals=[("(●) Yes, proceed", [ENTER])],
+        # so the selected answer stands for it (Yes, proceed: once, not for the session). The
+        # selected mark is a filled circle on Linux and a bullet on Windows.
+        approvals=[("(●) Yes, proceed", [ENTER]), ("(•) Yes, proceed", [ENTER])],
         register=_grok_register, unregister=["mcp", "remove", SERVER], list_servers=["mcp", "list"],
         ready=["Shift+Tab:mode", "Ctrl+x:shortcuts", "always-approve", "Resume session"],
         dialogs=[("Yes, I trust this folder", [ENTER]), ("Do you trust the contents of this directory", ["y"])],
@@ -321,7 +341,7 @@ class Agent:
 
     def __init__(self, definition: Definition, cwd: str, extra_args: Sequence[str] = (),
                  env: dict[str, str] | None = None, adapter: KiroAdapter | None = None,
-                 model: str = "", trust_all_tools: bool = False):
+                 model: str = "", trust_all_tools: bool = False, registered: bool = True):
         self.d = definition
         self.cwd = cwd
         self.extra_args = list(extra_args)
@@ -329,6 +349,7 @@ class Agent:
         self.adapter = adapter
         self.model = model
         self.trust_all_tools = trust_all_tools
+        self.registered = registered  # False: the server is not registered with the CLI
         self.term: Terminal | None = None
         self.approvals = 0  # permission prompts answered so far, over all instructions
 
@@ -343,6 +364,8 @@ class Agent:
                                                        trust_all_tools=self.trust_all_tools)
         else:
             agent_args = list(self.d.interactive)
+            if not self.registered:
+                agent_args = self.d.without_server(agent_args)
         self.term = open_terminal()
         # The environment replaces the inherited one, so that removed variables stay removed.
         self.term.start([command(self.d.executable), *agent_args, *self.d.settings_args(self.cwd),
