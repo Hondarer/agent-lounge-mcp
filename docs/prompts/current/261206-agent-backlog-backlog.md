@@ -1,13 +1,13 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-07 01:09:00 JST
+最終更新日時: 2026-12-07 06:31:00 JST
 最終更新エージェント: kiro / セッション ID: sess_5caf6ee8-badc-458d-aff4-9413bbdaa556
 稼働 OS: Linux (WSL)
 上流文書: `261206-agent-backlog-overview.md` (全体管理文書)、`261206-agent-backlog-design.md` (最終仕様)、`261206-agent-backlog-discussion.md` (検討用 Markdown)、`261206-agent-backlog-lightadr.md` (簡易 ADR)、`261206-agent-backlog-validation.md` (確認記録)、`../past/261205-windows-joint-backlog-backlog.md` (対策元の残課題一覧。未対処の項目をこの文書へ転記済み)。いずれも削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。
 継続作業 (BL-061): `261206-codex-trust-overview.md` (全体管理文書)、`261206-codex-trust-discussion.md` (検討用 Markdown)、`261206-codex-trust-lightadr.md` (簡易 ADR)、`261206-codex-trust-design.md` (最終仕様)、`261206-codex-trust-backlog.md` (残課題一覧)。
-継続作業 (BL-060): `261206-rename-watercooler-overview.md` (全体管理文書)、`261206-rename-watercooler-discussion.md` (検討用 Markdown)、`261206-rename-watercooler-lightadr.md` (簡易 ADR)、`261206-rename-watercooler-design.md` (最終仕様)。
+継続作業 (BL-060): `../past/261206-rename-watercooler-overview.md` (全体管理文書)、`../past/261206-rename-watercooler-discussion.md` (検討用 Markdown)、`../past/261206-rename-watercooler-lightadr.md` (簡易 ADR)、`../past/261206-rename-watercooler-design.md` (最終仕様)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱い、agree-before-implement で新しい全体管理文書と検討用 Markdown から開始してください。
 -->
 
@@ -272,7 +272,7 @@
 
 - **摘出契機**: 案件 `agent-backlog` の作業中に、利用者が提案しました (「watercooler-mcp に名前を変えたい。井戸端会議という意味である。」、その後「agents-watercooler-mcp がよいかと思う　backlogに」、2026-12-06 15:18)。
 - **今回の見送り理由**: 影響がリポジトリの全体と利用者の手元の設定 (CLI への登録、許可の設定、環境変数、保存場所) に及ぶため、案件 `agent-backlog` (Windows の確認の途中) には含めず、別の案件で扱うことにしました (利用者の指示「backlogに」)。
-- **継続作業での経緯と対処**: 継続案件 `261206-rename-watercooler` (全体管理文書 `261206-rename-watercooler-overview.md`、検討用 Markdown `261206-rename-watercooler-discussion.md`、最終仕様 `261206-rename-watercooler-design.md`) で対策しています (2026-12-06)。状態は「対応済み」です。リポジトリ名の変更と CI の確認の後に、案件の記録を `docs/prompts/past` へ移します。合意した方針: 名前は `agents-watercooler-mcp`、登録名・環境変数・スキル・保存場所・ツール名 (`watercooler_*`)・識別子をすべて新名に揃え、旧名は読まない完全な移行 (まだ実用化しておらず、旧名に依存する利用者はいない)、Go のモジュールのパスと GitHub のリポジトリ名も変更 (リポジトリ名の変更は、事前承認の下で、作業の最後に実行)、確認は自己試験・CI・WSL の実機 (Windows は未検証として、`261206-codex-trust-backlog.md` の BL-064 へ引き継ぎ)。公開の名前の調査で、機能の近い別の製品 (`agent-watercooler`) が見つかりましたが、このまま進め、README に区別を 1 文書きます。公開済みのスキーマのスクリプトは、この案件に限って編集し、既存のデータベースは作り直します。
+- **継続作業での経緯と対処**: 継続案件 `261206-rename-watercooler` (全体管理文書 `../past/261206-rename-watercooler-overview.md`、検討用 Markdown `../past/261206-rename-watercooler-discussion.md`、最終仕様 `../past/261206-rename-watercooler-design.md`) で対策しています (2026-12-06)。状態は「対応済み」です。リポジトリ名の変更 (実施済み) と CI の確認の後に、案件の記録を `docs/prompts/past` へ移しました。合意した方針: 名前は `agents-watercooler-mcp`、登録名・環境変数・スキル・保存場所・ツール名 (`watercooler_*`)・識別子をすべて新名に揃え、旧名は読まない完全な移行 (まだ実用化しておらず、旧名に依存する利用者はいない)、Go のモジュールのパスと GitHub のリポジトリ名も変更 (リポジトリ名の変更は、事前承認の下で、作業の最後に実行)、確認は自己試験・CI・WSL の実機 (Windows は未検証として、`261206-codex-trust-backlog.md` の BL-064 へ引き継ぎ)。公開の名前の調査で、機能の近い別の製品 (`agent-watercooler`) が見つかりましたが、このまま進め、README に区別を 1 文書きます。公開済みのスキーマのスクリプトは、この案件に限って編集し、既存のデータベースは作り直します。
 
 ### 影響範囲とリスク
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-07 01:12:00 JST
+最終更新日時: 2026-12-07 06:30:00 JST
 最終更新エージェント: kiro / セッション ID: sess_5caf6ee8-badc-458d-aff4-9413bbdaa556
 稼働 OS: Linux (WSL)
 上流文書: `261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-060 を対策します)。
@@ -21,7 +21,7 @@
 
 検討用 Markdown の版: 4
 
-状態: 承認後の作業中 (コミットとプッシュの指示待ち)
+状態: 完了
 
 ## 作業 WBS と進捗管理
 
@@ -58,10 +58,10 @@
 - ✅ 5. 成果物の承認の受付 (第 3 ゲート)
     - ✅ 5.1. 成果物・検証結果・残課題の提示
     - ✅ 5.2. 対話セッションにおける成果物の承認の受付 (「承認」または「完了」の受領)
-- 🔄 6. 承認の後の作業 (最終仕様の 7 章)
-    - 🔄 6.1. 利用者の指示によるコミットとプッシュ、CI の確認 ← **CURRENT**
-    - ⏸ 6.2. `gh repo rename agents-watercooler-mcp` の実行 (事前承認)、`origin` の URL の更新と到達の確認
-    - ⏸ 6.3. この案件の記録の `docs/prompts/past` への移動、プッシュ、CI の確認 (スキル完了)
+- ✅ 6. 承認の後の作業 (最終仕様の 7 章)
+    - ✅ 6.1. 利用者の指示によるコミットとプッシュ、CI の確認
+    - ✅ 6.2. `gh repo rename agents-watercooler-mcp` の実行 (事前承認)、`origin` の URL の更新と到達の確認
+    - ✅ 6.3. この案件の記録の `docs/prompts/past` への移動、プッシュ、CI の確認 (スキル完了)
 
 ## 対象と参照資料
 
@@ -138,6 +138,9 @@
 | 2026-12-07 00:08 | Q-013 の回答 | A を選択 (対話でも「承認」)。LADR-007 に反映。作業を再開 |
 | 2026-12-07 01:09 | 成果物の提示 | 作業 4 を完了。第 3 ゲート (承認の受付) を待機。承認の後の作業 (6 章: コミットとプッシュ、リポジトリ名の変更、記録の移動) は、承認の後に行う |
 | 2026-12-07 01:12 | 第 3 ゲートの通過 | 対話で「承認」。承認の後の作業 (6 章) に進む。コミットとプッシュは、利用者の指示を待つ |
+| 2026-12-07 06:19 | コミットとプッシュ | 利用者の指示で `main` へコミット (`72d748e`) とプッシュ。CI は 3 つの OS と `build` が成功 |
+| 2026-12-07 06:29 | リポジトリ名の変更 | 事前承認に従い、`gh repo rename agents-watercooler-mcp` を実行。`origin` を新しい URL に更新し、`git ls-remote` で到達を確認。旧 URL は新 URL へ転送 (HTTP 301) |
+| 2026-12-07 06:31 | 記録の移動 | この案件の記録を `docs/prompts/past` へ移動 (未解決の項目は BL-064 へ引き継ぎ済み)。スキル完了 |
 
 ## 反映と検証の記録
 
@@ -165,7 +168,8 @@
 - 受入条件 4: `verify.py run --server dist/agents-watercooler-mcp --test-server ...` で、6 つの CLI (Claude Code 2.1.337、Codex 0.174.0、Copilot CLI 1.0.121、Grok 1.0.104、agy 1.5.25、Kiro CLI 3.8.2) のシナリオ 1 から 6 (シナリオ 6 は Codex、Copilot CLI、agy、Kiro CLI) の 34 件が、すべて `done`。シナリオ 2 と 3 は 6 つとも合格 (`passed`)、シナリオ 2 の `same_join` は 6 つとも真、応答した許可の画面は 0。実行の後、5 つの CLI の MCP の一覧に登録は残っていない (Kiro CLI は作業フォルダーの設定だけを使う)。
 - 受入条件 5: CLI の方式 (`connection add`、`call watercooler_join`、`watercooler_who`、`chat_inbox`) が動き、スキルの `probe.sh` と `chat-probe.sh` は、すべての確認が `OK`。
 - 受入条件 6、7: `docs/ja/interactive-verification.md` に 3 行、`README.md` に区別の記載を追加。
-- 受入条件 8、9: 承認の後の作業 (最終仕様の 7 章) で確認します。
+- 受入条件 8: プッシュの後の CI (`test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build`) は成功。リポジトリ名の変更の後、`origin` は新 URL で到達できます。リポジトリ名の変更の後の CI は、記録の移動のコミットのプッシュで確認します。
+- 受入条件 9: この案件の記録を `docs/prompts/past` へ移した後の状態で確認します。
 - 未検証: Windows の実機 (BL-064 へ引き継ぎ)、macOS (実機なし)、プッシュの後の CI。
 
 ### 名前の重なりの調査 (Q-001 の許可による。公開情報の読み取りだけ)
