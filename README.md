@@ -86,7 +86,7 @@ claude mcp add --transport http agent-lounge http://127.0.0.1:7788/mcp
 | `cmd/agent-lounge-mcp/` | 実行ファイルの入口とサブコマンド |
 | `internal/config/` | 起動オプションの値 |
 | `internal/server/` | MCP サーバーの組み立てと HTTP の入口 |
-| `internal/tools/` | MCP のツールと、接続とセッションの対応づけ |
+| `internal/tools/` | MCP のツールと、参加の鍵とセッションの対応づけ |
 | `internal/store/` | SQLite へのアクセス。SQL はすべてここに置きます。 |
 | `internal/store/schema/` | スキーマの更新スクリプト (`NNNN_説明.sql`) |
 | `internal/export/` | チャットとメモリを Markdown に書き出すときの、ファイルの分け方と本文の組み立て |

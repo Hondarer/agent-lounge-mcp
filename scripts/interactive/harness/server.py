@@ -14,17 +14,56 @@ from typing import Sequence
 
 from . import terminal
 
-# A line of --log-connections, after the prefix the server writes before it.
-_CONNECTION = re.compile(r"connection (\d+): (.*)$")
+# A line of --log-connections, after the prefix the server writes before it. The server writes
+# one or more lines for each HTTP request to /mcp, all with the number of the request:
+#   request <n>: <method> protocol=<version>          (tools/call adds the tool: tools/call <tool>)
+#   request <n>: client="<name>" version="<version>"  (initialize, and requests of 2026-07-28)
+#   request <n>: join <m>                             (lounge_join, and calls with a live session_key)
+_REQUEST = re.compile(r"request (\d+): (.*)$")
+_METHOD = re.compile(r"(\S+)(?: (\S+))? protocol=(\S*)$")
+_CLIENT = re.compile(r'client="([^"]*)" version="([^"]*)"$')
+_JOIN = re.compile(r"join (\d+)$")
 
 
 @dataclass
 class Event:
-    """A connection diagnostic line, with the time the harness read it (time.monotonic)."""
+    """A diagnostic line of a request, with the time the harness read it (time.monotonic)."""
 
     at: float
-    connection: int
+    request: int
     text: str
+
+
+@dataclass
+class Request:
+    """What the diagnostics say about one HTTP request to /mcp.
+
+    join is the number of the join (one per session_key the server issued) the call acted as:
+    set for a successful lounge_join and for a call with a live session_key, else None. The
+    calls of one agent's join share the number, so it tells the calls of the CLI from those of
+    the harness's own clients, which the request numbers alone cannot."""
+
+    number: int
+    at: float  # when the harness read the request's first line
+    method: str = ""
+    tool: str = ""  # for tools/call
+    protocol: str = ""
+    client: str = ""  # name/version, when the request carries them
+    join: int | None = None
+
+
+def requests_of(events: Sequence[Event]) -> list[Request]:
+    """Group the diagnostic lines by request, in the order the requests were first seen."""
+    out: dict[int, Request] = {}
+    for e in events:
+        r = out.setdefault(e.request, Request(e.request, e.at))
+        if m := _JOIN.match(e.text):
+            r.join = int(m.group(1))
+        elif m := _CLIENT.match(e.text):
+            r.client = f"{m.group(1)}/{m.group(2)}"
+        elif m := _METHOD.match(e.text):
+            r.method, r.tool, r.protocol = m.group(1), m.group(2) or "", m.group(3)
+    return list(out.values())
 
 
 @dataclass
@@ -93,18 +132,24 @@ class Server:
             return "\n".join(line for _, line in self._lines)
 
     def events(self, since: float = 0) -> list[Event]:
-        """The connection diagnostics read at or after since (a time.monotonic value)."""
+        """The diagnostic lines read at or after since (a time.monotonic value)."""
         with self._lock:
             lines = list(self._lines)
         out = []
         for at, line in lines:
-            m = _CONNECTION.search(line)
+            m = _REQUEST.search(line)
             if m and at >= since:
                 out.append(Event(at, int(m.group(1)), m.group(2)))
         return out
 
-    def tool_calls(self, tool: str, since: float = 0) -> list[Event]:
-        return [e for e in self.events(since) if e.text == f"request tools/call {tool}"]
+    def requests(self, since: float = 0) -> list[Request]:
+        """The requests whose first line was read at or after since. A request's later lines
+        (such as its join, written once the call has found its session) belong to it even
+        when they were read after since."""
+        return [r for r in requests_of(self.events()) if r.at >= since]
+
+    def tool_calls(self, tool: str, since: float = 0) -> list[Request]:
+        return [r for r in self.requests(since) if r.method == "tools/call" and r.tool == tool]
 
     def interrupt(self) -> None:
         """Ask the server to stop, as Ctrl+C would. It keeps running for its grace period."""

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Verify that an agent-lounge-mcp server answers: the liveness check (with the schema version
 # and the number of waiting calls), then MCP initialize and tools/list over Streamable HTTP,
-# including the profile arguments of lounge_join, the scope argument of chat_send, and the
+# including the profile arguments of lounge_join, the scope argument of chat_send, the
+# session_key argument of the tools (the server keeps no connection: no Mcp-Session-Id), and the
 # outputs of scopes and addresses (scopes, address, scope_id, reply_to, from_user). It checks
 # that all fifteen tools are listed, including chat_ack, chat_status, chat_history, chat_room and
 # the five memory tools.
@@ -50,7 +51,7 @@ rpc() {
 		-H 'Content-Type: application/json' \
 		-H 'Accept: application/json, text/event-stream' \
 		${TOKEN:+-H "Authorization: Bearer $TOKEN"} \
-		${session:+-H "Mcp-Session-Id: $session"} \
+		${version:+-H "Mcp-Protocol-Version: $version"} \
 		--data "$1" "$BASE/mcp" 2>"$tmp/err") || ng "POST $BASE/mcp failed ($(cat "$tmp/err"))"
 	case $code in
 	2??) cat "$tmp/body" ;;
@@ -65,14 +66,18 @@ rpc() {
 	esac
 }
 
-session=
+# The server keeps no connection: initialize only checks that it answers, and later requests
+# carry the protocol version in their header.
+version=
 init=$(rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"0"}}}')
 case $init in
 *'"serverInfo"'*) ;;
 *) ng "unexpected initialize response: $init" ;;
 esac
-session=$(tr -d '\r' <"$tmp/headers" | awk -F': ' 'tolower($1) == "mcp-session-id" { print $2 }')
-[ -n "$session" ] || ng "the server returned no Mcp-Session-Id header"
+version=2025-06-18
+if tr -d '\r' <"$tmp/headers" | grep -qi '^mcp-session-id:'; then
+	ng "the server returned an Mcp-Session-Id header (an older server?)"
+fi
 
 rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
 tools=$(rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
@@ -85,13 +90,13 @@ for tool in lounge_help lounge_join lounge_who chat_send chat_inbox chat_ack cha
 done
 names=$(printf '%s' "$tools" | grep -o '"name":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
 echo "OK: tools ${names% }"
-for arg in os_user machine origin folder wsl_distro scope; do
+for arg in os_user machine origin folder wsl_distro scope session_key; do
 	case $tools in
 	*"\"$arg\":{"*) ;;
 	*) ng "tools/list does not contain the argument $arg (an older server?)" ;;
 	esac
 done
-echo "OK: profile arguments of lounge_join and scope of chat_send"
+echo "OK: profile arguments of lounge_join, scope of chat_send and session_key"
 # Output fields of scopes and addresses (in the output schemas of lounge_who, chat_send and chat_inbox).
 for field in scopes address scope_id reply_to from_user skipped; do
 	case $tools in
@@ -104,8 +109,6 @@ case $tools in
 esac
 echo "OK: output fields of scopes and addresses"
 
-# End the probe's MCP session.
-curl -fsS --max-time "$WAIT" -X DELETE ${TOKEN:+-H "Authorization: Bearer $TOKEN"} -H "Mcp-Session-Id: $session" "$BASE/mcp" >/dev/null 2>&1 || true
 if [ -n "$TOKEN" ]; then
 	echo "OK: MCP endpoint $BASE/mcp (with the token of AGENT_LOUNGE_TOKEN)"
 else

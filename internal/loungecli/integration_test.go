@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -54,50 +54,90 @@ func setup(t *testing.T) server.Session {
 	return server.Session{Store: st, LocalUser: local}
 }
 
-func daemon(t *testing.T, endpoint string, idle time.Duration) <-chan error {
+// lounge is an in-process lounge server whose handler can be replaced (a restart) and whose
+// tool calls are recorded.
+type lounge struct {
+	*httptest.Server
+	sess    server.Session
+	handler atomic.Pointer[http.Handler]
+	// intercept, when set, may answer a tools/call itself; it returns true when it did.
+	intercept atomic.Pointer[func(w http.ResponseWriter, r *http.Request, tool string) bool]
+	mu        sync.Mutex
+	calls     []call
+}
+
+type call struct {
+	tool string
+	args map[string]any
+}
+
+func newLounge(t *testing.T, sess server.Session, cfg config.Config) *lounge {
 	t.Helper()
-	ctx, cancel := context.WithCancel(t.Context())
-	ready := make(chan struct{})
-	done := make(chan error, 1)
-	go func() {
-		done <- connection.Serve(ctx, connection.Options{Name: "default", URL: endpoint, Idle: idle}, func(*connection.State) { close(ready) })
-		close(done)
-	}()
-	t.Cleanup(func() {
-		cancel()
-		<-done
-	})
-	select {
-	case <-ready:
-	case err := <-done:
-		t.Fatalf("daemon startup: %v", err)
-	case <-time.After(10 * time.Second):
-		t.Fatal("daemon startup timed out")
+	l := &lounge{sess: sess}
+	l.restart(cfg)
+	l.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			b, _ := io.ReadAll(r.Body)
+			r.Body = io.NopCloser(bytes.NewReader(b))
+			var m struct {
+				Method string
+				Params struct {
+					Name      string
+					Arguments map[string]any
+				}
+			}
+			if json.Unmarshal(b, &m) == nil && m.Method == "tools/call" {
+				l.mu.Lock()
+				l.calls = append(l.calls, call{m.Params.Name, m.Params.Arguments})
+				l.mu.Unlock()
+				if f := l.intercept.Load(); f != nil && (*f)(w, r, m.Params.Name) {
+					return
+				}
+			}
+		}
+		(*l.handler.Load()).ServeHTTP(w, r)
+	}))
+	t.Cleanup(l.Close)
+	return l
+}
+
+// restart replaces the server by a new one on the same database: every session key becomes
+// unknown.
+func (l *lounge) restart(cfg config.Config) {
+	h := server.Handler(server.New(cfg, l.sess), l.sess)
+	l.handler.Store(&h)
+}
+
+func (l *lounge) endpoint() string { return l.URL + server.MCPPath }
+
+// count returns the number of recorded calls of tool.
+func (l *lounge) count(tool string) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, c := range l.calls {
+		if c.tool == tool {
+			n++
+		}
 	}
-	return done
+	return n
 }
 
-type result struct {
-	code     int
-	out, err string
-}
-
-func run(ctx context.Context, args ...string) result {
-	var out, stderr bytes.Buffer
-	code := loungecli.Run(ctx, args[0], args[1:], strings.NewReader(""), &out, &stderr)
-	return result{code, out.String(), stderr.String()}
-}
-
-func check(t *testing.T, r result, code int, fragment string) {
-	t.Helper()
-	if r.code != code || !strings.Contains(r.out+r.err, fragment) {
-		t.Fatalf("want code %d and %q, got %+v", code, fragment, r)
+// last returns the arguments of the last recorded call of tool.
+func (l *lounge) last(tool string) map[string]any {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for i := len(l.calls) - 1; i >= 0; i-- {
+		if l.calls[i].tool == tool {
+			return l.calls[i].args
+		}
 	}
+	return nil
 }
 
-func waiting(t *testing.T, base string, n int) bool {
+func (l *lounge) waiting(t *testing.T, n int) bool {
 	t.Helper()
-	resp, err := http.Get(base + server.HealthPath)
+	resp, err := http.Get(l.URL + server.HealthPath)
 	if err != nil {
 		return false
 	}
@@ -106,112 +146,290 @@ func waiting(t *testing.T, base string, n int) bool {
 	return json.NewDecoder(resp.Body).Decode(&status) == nil && status.Waiting == n
 }
 
-func TestShellCalls(t *testing.T) {
+type result struct {
+	code     int
+	out, err string
+}
+
+func runIn(ctx context.Context, input string, args ...string) result {
+	var out, stderr bytes.Buffer
+	code := loungecli.Run(ctx, args[0], args[1:], strings.NewReader(input), &out, &stderr)
+	return result{code, out.String(), stderr.String()}
+}
+
+func run(ctx context.Context, args ...string) result { return runIn(ctx, "", args...) }
+
+// secrets returns the token and every session key saved in the connection folder.
+func secrets(t *testing.T) []string {
+	t.Helper()
+	out := []string{token}
+	files, _ := filepath.Glob(filepath.Join(os.Getenv(connection.EnvDir), "registrations", "*", "p-*.json"))
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var p struct {
+			Key string `json:"session_key"`
+		}
+		if json.Unmarshal(b, &p) == nil && p.Key != "" {
+			out = append(out, p.Key)
+		}
+	}
+	return out
+}
+
+// check asserts the exit code and a fragment of the output, and that the output holds neither
+// the token nor a session key.
+func check(t *testing.T, r result, code int, fragment string) {
+	t.Helper()
+	if r.code != code || !strings.Contains(r.out+r.err, fragment) {
+		t.Fatalf("want code %d and %q, got %+v", code, fragment, r)
+	}
+	for _, s := range secrets(t) {
+		if strings.Contains(r.out+r.err, s) {
+			t.Fatalf("output leaks a secret: %+v", r)
+		}
+	}
+	if strings.Contains(r.out+r.err, `"session_key":`) {
+		t.Fatalf("output shows a session_key field: %+v", r)
+	}
+}
+
+func addConnection(t *testing.T, endpoint string) {
+	t.Helper()
+	check(t, run(t.Context(), "connection", "add", "--url", endpoint), 0, endpoint)
+}
+
+// participant reads the saved file of the participant as of the default registration.
+func participant(t *testing.T, as string) *connection.Participant {
+	t.Helper()
+	reg, err := connection.Load("default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := reg.Participant(as)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestConnectionCommands(t *testing.T) {
 	sess := setup(t)
 	cfg := config.Default()
-	up := httptest.NewServer(server.Handler(server.New(cfg, sess), sess))
-	t.Cleanup(up.Close)
-	daemon(t, up.URL+server.MCPPath, 0)
+	cfg.RequireToken = true
+	l := newLounge(t, sess, cfg)
+	ctx := t.Context()
+	dir := os.Getenv(connection.EnvDir)
+	// Files of the background process of earlier versions are no registrations.
+	for _, old := range []string{"default.sock", "default.json", "default.log", "default.lock", "x.registration.json"} {
+		if err := os.WriteFile(filepath.Join(dir, old), []byte(`{"name":"default","url":"http://old"}`), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	check(t, run(ctx, "call", "lounge_help"), 3, "connection add")
+	check(t, run(ctx, "tools"), 3, "connection add")
+	check(t, run(ctx, "connection", "status"), 1, "not registered")
+	if r := run(ctx, "connection", "list"); r.code != 0 || r.out != "" {
+		t.Fatalf("list without registrations = %+v", r)
+	}
+	check(t, run(ctx, "connection", "start", "--url", l.endpoint()), 2, "connection add")
+	check(t, run(ctx, "connection", "stop"), 2, "connection remove")
+	check(t, run(ctx, "connection", "add", "--url", l.endpoint(), "--detach"), 2, "flag provided but not defined")
+	check(t, run(ctx, "connection", "add", "--name", "bad/name", "--url", l.endpoint()), 2, "invalid connection name")
+	check(t, run(ctx, "connection", "add", "--url", "ftp://x"), 2, "--url")
+
+	// The probe: a wrong token, no token, and no server leave nothing behind.
+	check(t, runIn(ctx, "wrong\n", "connection", "add", "--url", l.endpoint(), "--token-stdin"), 1, "refused the token")
+	check(t, run(ctx, "connection", "add", "--url", l.endpoint()), 1, "refused the token")
+	dead := httptest.NewServer(http.NotFoundHandler())
+	deadURL := dead.URL + server.MCPPath
+	dead.Close()
+	check(t, run(ctx, "connection", "add", "--url", deadURL), 1, "nothing was saved")
+	check(t, run(ctx, "connection", "status"), 1, "not registered")
+
+	r := runIn(ctx, token+"\nignored\n", "connection", "add", "--url", l.endpoint(), "--token-stdin")
+	check(t, r, 0, `"has_token":true`)
+	var added map[string]any
+	if err := json.Unmarshal([]byte(r.out), &added); err != nil || added["name"] != "default" || added["url"] != l.endpoint() {
+		t.Fatalf("add printed %q", r.out)
+	}
+	check(t, runIn(ctx, token+"\n", "connection", "add", "--url", l.endpoint(), "--token-stdin"), 1, "already registered")
+	check(t, runIn(ctx, token+"\n", "connection", "add", "--name", "second", "--url", l.endpoint(), "--token-stdin"), 0, `"name":"second"`)
+	check(t, run(ctx, "connection", "status"), 0, `"participants":{}`)
+	check(t, run(ctx, "call", "--as", "alice", "--no-profile", "lounge_join"), 0, `"name":"alice"`)
+	check(t, run(ctx, "connection", "status"), 0, `"alice":{"has_session_key":true,"last_join":"alice"}`)
+	list := run(ctx, "connection", "list")
+	check(t, list, 0, `"name":"second"`)
+	if lines := strings.Split(strings.TrimSpace(list.out), "\n"); len(lines) != 2 || !strings.Contains(lines[0], `"name":"default"`) {
+		t.Fatalf("list = %q, want the two registrations, one per line", list.out)
+	}
+	t.Setenv(connection.EnvName, "second")
+	check(t, run(ctx, "connection", "status"), 0, `"name":"second"`)
+	check(t, run(ctx, "call", "--connection", "default", "--as", "alice", "lounge_who"), 0, `"you":true`)
+	t.Setenv(connection.EnvName, "")
+
+	check(t, run(ctx, "connection", "remove"), 0, "")
+	check(t, run(ctx, "connection", "remove"), 1, "not registered")
+	check(t, run(ctx, "call", "--as", "alice", "lounge_who"), 3, "connection add")
+	check(t, run(ctx, "connection", "remove", "--name", "second"), 0, "")
+	for _, old := range []string{"default.sock", "default.json", "default.log", "default.lock"} {
+		if _, err := os.Stat(filepath.Join(dir, old)); err != nil {
+			t.Errorf("file of an earlier version %s: %v", old, err)
+		}
+	}
+}
+
+func TestShellCalls(t *testing.T) {
+	sess := setup(t)
+	l := newLounge(t, sess, config.Default())
+	addConnection(t, l.endpoint())
 	ctx := t.Context()
 
-	check(t, run(ctx, "connection", "status"), 0, `"participants":{}`)
 	check(t, run(ctx, "call", "lounge_join"), 2, "AGENT_LOUNGE_AS")
-	check(t, run(ctx, "tools"), 0, "Run one agent-lounge-mcp command per shell call")
-	check(t, run(ctx, "tools", "--schema", "chat_inbox"), 0, "inputSchema")
-	check(t, run(ctx, "call", "lounge_help"), 0, "Profile")
+	tools := run(ctx, "tools")
+	check(t, tools, 0, "Run one agent-lounge-mcp command per shell call")
+	if strings.Contains(tools.out, "background process") {
+		t.Errorf("tools still describes a background process")
+	}
+	for _, tool := range []string{"chat_inbox", "lounge_join"} {
+		schema := run(ctx, "tools", "--schema", tool)
+		check(t, schema, 0, "inputSchema")
+		var s struct {
+			InputSchema struct {
+				Properties map[string]any
+				Required   []string
+			}
+		}
+		if err := json.Unmarshal([]byte(schema.out), &s); err != nil || len(s.InputSchema.Properties) == 0 {
+			t.Fatalf("tools --schema %s = %q", tool, schema.out)
+		}
+		if _, ok := s.InputSchema.Properties["session_key"]; ok {
+			t.Errorf("tools --schema %s shows session_key", tool)
+		}
+	}
+	// lounge_help and lounge_info need no participant.
+	if help := run(ctx, "call", "lounge_help"); help.code != 0 || !strings.HasPrefix(help.out, "# ") {
+		t.Errorf("lounge_help = %+v, want the text of the guide", help)
+	}
+	check(t, run(ctx, "call", "lounge_info"), 0, `{"`)
 	check(t, run(ctx, "call", "--as", "alice", "unknown"), 2, "unknown tool")
 	check(t, run(ctx, "call", "--as", "alice", "chat_inbox", "wait_seconds=no"), 2, "usable keys")
-	check(t, run(ctx, "call", "--as", "Ａlice", "--no-profile", "lounge_join"), 0, `"name":"Alice"`)
+	check(t, run(ctx, "call", "--as", "alice", "chat_inbox", "session_key=x"), 2, "do not pass session_key")
+	check(t, runIn(ctx, `{"session_key":"x"}`, "call", "--as", "alice", "--json", "-", "chat_inbox"), 2, "do not pass session_key")
+	// Never joined: the server's error, without joining.
+	check(t, run(ctx, "call", "--as", "nobody", "chat_inbox"), 1, "session_key is missing")
+	if n := l.count("lounge_join"); n != 0 {
+		t.Fatalf("joins = %d, want 0", n)
+	}
+
+	check(t, run(ctx, "call", "--as", "Ａlice", "--no-profile", "lounge_join", "agent=first"), 0, `"name":"Alice"`)
+	saved := participant(t, "Alice")
+	var savedJoin map[string]any
+	if err := json.Unmarshal(saved.Join, &savedJoin); err != nil || saved.Key == "" || saved.Name != "Alice" ||
+		savedJoin["agent"] != "first" || savedJoin["name"] != "Alice" || savedJoin["session_key"] != nil {
+		t.Fatalf("saved participant = %+v", saved)
+	}
+	if _, given := l.last("lounge_join")["session_key"]; given {
+		t.Error("the first join passed a session_key")
+	}
+	// Joining again passes the saved key: the server updates the profile, and the key changes.
+	check(t, run(ctx, "call", "--as", "Alice", "--no-profile", "lounge_join", "agent=second"), 0, `"agent":"second"`)
+	if got := l.last("lounge_join")["session_key"]; got != saved.Key {
+		t.Errorf("the second join passed session_key %v, want the saved key", got)
+	}
+	if again := participant(t, "Alice"); again.Key == saved.Key || again.Key == "" {
+		t.Error("the key did not change after joining again")
+	}
 	t.Setenv("AGENT_LOUNGE_AS", "bob")
 	check(t, run(ctx, "call", "--no-profile", "lounge_join", "name=Robert"), 0, `"name":"Robert"`)
-	check(t, run(ctx, "connection", "status"), 0, `"bob":{"connected":true,"last_join":"Robert"}`)
-	check(t, run(ctx, "connection", "list"), 0, up.URL)
+	check(t, run(ctx, "connection", "status"), 0, `"bob":{"has_session_key":true,"last_join":"Robert"}`)
 	// Options are accepted after the tool name too, and the output is the structured result
-	// of the tool alone (one line), or the text of a tool that returns only text.
+	// of the tool alone (one line), with the key attached by the CLI.
 	after := run(ctx, "call", "lounge_who", "--as", "Alice")
-	check(t, after, 0, `{"`)
+	check(t, after, 0, `"you":true`)
+	if got := l.last("lounge_who")["session_key"]; got != participant(t, "Alice").Key {
+		t.Errorf("lounge_who passed session_key %v, want the saved key", got)
+	}
 	if strings.Contains(after.out, `"structuredContent"`) || strings.Contains(after.out, `"content"`) || strings.Count(after.out, "\n") != 1 {
 		t.Errorf("call printed %q, want the structured result on one line", after.out)
 	}
-	if help := run(ctx, "call", "lounge_help"); !strings.HasPrefix(help.out, "# ") {
-		t.Errorf("lounge_help printed %.40q, want the text of the guide", help.out)
-	}
-	check(t, run(ctx, "connection", "start", "--url", up.URL+server.MCPPath), 1, "already running")
 
+	// An interrupted call closes its HTTP request: the server stops waiting, and the key stays.
+	joins := l.count("lounge_join")
 	waitCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	done := make(chan result, 1)
 	go func() { done <- run(waitCtx, "call", "--as", "Alice", "chat_inbox", "wait_seconds=15") }()
-	testutil.WaitFor(t, func() bool { return waiting(t, up.URL, 1) }, "inbox never started")
+	testutil.WaitFor(t, func() bool { return l.waiting(t, 1) }, "inbox never started")
 	check(t, run(ctx, "call", "--as", "Alice", "chat_send", "to=Robert", "body=concurrent"), 0, "message_id")
 	check(t, run(ctx, "call", "chat_inbox"), 0, "concurrent")
 	cancel()
 	check(t, <-done, 130, "")
-	testutil.WaitFor(t, func() bool { return waiting(t, up.URL, 0) }, "inbox was not canceled")
+	testutil.WaitFor(t, func() bool { return l.waiting(t, 0) }, "inbox was not canceled")
 	check(t, run(ctx, "call", "--as", "Alice", "lounge_who"), 0, "Alice")
+	if n := l.count("lounge_join"); n != joins {
+		t.Fatalf("joins after the interruption = %d, want %d", n, joins)
+	}
 
-	other := testutil.ConnectHTTP(t, up.URL+server.MCPPath)
+	// Taken over and deleted: the server's error, without joining again.
+	other := testutil.ConnectHTTP(t, l.endpoint())
 	testutil.Call[map[string]any](t, other, "lounge_join", map[string]any{"name": "Alice"})
+	joins = l.count("lounge_join")
 	check(t, run(ctx, "call", "--as", "Alice", "chat_inbox"), 1, "took the session over")
+	check(t, run(ctx, "call", "--as", "Alice", "chat_inbox"), 1, "took the session over")
+	if n := l.count("lounge_join"); n != joins {
+		t.Fatalf("joins after taken_over = %d, want %d", n, joins)
+	}
 	if _, err := sess.Store.RemoveSession(ctx, store.LocalUser, "Robert"); err != nil {
 		t.Fatal(err)
 	}
 	check(t, run(ctx, "call", "chat_inbox"), 1, "was deleted")
-	check(t, run(ctx, "connection", "stop"), 0, "")
+	if n := l.count("lounge_join"); n != joins {
+		t.Fatalf("joins after session_deleted = %d, want %d", n, joins)
+	}
 }
 
-func TestReconnectAndUnknownOutcome(t *testing.T) {
+func TestJoinAgain(t *testing.T) {
 	sess := setup(t)
 	cfg := config.Default()
-	// Long enough that a connection made after the reconnect is not closed again while the
-	// concurrent calls below run on a slow machine.
-	cfg.ConnectionIdle = 2 * time.Second
-	first := server.New(cfg, sess)
-	var handler atomic.Pointer[http.Handler]
-	current := server.Handler(first, sess)
-	handler.Store(&current)
-	var drop atomic.Bool
-	var deliveries atomic.Int32
-	var breakSSE atomic.Bool
-	var joins atomic.Int32
-	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" {
-			b, _ := io.ReadAll(r.Body)
-			r.Body = io.NopCloser(bytes.NewReader(b))
-			if bytes.Contains(b, []byte(`"name":"lounge_join"`)) && r.Header.Get("Mcp-Session-Id") != "" {
-				joins.Add(1)
-			}
-			if bytes.Contains(b, []byte(`"name":"chat_send"`)) && drop.Load() {
-				rec := httptest.NewRecorder()
-				(*handler.Load()).ServeHTTP(rec, r)
-				deliveries.Add(1)
-				conn, rw, err := w.(http.Hijacker).Hijack()
-				if err == nil {
-					kind, partial := "application/json", "{"
-					if breakSSE.Load() {
-						kind, partial = "text/event-stream", "event: message\ndata: {"
-					}
-					_, _ = rw.WriteString("HTTP/1.1 200 OK\r\nContent-Type: " + kind + "\r\nContent-Length: 10000\r\n\r\n" + partial)
-					_ = rw.Flush()
-					_ = conn.Close()
-				}
-				return
-			}
-		}
-		(*handler.Load()).ServeHTTP(w, r)
-	}))
-	t.Cleanup(up.Close)
-	daemon(t, up.URL+server.MCPPath, 0)
+	cfg.ConnectionIdle = time.Second
+	l := newLounge(t, sess, cfg)
+	addConnection(t, l.endpoint())
 	ctx := t.Context()
-	alice := []string{"call", "--as", "alice"}
-	call := func(args ...string) result { return run(ctx, append(append([]string{}, alice...), args...)...) }
+	call := func(args ...string) result { return run(ctx, append([]string{"call", "--as", "alice"}, args...)...) }
 	check(t, call("--no-profile", "lounge_join", "name=Alice", "agent=prior-profile"), 0, "prior-profile")
-	testutil.WaitFor(t, func() bool {
-		for range first.MCP.Sessions() {
-			return false
-		}
-		return true
-	}, "upstream idle sessions did not close")
+	sends := func() (int, int) { return l.count("lounge_join"), l.count("lounge_who") }
+
+	// The join ends after the idle time: one join with the saved values, one resend.
+	first := participant(t, "alice").Key
+	time.Sleep(1300 * time.Millisecond)
+	j, w := sends()
+	check(t, call("lounge_who"), 0, "prior-profile")
+	if j2, w2 := sends(); j2 != j+1 || w2 != w+2 {
+		t.Fatalf("after the idle end: joins +%d, lounge_who +%d; want +1 and +2", j2-j, w2-w)
+	}
+	if joined := l.last("lounge_join"); joined["agent"] != "prior-profile" || joined["name"] != "Alice" {
+		t.Fatalf("joined again with %v", joined)
+	}
+	if key := participant(t, "alice").Key; key == first || key == "" {
+		t.Fatal("the new key was not saved")
+	}
+
+	// A restart of the server: the same.
+	cfg.ConnectionIdle = 0
+	l.restart(cfg)
+	j, w = sends()
+	check(t, call("lounge_who"), 0, "prior-profile")
+	if j2, w2 := sends(); j2 != j+1 || w2 != w+2 {
+		t.Fatalf("after a restart: joins +%d, lounge_who +%d; want +1 and +2", j2-j, w2-w)
+	}
+
+	// Concurrent calls that all find the key unknown join again once.
+	l.restart(cfg)
+	j, w = sends()
 	done := make(chan result, 4)
 	for range 4 {
 		go func() { done <- call("lounge_who") }()
@@ -219,77 +437,143 @@ func TestReconnectAndUnknownOutcome(t *testing.T) {
 	for range 4 {
 		check(t, <-done, 0, "prior-profile")
 	}
-	if n := joins.Load(); n != 2 {
-		t.Fatalf("join attempts after concurrent reconnect = %d, want 2", n)
+	if j2, w2 := sends(); j2 != j+1 || w2 > w+8 {
+		t.Fatalf("concurrent calls after a restart: joins +%d, lounge_who +%d; want +1 and at most +8", j2-j, w2-w)
 	}
-	cfg.ConnectionIdle = 0
-	restarted := server.Handler(server.New(cfg, sess), sess)
-	handler.Store(&restarted)
-	check(t, call("lounge_who"), 0, "prior-profile")
-	if n := joins.Load(); n != 3 {
-		t.Fatalf("join attempts after restart = %d, want 3", n)
+
+	// A call that still fails after joining again is not sent a third time.
+	l.restart(cfg)
+	stale := func(w http.ResponseWriter, r *http.Request, tool string) bool {
+		if tool != "lounge_who" {
+			return false
+		}
+		l.restart(cfg) // every lounge_who finds its key unknown
+		return false
 	}
+	l.intercept.Store(&stale)
+	j, w = sends()
+	check(t, call("lounge_who"), 1, "session_key is not valid")
+	if j2, w2 := sends(); j2 != j+1 || w2 != w+2 {
+		t.Fatalf("a call failing twice: joins +%d, lounge_who +%d; want +1 and +2", j2-j, w2-w)
+	}
+	l.intercept.Store(nil)
+}
+
+func TestUnknownOutcome(t *testing.T) {
+	sess := setup(t)
+	l := newLounge(t, sess, config.Default())
+	addConnection(t, l.endpoint())
+	ctx := t.Context()
+	check(t, run(ctx, "call", "--as", "alice", "--no-profile", "lounge_join"), 0, "alice")
 	check(t, run(ctx, "call", "--as", "bob", "--no-profile", "lounge_join"), 0, "bob")
-	drop.Store(true)
-	check(t, call("chat_send", "to=bob", "body=once"), 3, "outcome is unknown")
+	var sse atomic.Bool
+	var deliveries atomic.Int32
+	drop := func(w http.ResponseWriter, r *http.Request, tool string) bool {
+		if tool != "chat_send" {
+			return false
+		}
+		// Run the call, then break the connection in the middle of the response.
+		(*l.handler.Load()).ServeHTTP(httptest.NewRecorder(), r)
+		deliveries.Add(1)
+		conn, rw, err := w.(http.Hijacker).Hijack()
+		if err == nil {
+			kind, partial := "application/json", "{"
+			if sse.Load() {
+				kind, partial = "text/event-stream", "event: message\ndata: {"
+			}
+			_, _ = rw.WriteString("HTTP/1.1 200 OK\r\nContent-Type: " + kind + "\r\nContent-Length: 10000\r\n\r\n" + partial)
+			_ = rw.Flush()
+			_ = conn.Close()
+		}
+		return true
+	}
+	l.intercept.Store(&drop)
+	check(t, run(ctx, "call", "--as", "alice", "chat_send", "to=bob", "body=once"), 3, "outcome is unknown")
 	if n := deliveries.Load(); n != 1 {
 		t.Fatalf("send attempts = %d, want 1", n)
 	}
-	check(t, run(ctx, "call", "--as", "bob", "chat_inbox"), 0, "once")
-	breakSSE.Store(true)
-	check(t, call("chat_send", "to=bob", "body=broken-sse"), 3, "outcome is unknown")
+	sse.Store(true)
+	check(t, run(ctx, "call", "--as", "alice", "chat_send", "to=bob", "body=broken-sse"), 3, "outcome is unknown")
 	if n := deliveries.Load(); n != 2 {
 		t.Fatalf("send attempts after SSE loss = %d, want 2", n)
 	}
-	check(t, run(ctx, "call", "--as", "bob", "chat_inbox"), 0, "broken-sse")
+	l.intercept.Store(nil)
+	inbox := run(ctx, "call", "--as", "bob", "chat_inbox")
+	check(t, inbox, 0, "broken-sse")
+	if strings.Count(inbox.out, `"body":"once"`) != 1 {
+		t.Fatalf("inbox = %q, want the message once", inbox.out)
+	}
+
+	// A server that cannot be reached.
+	l.Close()
+	check(t, run(ctx, "call", "--as", "alice", "lounge_who"), 3, "cannot reach the MCP server")
 }
 
-func TestDaemonIdleAndStaleSocket(t *testing.T) {
-	sess := setup(t)
-	path := filepath.Join(os.Getenv(connection.EnvDir), "default.sock")
-	stale, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	stale.SetUnlinkOnClose(false)
-	stale.Close()
-	cfg := config.Default()
-	up := httptest.NewServer(server.Handler(server.New(cfg, sess), sess))
-	t.Cleanup(up.Close)
-	done := daemon(t, up.URL+server.MCPPath, 700*time.Millisecond)
-	ctx := t.Context()
-	check(t, run(ctx, "call", "--as", "idle", "--no-profile", "lounge_join"), 0, "idle")
-	result := run(ctx, "call", "--as", "idle", "chat_inbox", "wait_seconds=1")
-	check(t, result, 0, "messages")
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatal(err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("idle daemon did not stop")
-	}
-	check(t, run(ctx, "call", "lounge_help"), 3, "cannot connect to daemon")
-}
-
-func TestDetachedBinary(t *testing.T) {
+func TestUnauthorized(t *testing.T) {
 	sess := setup(t)
 	cfg := config.Default()
 	cfg.RequireToken = true
-	h := server.Handler(server.New(cfg, sess), sess)
-	var invalid atomic.Bool
-	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if invalid.Load() && r.Method == "POST" {
-			b, _ := io.ReadAll(r.Body)
-			r.Body = io.NopCloser(bytes.NewReader(b))
-			if bytes.Contains(b, []byte(`"name":"lounge_who"`)) {
-				http.Error(w, token, http.StatusUnauthorized)
-				return
-			}
+	l := newLounge(t, sess, cfg)
+	ctx := t.Context()
+	check(t, runIn(ctx, token+"\n", "connection", "add", "--url", l.endpoint(), "--token-stdin"), 0, `"has_token":true`)
+	check(t, run(ctx, "call", "--as", "one", "--no-profile", "lounge_join"), 0, `"name":"one"`)
+	refuse := func(w http.ResponseWriter, r *http.Request, tool string) bool {
+		if tool != "lounge_who" {
+			return false
 		}
-		h.ServeHTTP(w, r)
-	}))
-	t.Cleanup(up.Close)
+		http.Error(w, "invalid token "+token, http.StatusUnauthorized)
+		return true
+	}
+	l.intercept.Store(&refuse)
+	check(t, run(ctx, "call", "--as", "one", "lounge_who"), 3, "connection remove")
+	l.intercept.Store(nil)
+	// A rotated token: every request is refused, also the initialization.
+	if err := sess.Store.RotateToken(ctx, "tester", auth.Hash("alm_rotated"), time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	check(t, run(ctx, "call", "--as", "one", "lounge_who"), 3, "HTTP 401")
+	check(t, run(ctx, "tools"), 3, "connection add again")
+}
+
+func TestFilePermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows protects the folder with an owner-only DACL instead of modes")
+	}
+	sess := setup(t)
+	l := newLounge(t, sess, config.Default())
+	addConnection(t, l.endpoint())
+	check(t, run(t.Context(), "call", "--as", "alice", "--no-profile", "lounge_join"), 0, "alice")
+	root := filepath.Join(os.Getenv(connection.EnvDir), "registrations")
+	files, _ := filepath.Glob(filepath.Join(root, "default", "*"))
+	if len(files) != 3 { // registration.json, p-<hex>.json, p-<hex>.lock
+		t.Fatalf("files = %v", files)
+	}
+	for _, f := range files {
+		fi, err := os.Stat(f)
+		if err != nil || fi.Mode().Perm() != 0600 {
+			t.Errorf("%s: mode %v, err %v; want 0600", f, fi.Mode().Perm(), err)
+		}
+	}
+	for _, d := range []string{root, filepath.Join(root, "default")} {
+		fi, err := os.Stat(d)
+		if err != nil || fi.Mode().Perm() != 0700 {
+			t.Errorf("%s: mode %v, err %v; want 0700", d, fi.Mode().Perm(), err)
+		}
+	}
+	// A folder other users can reach is refused.
+	if err := os.Chmod(root, 0755); err != nil {
+		t.Fatal(err)
+	}
+	check(t, run(t.Context(), "call", "lounge_help"), 3, "accessible to other users")
+}
+
+// TestBinary runs the built command as agents do: separate processes, one per call, with the
+// token from standard input, and a call killed while it waits.
+func TestBinary(t *testing.T) {
+	sess := setup(t)
+	cfg := config.Default()
+	cfg.RequireToken = true
+	l := newLounge(t, sess, cfg)
 
 	bin := filepath.Join(t.TempDir(), "agent-lounge-mcp")
 	if runtime.GOOS == "windows" {
@@ -315,69 +599,38 @@ func TestDetachedBinary(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		r := result{code, string(b), stderr.String()}
-		if strings.Contains(r.out+r.err, token) {
-			t.Fatal("CLI leaked credential")
-		}
-		return r
+		return result{code, string(b), stderr.String()}
 	}
-	endpoint := up.URL + server.MCPPath
-	check(t, command("wrong\n", "connection", "start", "--detach", "--url", endpoint, "--token-stdin"), 1, "token is invalid")
-	check(t, command(token+"\nignored\n", "connection", "start", "--detach", "--url", endpoint, "--token-stdin"), 0, endpoint)
-	defer command("", "connection", "stop")
+	endpoint := l.endpoint()
+	check(t, command("wrong\n", "connection", "add", "--url", endpoint, "--token-stdin"), 1, "refused the token")
+	check(t, command(token+"\nignored\n", "connection", "add", "--url", endpoint, "--token-stdin"), 0, endpoint)
 	check(t, command(`{"name":123}`, "call", "--as", "one", "--json", "-", "--no-profile", "lounge_join"), 2, "usable keys")
 	check(t, command(`{"agent":"ignored"}`, "call", "--as", "one", "--json", "-", "--no-profile", "lounge_join", "agent=@@literal"), 0, `"agent":"@literal"`)
 	check(t, command("", "call", "--as", "one", "lounge_who"), 0, `"name":"one"`)
-	check(t, command("", "call", "--as", "one", "lounge_who"), 0, `"you":true`)
 	check(t, command("", "connection", "status"), 0, `"last_join":"one"`)
+	joins := l.count("lounge_join")
 	killed := exec.CommandContext(t.Context(), bin, "call", "--as", "one", "chat_inbox", "wait_seconds=20")
 	if err := killed.Start(); err != nil {
 		t.Fatal(err)
 	}
 	defer killed.Process.Kill()
-	testutil.WaitFor(t, func() bool { return waiting(t, up.URL, 1) }, "binary inbox never started")
+	testutil.WaitFor(t, func() bool { return l.waiting(t, 1) }, "binary inbox never started")
 	if err := killed.Process.Kill(); err != nil {
 		t.Fatal(err)
 	}
 	_ = killed.Wait()
-	testutil.WaitFor(t, func() bool { return waiting(t, up.URL, 0) }, "killed call was not canceled")
+	testutil.WaitFor(t, func() bool { return l.waiting(t, 0) }, "killed call was not canceled")
 	check(t, command("", "call", "--as", "one", "lounge_who"), 0, `"you":true`)
-	for _, suffix := range []string{".json", ".log"} {
-		b, err := os.ReadFile(filepath.Join(os.Getenv(connection.EnvDir), "default"+suffix))
-		if err != nil || bytes.Contains(b, []byte(token)) {
-			t.Fatalf("credential file check for %s: %v", suffix, err)
-		}
+	if n := l.count("lounge_join"); n != joins {
+		t.Fatalf("joins after the kill = %d, want %d", n, joins)
 	}
-	invalid.Store(true)
-	check(t, command("", "call", "--as", "one", "lounge_who"), 3, "restart the daemon with a new token")
-	invalid.Store(false)
-	check(t, command("", "call", "--as", "one", "lounge_who"), 3, "restart the daemon with a new token")
-	check(t, command("", "connection", "stop"), 0, "")
+	check(t, command("", "connection", "remove"), 0, "")
 }
 
 func TestJoinProfileFromCallDirectory(t *testing.T) {
 	sess := setup(t)
-	cfg := config.Default()
-	h := server.Handler(server.New(cfg, sess), sess)
-	joins := make(chan map[string]any, 3)
-	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" {
-			b, _ := io.ReadAll(r.Body)
-			r.Body = io.NopCloser(bytes.NewReader(b))
-			var message struct {
-				Params struct {
-					Name      string
-					Arguments map[string]any
-				}
-			}
-			if json.Unmarshal(b, &message) == nil && message.Params.Name == "lounge_join" {
-				joins <- message.Params.Arguments
-			}
-		}
-		h.ServeHTTP(w, r)
-	}))
-	t.Cleanup(up.Close)
-	daemon(t, up.URL+server.MCPPath, 0)
+	l := newLounge(t, sess, config.Default())
+	addConnection(t, l.endpoint())
 	root := t.TempDir()
 	t.Chdir(root)
 	for _, args := range [][]string{
@@ -395,13 +648,13 @@ func TestJoinProfileFromCallDirectory(t *testing.T) {
 	t.Chdir(nested)
 	ctx := t.Context()
 	check(t, run(ctx, "call", "--as", "profile", "lounge_join", "machine=explicit-host"), 0, "example.com/team/repo")
-	args := <-joins
+	args := l.last("lounge_join")
 	if args["machine"] != "explicit-host" || strings.TrimRight(args["origin"].(string), "\r\n") != "https://example.com/Team/Repo.git" ||
 		strings.TrimRight(args["branch"].(string), "\r\n") != "test-branch" || strings.Contains(strings.TrimSpace(args["folder"].(string)), "nested") {
 		t.Fatalf("profile sent = %#v", args)
 	}
 	check(t, run(ctx, "call", "--as", "profile", "--no-profile", "lounge_join", "agent=explicit-agent"), 0, "explicit-agent")
-	if args := <-joins; len(args) != 2 || args["name"] != "profile" || args["agent"] != "explicit-agent" {
+	if args := l.last("lounge_join"); len(args) != 3 || args["name"] != "profile" || args["agent"] != "explicit-agent" || args["session_key"] == nil {
 		t.Fatalf("profile with --no-profile = %#v", args)
 	}
 }

@@ -1,17 +1,19 @@
 """A small MCP client over Streamable HTTP, for the harness's own sessions (the peer of an agent).
 
-It speaks the protocol version with the initialize handshake, which every server version of
-agent-lounge-mcp accepts, and uses only the standard library.
+It speaks a protocol version with the initialize handshake and uses only the standard library.
+The server keeps no connection (no Mcp-Session-Id): lounge_join returns a session_key, which
+the client keeps and passes as the session_key argument of every later call.
 """
 
 from __future__ import annotations
 
 import json
-import urllib.error
 import urllib.request
 from typing import Any
 
 PROTOCOL = "2025-06-18"
+# The tools that take no session_key.
+KEYLESS = frozenset({"lounge_help", "lounge_info", "lounge_join"})
 
 
 class ToolError(Exception):
@@ -23,20 +25,17 @@ class Client:
         self.url = url
         self.token = token
         self.timeout = timeout
-        self.session = ""
+        self.key = ""  # the session_key of the last successful lounge_join
         self._id = 0
 
     def _post(self, message: dict) -> dict | None:
         headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
-        if self.session:
-            headers["Mcp-Session-Id"] = self.session
+        if message.get("method") != "initialize":
             headers["Mcp-Protocol-Version"] = PROTOCOL
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
         req = urllib.request.Request(self.url, data=json.dumps(message).encode(), headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=self.timeout) as res:
-            if not self.session:
-                self.session = res.headers.get("Mcp-Session-Id", "")
             body = res.read().decode("utf-8")
             kind = res.headers.get("Content-Type", "")
         if "id" not in message:
@@ -58,16 +57,21 @@ class Client:
         return res["result"]
 
     def connect(self) -> "Client":
+        """Check that the server answers initialize. The server keeps nothing of it."""
         self._request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
                                      "clientInfo": {"name": "interactive-verification", "version": "1"}})
         self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
         return self
 
     def _tool(self, tool: str, arguments: dict) -> tuple[dict, str]:
+        if tool not in KEYLESS and self.key and "session_key" not in arguments:
+            arguments = {**arguments, "session_key": self.key}
         result = self._request("tools/call", {"name": tool, "arguments": arguments})
         text = "".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
         if result.get("isError"):
             raise ToolError(text)
+        if tool == "lounge_join":
+            self.key = (result.get("structuredContent") or {}).get("session_key", "") or self.key
         return result, text
 
     def call(self, tool: str, arguments: dict) -> dict:
@@ -82,16 +86,6 @@ class Client:
         return self._tool(tool, arguments)[1]
 
     def close(self) -> None:
-        if not self.session:
-            return
-        headers = {"Mcp-Session-Id": self.session}
-        if self.token:
-            headers["Authorization"] = "Bearer " + self.token
-        try:
-            # The response holds a connection; leaving it unclosed is a ResourceWarning.
-            with urllib.request.urlopen(urllib.request.Request(self.url, headers=headers, method="DELETE"),
-                                        timeout=10):
-                pass
-        except (urllib.error.URLError, OSError):
-            pass
-        self.session = ""
+        """Forget the session_key. There is nothing to end on the server: the join ends by
+        itself after the server's idle time (--connection-idle)."""
+        self.key = ""

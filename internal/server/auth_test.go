@@ -153,37 +153,6 @@ func TestUnauthorizedBodies(t *testing.T) {
 	}
 }
 
-// A connection belongs to the user of its first request: a request of another user on it is
-// rejected with 403, and nothing is done.
-func TestConnectionIsBoundToItsUser(t *testing.T) {
-	base, sess := tokenServer(t, config.Default())
-	alice, bob := newUser(t, sess, "alice"), newUser(t, sess, "bob")
-	cs, err := testutil.ConnectToken(t, base+MCPPath, alice)
-	if err != nil {
-		t.Fatal(err)
-	}
-	testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "a"})
-	for name, header := range map[string]map[string]string{
-		"bob":      {"Authorization": "Bearer " + bob},
-		"no token": {},
-	} {
-		header["Mcp-Session-Id"] = cs.ID()
-		status, _, body := post(t, base, header)
-		if status != http.StatusForbidden {
-			t.Errorf("%s on alice's connection: %d %q", name, status, body)
-		}
-	}
-	// The connection itself still works for alice.
-	testutil.Call[who](t, cs, "lounge_who", nil)
-
-	// And a connection without a token (local) does not accept alice.
-	local := testutil.ConnectHTTP(t, base+MCPPath)
-	testutil.Call[joined](t, local, "lounge_join", map[string]any{"name": "l"})
-	if status, _, _ := post(t, base, map[string]string{"Authorization": "Bearer " + alice, "Mcp-Session-Id": local.ID()}); status != http.StatusForbidden {
-		t.Errorf("alice on local's connection: %d", status)
-	}
-}
-
 // Rotating the token or removing the user rejects the next request of a connection.
 func TestRotateAndRemoveTakeEffect(t *testing.T) {
 	base, sess := tokenServer(t, config.Default())

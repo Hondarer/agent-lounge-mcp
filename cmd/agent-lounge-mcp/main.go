@@ -123,8 +123,8 @@ func parseServeFlags(fs *flag.FlagSet, args []string) (config.Config, error) {
 		"longest time chat_inbox may wait for a message (0 disables waiting, at most "+config.MaxInboxWaitMax.String()+
 			"); keep it below the agents' tool-call time limit")
 	fs.Var(config.DurationValue{D: &cfg.ConnectionIdle}, "connection-idle",
-		"time without a request after which an MCP connection is closed (0: never); the agent joins its session again "+
-			"on a new connection, and nothing is deleted (unlike --session-idle)")
+		"time without a call with its session key after which a join ends (0: never); the agent joins its session again "+
+			"with the same name, and nothing is deleted (unlike --session-idle)")
 	fs.Var(config.DurationValue{D: &cfg.ExpireAfter}, "expire-after",
 		"time after which a message nobody read expires (0: never). Durations take h, m, s and d (24h), such as 14d or 1d12h")
 	fs.Var(config.DurationValue{D: &cfg.RetainFor}, "retain-for",
@@ -147,8 +147,8 @@ func parseServeFlags(fs *flag.FlagSet, args []string) (config.Config, error) {
 	fs.IntVar(&cfg.MaxMemoriesPerScope, "max-memories-per-scope", cfg.MaxMemoriesPerScope,
 		"most memories one scope (one user, one repository) can hold, faded and pinned ones included (1 or more)")
 	fs.BoolVar(&cfg.LogConnections, "log-connections", false,
-		"write diagnostics of every MCP connection to standard error: its client and version, the methods and tools it calls "+
-			"(names only)")
+		"write diagnostics of every MCP request to standard error: its method or tool (names only), protocol version, "+
+			"client and version, and the number of the join it belongs to")
 	if err := fs.Parse(args); err != nil {
 		return cfg, err
 	}
@@ -306,16 +306,15 @@ func serve(ctx context.Context, force <-chan struct{}, cfg config.Config, ready 
 	case <-ctx.Done():
 	}
 
-	// Agents keep an event stream open, so stopping usually takes the whole timeout: say so at
-	// once, or the operator cannot tell whether the signal was received.
-	log.Printf("shutting down (waiting up to %s for open connections; press Ctrl+C again to stop now)", cfg.ShutdownTimeout)
+	// While agents are joined, stopping usually takes the whole timeout: say so at once, or the
+	// operator cannot tell whether the signal was received.
+	log.Printf("shutting down (waiting up to %s for joined sessions; press Ctrl+C again to stop now)", cfg.ShutdownTimeout)
 
 	// Tell agents first: tool calls fail with the shutdown error from now on, and waiting
-	// chat_inbox calls return it. Keep
-	// accepting requests while agents remain connected, so that their calls get that error and
-	// /healthz reports "stopping" instead of the connection being refused. Then close the
-	// listener, let in-flight requests finish, and drop what remains (such as open event
-	// streams). All of it shares one deadline of ShutdownTimeout.
+	// chat_inbox calls return it. Keep accepting requests while joins remain live (see
+	// server.WaitForJoins), so that the agents' next calls get that error and /healthz reports
+	// "stopping" instead of the connection being refused. Then close the listener and let
+	// in-flight requests finish. All of it shares one deadline of ShutdownTimeout.
 	// A second signal (force) cancels the shared deadline at once, with errForced as its cause.
 	forceCtx, forceStop := context.WithCancelCause(context.Background())
 	defer forceStop(nil)
@@ -329,7 +328,7 @@ func serve(ctx context.Context, force <-chan struct{}, cfg config.Config, ready 
 		}
 	}()
 	srv.BeginShutdown()
-	srv.WaitForSessions(shutdownCtx)
+	srv.WaitForJoins(shutdownCtx)
 	if err := hs.Shutdown(shutdownCtx); err != nil {
 		hs.Close()
 	}

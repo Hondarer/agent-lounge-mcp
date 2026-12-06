@@ -101,8 +101,8 @@ func sessionData(ctx context.Context, tx *sql.Tx, user, name string) (SessionDat
 }
 
 // RemoveSession deletes the session user/name with the messages it sent or that were addressed
-// to it and their deliveries, and every delivery to it, and returns what it deleted. A
-// connection joined as the session gets an error at its next tool call.
+// to it and their deliveries, and every delivery to it, and returns what it deleted. An
+// agent joined as the session gets an error at its next tool call.
 func (s *Store) RemoveSession(ctx context.Context, user, name string) (SessionData, error) {
 	var data SessionData
 	err := s.tx(ctx, func(tx *sql.Tx) error {

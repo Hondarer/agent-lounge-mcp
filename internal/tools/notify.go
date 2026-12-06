@@ -23,9 +23,10 @@ var errShuttingDown = errors.New(ShutdownMessage)
 // again": every woken call reads the inbox, the database hands each message to one of them, and
 // the others wait on.
 //
-// Besides new messages, a waiter is woken when its session is joined by another connection (the
-// woken call finds its connection no longer joined and returns the takeover error) and when the
-// server begins to stop (stopped is closed and the call returns the shutdown error).
+// Besides new messages, a waiter is woken when the join of its session changes (the woken call
+// finds its key taken over and returns that error, or its join ended by its own holder and
+// returns no messages) and when the server begins to stop (stopped is closed and the call
+// returns the shutdown error).
 type notifier struct {
 	mu sync.Mutex
 	// waiters holds the registered waiters of each session ID.
@@ -109,4 +110,11 @@ func (d *Deps) WaitingCalls() int {
 		n += len(ws)
 	}
 	return n
+}
+
+// Joined reports whether any join is live: a session key used within the idle time, or one
+// with a call in progress (see presence).
+func (d *Deps) Joined() bool {
+	d.init()
+	return d.presence.live()
 }

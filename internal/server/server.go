@@ -15,8 +15,8 @@ import (
 	"github.com/hondarer/agent-lounge-mcp/internal/version"
 )
 
-// sessionPollInterval is how often WaitForSessions checks whether MCP sessions remain.
-const sessionPollInterval = 50 * time.Millisecond
+// joinPollInterval is how often WaitForJoins checks whether joins remain.
+const joinPollInterval = 50 * time.Millisecond
 
 // HTTP paths served by Handler.
 const (
@@ -37,6 +37,8 @@ type Server struct {
 	MCP *mcp.Server
 	d   *tools.Deps
 	cfg config.Config
+	// requests numbers the HTTP requests to MCPPath (see requestTracker).
+	requests *requestTracker
 	// conns writes the connection diagnostics; nil unless cfg.LogConnections.
 	conns *connLog
 }
@@ -46,7 +48,8 @@ func New(cfg config.Config, sess Session) *Server {
 	// The store enforces the limits that the tools state.
 	sess.Store.SetLimits(cfg.Limits())
 	sess.Store.SetRetentionPolicies(cfg.RetentionPolicies())
-	d := &tools.Deps{Cfg: cfg, Store: sess.Store, LocalUser: sess.LocalUser}
+	requests := newRequestTracker()
+	d := &tools.Deps{Cfg: cfg, Store: sess.Store, LocalUser: sess.LocalUser, HTTPRequest: requests.lookup}
 	impl := &mcp.Implementation{Name: "agent-lounge-mcp", Title: "agent-lounge-mcp", Version: version.Version}
 	registry := tools.Prepare(d)
 	// An empty Capabilities keeps the SDK from declaring the logging capability, which it does
@@ -59,16 +62,17 @@ func New(cfg config.Config, sess Session) *Server {
 		Capabilities: &mcp.ServerCapabilities{},
 	})
 	registry.Register(s)
-	srv := &Server{MCP: s, d: d, cfg: cfg}
+	srv := &Server{MCP: s, d: d, cfg: cfg, requests: requests}
 	if cfg.LogConnections {
-		srv.conns = newConnLog(s, nil)
+		srv.conns = newConnLog(nil)
+		d.LogJoin = srv.conns.join
 		s.AddReceivingMiddleware(srv.conns.middleware())
 	}
 	return srv
 }
 
 // BeginShutdown tells agents that the server is stopping. The HTTP server must keep accepting
-// requests afterwards (see WaitForSessions), so that agents get this message rather than a
+// requests afterwards (see WaitForJoins), so that agents get this message rather than a
 // connection error and /healthz reports "stopping". From now on every tool call fails
 // with tools.ShutdownMessage, and chat_inbox calls that wait for messages return it at once.
 //
@@ -79,21 +83,13 @@ func (s *Server) BeginShutdown() {
 	s.d.BeginShutdown()
 }
 
-// WaitForSessions is the grace period after BeginShutdown: it returns when no MCP session
-// remains connected or when ctx is done, whichever comes first. During it, tool calls answer
-// with the shutdown error. A server without connected agents returns at once.
-func (s *Server) WaitForSessions(ctx context.Context) {
-	ticker := time.NewTicker(sessionPollInterval)
+// WaitForJoins is the grace period after BeginShutdown: it returns when no join remains live
+// (see tools.Deps.Joined) or when ctx is done, whichever comes first. During it, tool calls
+// answer with the shutdown error. A server without joined agents returns at once.
+func (s *Server) WaitForJoins(ctx context.Context) {
+	ticker := time.NewTicker(joinPollInterval)
 	defer ticker.Stop()
-	for {
-		empty := true
-		for range s.MCP.Sessions() {
-			empty = false
-			break
-		}
-		if empty {
-			return
-		}
+	for s.d.Joined() {
 		select {
 		case <-ctx.Done():
 			return
@@ -103,33 +99,29 @@ func (s *Server) WaitForSessions(ctx context.Context) {
 }
 
 // Handler serves s over Streamable HTTP at MCPPath and a liveness check at HealthPath.
-// All MCP sessions share the one server.
 //
 // A request to MCPPath passes, in order: the cross-origin check, the Host check (checkHost),
-// authentication (authenticate), and the binding of the MCP connection to its user (bindUser),
-// before it reaches the SDK. HealthPath needs no token: it reports no user data.
+// authentication (authenticate), the attachment of its user for the SDK (attachUser) and the
+// numbering of the request (requestTracker), before it reaches the SDK. HealthPath needs no
+// token: it reports no user data.
 func Handler(s *Server, sess Session) http.Handler {
 	mux := http.NewServeMux()
 	// The SDK's own Host check (DNS rebinding protection) accepts only loopback names on a
 	// loopback connection, which would reject a reverse proxy's Host; checkHost replaces it.
 	//
-	// SessionTimeout closes connections that go without a request for cfg.ConnectionIdle: a
-	// client that stops using a connection without closing it (one left by a CLI that was
-	// killed, or by a CLI that opens a new connection) would otherwise stay, and keep its
-	// session shown as connected in lounge_who. Closing the connection ends the join (see
-	// tools/presence.go): the next tool call on a new connection asks the agent to call
-	// lounge_join again, and unread messages wait in the session. A request to a closed
-	// connection gets HTTP 404, on which clients open a new connection.
+	// The handler is stateless: it keeps no state for each connection, issues no
+	// Mcp-Session-Id, and answers GET and DELETE with 405 Method Not Allowed. The Go SDK
+	// (v1.9.0) serves protocol 2026-07-28 only on such a handler; the protocol versions before
+	// it (2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05) are served there too. Since there
+	// is no connection to bind a join to, a join is bound to the session key that lounge_join
+	// returns (see tools/presence.go), and it ends after cfg.ConnectionIdle without calls.
 	//
-	// The handler keeps a state for each connection, which the join is bound to. On such a
-	// handler the SDK (v1.8.0) serves the protocol versions up to 2025-11-25: a request of
-	// version 2026-07-28 gets the error -32022 with the supported versions, except
-	// server/discover, which answers with them; clients then connect again with initialize.
-	// Version 2026-07-28 is served only without a state for each connection, which the join
-	// cannot be bound to.
+	// PropagateRequestCancellation cancels a tool call when its HTTP request closes, under
+	// 2026-07-28. For the earlier versions the tools watch the request themselves (see
+	// requestTracker).
 	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s.MCP },
-		&mcp.StreamableHTTPOptions{DisableLocalhostProtection: true, SessionTimeout: s.cfg.ConnectionIdle})
-	mux.Handle(MCPPath, checkHost(s.cfg, authenticate(s.cfg, sess, bindUser(mcpHandler))))
+		&mcp.StreamableHTTPOptions{Stateless: true, PropagateRequestCancellation: true, DisableLocalhostProtection: true})
+	mux.Handle(MCPPath, checkHost(s.cfg, authenticate(s.cfg, sess, attachUser(s.requests.track(mcpHandler)))))
 	mux.HandleFunc("GET "+HealthPath, func(w http.ResponseWriter, r *http.Request) {
 		health(r.Context(), w, sess, s.d.Stopping(), s.d.WaitingCalls())
 	})

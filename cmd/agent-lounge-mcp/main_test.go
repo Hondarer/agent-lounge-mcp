@@ -189,8 +189,7 @@ func TestServe(t *testing.T) {
 		t.Fatalf("got %+v", out)
 	}
 
-	// The client keeps an event stream open; the server still stops within the timeout, and
-	// announces the shutdown before it waits.
+	// The server announces the shutdown before it waits, and stops within the timeout.
 	cancel()
 	testutil.WaitFor(t, func() bool { return strings.Contains(logged.String(), "shutting down (waiting up to 100ms") },
 		"the shutdown is announced")
@@ -300,8 +299,8 @@ func healthState(addr net.Addr) string {
 	return body.State
 }
 
-// While an agent stays connected, the server keeps answering after the stop begins: a new tool
-// call gets the shutdown error and /healthz reports "stopping". It stops within the timeout.
+// While an agent is joined, the server keeps answering after the stop begins: a new tool call
+// gets the shutdown error and /healthz reports "stopping". It stops within the timeout.
 func TestServeGracePeriod(t *testing.T) {
 	log.SetOutput(io.Discard)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
@@ -337,16 +336,18 @@ func TestServeGracePeriod(t *testing.T) {
 	}
 }
 
-// Without connected agents, the server stops at once instead of waiting for the timeout.
+// Without joined agents, the server stops at once instead of waiting for the timeout, even
+// with a client that called a tool without joining. The default timeout is announced.
 func TestServeStopsPromptlyWithoutClients(t *testing.T) {
-	log.SetOutput(io.Discard)
+	logged := &syncBuffer{}
+	log.SetOutput(logged)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
-	cfg := config.Default()
-	cfg.ShutdownTimeout = 5 * time.Second
-	addr, stop, done := startServe(t, cfg, nil)
+	addr, stop, done := startServe(t, config.Default(), nil)
 	if got := healthState(addr); got != "ok" {
 		t.Fatalf("health = %q", got)
 	}
+	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
+	testutil.Call[tools.InfoOutput](t, cs, "lounge_info", nil)
 
 	start := time.Now()
 	stop()
@@ -361,10 +362,13 @@ func TestServeStopsPromptlyWithoutClients(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Errorf("stopping without clients took %s", elapsed)
 	}
+	if out := logged.String(); !strings.Contains(out, "shutting down (waiting up to 5s for joined sessions; press Ctrl+C again to stop now)") {
+		t.Errorf("log output:\n%s", out)
+	}
 }
 
-// A second signal during the stop closes the connections at once instead of waiting for the
-// connected agent, and serve still ends without an error (exit code 0).
+// A second signal during the stop ends it at once instead of waiting for the joined agent, and
+// serve still ends without an error (exit code 0).
 func TestServeSecondSignalStopsNow(t *testing.T) {
 	logged := &syncBuffer{}
 	log.SetOutput(logged)
@@ -380,7 +384,7 @@ func TestServeSecondSignalStopsNow(t *testing.T) {
 	stop()
 	testutil.WaitFor(t, func() bool {
 		return strings.Contains(logged.String(),
-			"shutting down (waiting up to 30s for open connections; press Ctrl+C again to stop now)")
+			"shutting down (waiting up to 30s for joined sessions; press Ctrl+C again to stop now)")
 	}, "the shutdown is not announced with the hint for a second Ctrl+C")
 	if healthState(addr) != "stopping" {
 		t.Fatal("the server is not in its grace period")

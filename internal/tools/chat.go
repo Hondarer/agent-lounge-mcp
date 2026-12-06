@@ -53,6 +53,7 @@ func registerChat(r *Registry, d *Deps) {
 
 // SendInput defines arguments for the chat_send tool.
 type SendInput struct {
+	keyField
 	To   string `json:"to,omitempty" jsonschema:"address of the session to send to: its name for a session of your user, user/name for a session of another user (see the address in lounge_who). Give either to or room"`
 	Room string `json:"room,omitempty" jsonschema:"room of the scope to post to: lounge (every other session of the scope) or a room created with chat_room (its members; posting joins you). Give either to or room"`
 	Body string `json:"body" jsonschema:"message text"`
@@ -72,7 +73,7 @@ type SendOutput struct {
 }
 
 func (d *Deps) chatSend(ctx context.Context, req *mcp.CallToolRequest, in SendInput) (*mcp.CallToolResult, SendOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, SendOutput{}, err
 	}
@@ -157,6 +158,7 @@ func addresses(viewer string, members []store.Member) []string {
 
 // InboxInput defines arguments for the chat_inbox tool.
 type InboxInput struct {
+	keyField
 	Limit       int `json:"limit,omitempty" jsonschema:"maximum number of messages to return (default 20, at most 100)"`
 	WaitSeconds int `json:"wait_seconds,omitempty" jsonschema:"seconds to wait for a message when nothing is unread. Omit or 0 to return at once. Values above the server's limit (see the tool description) are treated as the limit"`
 }
@@ -200,7 +202,7 @@ func waitLimitText(cfg config.Config) string {
 }
 
 func (d *Deps) chatInbox(ctx context.Context, req *mcp.CallToolRequest, in InboxInput) (*mcp.CallToolResult, InboxOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, InboxOutput{}, err
 	}
@@ -245,6 +247,11 @@ func (d *Deps) chatInbox(ctx context.Context, req *mcp.CallToolRequest, in Inbox
 			}
 		}
 		if fetch {
+			// A call whose HTTP request was closed must not mark messages delivered: they
+			// could not reach the agent.
+			if err := ctx.Err(); err != nil {
+				return nil, InboxOutput{}, fmt.Errorf("cancelled: %w", err)
+			}
 			msgs, err := d.Store.FetchInbox(ctx, me.ID, limit)
 			if err != nil {
 				return nil, InboxOutput{}, err
@@ -260,18 +267,18 @@ func (d *Deps) chatInbox(ctx context.Context, req *mcp.CallToolRequest, in Inbox
 		fetch = true
 		select {
 		case <-w.C:
-			// A new message, or the session was joined by a connection: check again.
+			// A new message, or the join of the session changed: check again.
 			if d.notify.stopping() {
 				return nil, InboxOutput{}, errShuttingDown
 			}
-			sess, err := d.presence.caller(req.Session)
-			if err != nil {
-				return nil, InboxOutput{}, err // the session was taken over
-			}
-			if sess.ID != me.ID {
-				// This connection joined under another name while waiting: stop waiting
-				// rather than read the inbox of a session it no longer holds.
+			switch err := d.presence.check(callOf(ctx).join); {
+			case errors.Is(err, errJoinEnded):
+				// The holder of the key joined under another name, or again under this one,
+				// while waiting: stop waiting rather than read the inbox for a key that no
+				// longer holds the session. The messages stay unread.
 				return nil, inboxOutput(me, nil, waited()), nil
+			case err != nil:
+				return nil, InboxOutput{}, err // the session was taken over
 			}
 		case <-timer.C:
 			return nil, inboxOutput(me, nil, &wait), nil

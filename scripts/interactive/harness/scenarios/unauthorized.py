@@ -40,7 +40,7 @@ def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float =
         env = adapter.environment(env, token_override=token)
     else:
         env["AGENT_LOUNGE_TOKEN"] = token  # Codex reads the token from this variable
-        args = [*ctx.definition.one_shot(prompt), *ctx.definition.settings_args(str(cwd))]
+        args = [*ctx.definition.one_shot_args(prompt), *ctx.definition.settings_args(str(cwd))]
     began = time.monotonic()
     try:
         # terminal.run ends the whole process tree at the timeout: the CLI is often the child

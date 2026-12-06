@@ -10,6 +10,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/hondarer/agent-lounge-mcp/internal/config"
 	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
 	"github.com/hondarer/agent-lounge-mcp/internal/tools"
 )
@@ -87,33 +88,47 @@ func TestHealthWhileStopping(t *testing.T) {
 	}
 }
 
-// WaitForSessions returns at once without sessions, and when the last session ends.
-func TestWaitForSessions(t *testing.T) {
-	s, _ := newServer(t)
+// WaitForJoins returns at once without live joins; with one it waits until the deadline, or
+// until the join ends after the idle time.
+func TestWaitForJoins(t *testing.T) {
+	cfg := config.Default()
+	cfg.ConnectionIdle = time.Hour
+	s, sess := newServerWith(t, cfg)
+	clock := &testClock{now: time.UnixMilli(1_800_000_000_000).UTC()}
+	sess.Store.SetClock(clock.Now)
 	start := time.Now()
-	s.WaitForSessions(context.Background())
+	s.WaitForJoins(context.Background())
 	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Errorf("without sessions it waited %s", elapsed)
+		t.Errorf("without joins it waited %s", elapsed)
 	}
 
+	// A connection that has not joined does not count.
 	cs := testutil.Connect(t, s.MCP, nil)
+	testutil.Call[info](t, cs, "lounge_info", nil)
+	start = time.Now()
+	s.WaitForJoins(context.Background())
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Errorf("with a connection but no join it waited %s", elapsed)
+	}
+
+	testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "alice"})
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start = time.Now()
-	s.WaitForSessions(ctx)
+	s.WaitForJoins(ctx)
 	if elapsed := time.Since(start); elapsed < 200*time.Millisecond {
-		t.Errorf("with a session it returned after %s, before the deadline", elapsed)
+		t.Errorf("with a join it returned after %s, before the deadline", elapsed)
 	}
 
 	done := make(chan struct{})
 	go func() {
-		s.WaitForSessions(context.Background())
+		s.WaitForJoins(context.Background())
 		close(done)
 	}()
-	cs.Close()
+	clock.Add(time.Hour)
 	select {
 	case <-done:
 	case <-time.After(5 * time.Second):
-		t.Fatal("WaitForSessions did not return after the session ended")
+		t.Fatal("WaitForJoins did not return after the join ended")
 	}
 }

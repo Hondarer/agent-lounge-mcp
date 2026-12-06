@@ -5,7 +5,9 @@ package testutil
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,7 +24,7 @@ func Connect(t *testing.T, srv *mcp.Server, copts *mcp.ClientOptions) *mcp.Clien
 	if err != nil {
 		t.Fatal(err)
 	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, copts).Connect(ctx, ct, nil)
+	cs, err := NewClient(copts).Connect(ctx, ct, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,6 +33,50 @@ func Connect(t *testing.T, srv *mcp.Server, copts *mcp.ClientOptions) *mcp.Clien
 		ss.Wait()
 	})
 	return cs
+}
+
+// NewClient returns the client the Connect functions use: it keeps the session key, as an
+// agent does. It remembers the session_key of the last successful lounge_join result and adds
+// it to the arguments of every later tool call except lounge_help and lounge_info, unless the
+// call passes session_key itself (pass "" to call without a key).
+func NewClient(copts *mcp.ClientOptions) *mcp.Client {
+	c := mcp.NewClient(&mcp.Implementation{Name: "test"}, copts)
+	var mu sync.Mutex
+	var key string
+	c.AddSendingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+			p, ok := req.GetParams().(*mcp.CallToolParams)
+			if method != "tools/call" || !ok || p == nil {
+				return next(ctx, method, req)
+			}
+			if p.Name != "lounge_help" && p.Name != "lounge_info" {
+				args, isMap := p.Arguments.(map[string]any)
+				mu.Lock()
+				k := key
+				mu.Unlock()
+				if _, given := args["session_key"]; !given && k != "" && (isMap || p.Arguments == nil) {
+					args = maps.Clone(args)
+					if args == nil {
+						args = map[string]any{}
+					}
+					args["session_key"] = k
+					p.Arguments = args
+				}
+			}
+			res, err := next(ctx, method, req)
+			if r, ok := res.(*mcp.CallToolResult); ok && err == nil && p.Name == "lounge_join" && !r.IsError {
+				if m, ok := r.StructuredContent.(map[string]any); ok {
+					if k, ok := m["session_key"].(string); ok {
+						mu.Lock()
+						key = k
+						mu.Unlock()
+					}
+				}
+			}
+			return res, err
+		}
+	})
+	return c
 }
 
 // ConnectHTTP connects to the Streamable HTTP endpoint and returns a client session that is
@@ -43,7 +89,7 @@ func ConnectHTTP(t *testing.T, endpoint string) *mcp.ClientSession {
 // ConnectHTTPWith is ConnectHTTP with client options.
 func ConnectHTTPWith(t *testing.T, endpoint string, copts *mcp.ClientOptions) *mcp.ClientSession {
 	t.Helper()
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, copts).
+	cs, err := NewClient(copts).
 		Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: endpoint}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +118,7 @@ func (t tokenTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 // returns the client session, closed when the test ends, or the connection error.
 func ConnectToken(t *testing.T, endpoint, token string) (*mcp.ClientSession, error) {
 	t.Helper()
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).
+	cs, err := NewClient(nil).
 		Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: endpoint, HTTPClient: TokenClient(token)}, nil)
 	if err != nil {
 		return nil, err

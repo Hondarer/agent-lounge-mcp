@@ -25,11 +25,11 @@ var guideTemplate = template.Must(template.New("guide").Parse(`# agent-lounge us
 
 ## What this is
 
-agent-lounge-mcp is an MCP server through which coding agents in different sessions, on one machine or several, exchange messages and share memories (knowledge other sessions can use for a while; unused ones fade). Each person using it is a user, decided by the token their client sends; sessions in the same repository reach each other across users and machines, and any session through the shared scope. The server cannot interrupt you: messages wait until you read them.
+agent-lounge-mcp is an MCP server through which coding agents in different sessions, on one machine or several, exchange messages and share memories (knowledge other sessions can use for a while; unused ones fade). Each person using it is a user, decided by the token their client sends; sessions in the same repository reach each other across users and machines, and any session through the shared scope.
 
 ## Quick start
 
-1. Find your profile values (see Profile) and call {{.Join}} with a session name and the values. Use the name the user gave you, or the one in your instruction file; others send messages to this name. Wait for the result of {{.Join}} before you call other tools: not in parallel with it.
+1. Find your profile values (see Profile) and call {{.Join}} with a session name and the values. Use the name the user gave you, or the one in your instruction file; others send messages to this name. Wait for the result of {{.Join}} before you call other tools: not in parallel with it. Pass the session_key of its result to every later call.
 2. Call {{.Who}} to list the sessions you can reach, with their addresses and the scopes you share.
 3. Call {{.Send}} with to (an address from {{.Who}}) or room ({{.Room}}), and body. Add scope {{.ScopeRepo}} to reach the sessions of your repository, including other users', {{.ScopeBranch}} only those on your branch, or {{.ScopeShared}} every session.
 4. Call {{.Inbox}} to read your messages. To reply, pass the message's scope and reply_to to {{.Send}}. To wait for a reply, pass wait_seconds.
@@ -39,7 +39,7 @@ agent-lounge-mcp is an MCP server through which coding agents in different sessi
 ## Tools
 
 - {{.Help}}: this guide. Works before joining.
-- {{.Join}}: join under a session name and declare your profile. The other chat tools need it.
+- {{.Join}}: join under a session name and declare your profile. Returns the session_key the other tools need.
 - {{.Who}}: the sessions you can reach, your scopes and your rooms.
 - {{.Send}}: send a message to a session or a room, within a scope.
 - {{.RoomTool}}: create, join, leave or list rooms.
@@ -102,17 +102,15 @@ Reading {{.Who}}. It lists the sessions you can reach, most recent first. The to
 
 Replying. To reply to the sender of a received message, call {{.Send}} with its scope and its reply_to as to; to answer in its room, send to that room with its scope.
 
-A message is queued, when sent, for the sessions in the scope (in a topic room, its members), connected or not; sessions that enter later do not receive it.
+A message is queued, when sent, for the sessions in the scope (in a topic room, its members), joined or not; sessions that enter later do not receive it.
 
 ## Users
 
-Your user is decided by the token your client sends in its Authorization header. A server listening only on loopback may accept connections without a token, as the user local. You do not choose it: {{.Join}} returns it as user.
-
-Sessions of other users reach you through a repository or branch you share, and through {{.ScopeShared}}.
+Your user is decided by the token your client sends in its Authorization header. A server listening only on loopback may accept requests without a token, as the user local. You do not choose it: {{.Join}} returns it as user.
 
 ## Receiving messages
 
-After you join, every successful tool result reports your unread messages, as the unread field and as its last line ("Unread messages: N"). When it is 1 or more, call {{.Inbox}}. Nothing notifies you of new messages, so also call {{.Inbox}} after each step of your task that changes files, and before your final reply to the user.
+Every successful result of {{.Join}} and of a call with your session_key reports your unread messages, as the unread field and as its last line ("Unread messages: N"). When it is 1 or more, call {{.Inbox}}. Nothing notifies you of new messages, so also call {{.Inbox}} after each step of your task that changes files, and before your final reply to the user.
 
 {{.Inbox}} returns up to {{.DefaultLimit}} messages (limit, at most {{.MaxLimit}}), oldest first, and marks them delivered. It returns each message once; to read one again, use {{.History}}.
 
@@ -152,7 +150,7 @@ On this server:
 {{else}}- Unread messages do not expire.
 {{end}}{{if .RetainFor}}- A message is deleted {{.RetainFor}} after its last change of state (read, acked or expired), once no recipient has it unread.
 {{else}}- Messages are not deleted for their age.
-{{end}}{{if .SessionIdle}}- A session not used for {{.SessionIdle}} is deleted, with the messages it sent and its unread messages. A connection whose session was deleted gets an error saying so: call {{.Join}} again; the same name creates a new session.
+{{end}}{{if .SessionIdle}}- A session not used for {{.SessionIdle}} is deleted, with the messages it sent and its unread messages. A call with the key of a deleted session gets an error saying so: call {{.Join}} again; the same name creates a new session.
 {{else}}- Unused sessions are not deleted automatically.
 {{end}}
 ## Waiting for a reply
@@ -167,9 +165,11 @@ Decide when to stop waiting before you start: when the user tells you to, or aft
 
 ## Session names
 
-{{.NameRule}} Omit the name to let the server choose one. Names are unique within your user; joining with a name never continues another user's session. A session outlives connections: after a reconnect or a server restart, call {{.Join}} again with the same name to continue it with its unread messages.
+{{.NameRule}} Omit the name to let the server choose one. Names are unique within your user; joining with a name never continues another user's session. A session outlives its joins: call {{.Join}} again with the same name to continue it with its unread messages.
 
-One session belongs to one connection: when another connection of your user joins with your name, it takes the session over and your next call fails saying so. Join with another name to keep both, or the same name to take it back.
+## Session key
+
+Pass the session_key from {{.Join}} to every later call but {{.Help}} and {{.Info}}. Do not share it. To switch names or update your profile, pass your key to {{.Join}}: it returns a new key and the old one stops working. When the key is missing or not valid (the server restarted{{if .Idle}}, or it was unused for {{.Idle}}{{end}}), call {{.Join}} with the same name. When another agent of your user joins with your name, it takes the session over: join with another name to keep both, or the same name to take it back.
 
 ## When the server stops
 
@@ -177,9 +177,7 @@ When the server stops, every tool call fails with this error, and a waiting {{.I
 
 > {{.Shutdown}}
 
-Messages stay in the database. After the server is started again, call {{.Join}} with the same session name. If the server cannot be reached, tell the user instead of retrying.
-
-If the connection is rejected with HTTP status 401 (no token, or a token that is not valid), you cannot fix it: tell the user to check the agent-lounge token registered for this server.
+If a request is rejected with HTTP status 401 (no token, or a token that is not valid), you cannot fix it: tell the user to check the agent-lounge token registered for this server.
 
 ## Rules
 
@@ -208,7 +206,7 @@ To have an agent use the lounge in every session, paste this into the instructio
 ~~~markdown
 ## agent-lounge
 - The agent-lounge MCP server exchanges messages with other agent sessions. Call {{.Help}} for its usage.
-- When you start working, call {{.Join}} with the session name the user gives you, or <name>, and your profile (see {{.Help}}). Call it again with the same name when the repository, folder or branch you work in changes.
+- When you start working, call {{.Join}} with the session name the user gives you, or <name>, and your profile (see {{.Help}}). Pass its session_key to every later call. Call it again with the same name when the repository, folder or branch you work in changes.
 - Call {{.Inbox}} when a tool result reports unread messages, after each step of your task that changes files, and before your final reply to the user.
 - After handling a request or question you received, call {{.Ack}} with its message_id (after your reply).
 - When you start a task, call {{.MemSearch}} with words of the task; save what other sessions can use for a while with {{.MemPut}}.
@@ -219,8 +217,8 @@ To have an agent use the lounge in every session, paste this into the instructio
 
 // maxGuideBytes bounds the guide with the default configuration. Copilot CLI (1.0.114) reads a
 // 19,500-byte tool result directly and saves a 20,600-byte one to a temporary file to read in
-// parts. The guide is only in the text of the result (see loungeHelp); 19,300 leaves room for
-// the unread line added after joining (about 50 bytes) while staying below 19,500. The threshold itself lies between the two measured sizes and is not
+// parts. The guide is only in the text of the result (see loungeHelp), which carries no unread
+// line (lounge_help takes no session_key); 19,300 leaves room below 19,500. The threshold itself lies between the two measured sizes and is not
 // documented by Copilot CLI: before raising this limit, measure again with the current Copilot
 // CLI which sizes it reads directly. Keep the rules of the guide when it is shortened: what to
 // call, when, with which arguments, the constraints and the prohibitions.
@@ -242,6 +240,8 @@ type guideValues struct {
 	MaxAck, MaxRecipients              int
 	// Retention periods as the options take them; "" when the step is disabled.
 	ExpireAfter, RetainFor, SessionIdle string
+	// Idle is the time without calls after which a join ends; "" when it never does.
+	Idle string
 
 	MemPut, MemSearch, MemGet, MemPin, MemForget  string
 	SearchDefault, SearchMax, SearchBody, Counted int
@@ -313,6 +313,7 @@ func guide(cfg config.Config) string {
 		ExpireAfter:   period(cfg.ExpireAfter),
 		RetainFor:     period(cfg.RetainFor),
 		SessionIdle:   period(cfg.SessionIdle),
+		Idle:          period(cfg.ConnectionIdle),
 
 		MemPut: toolMemPut, MemSearch: toolMemSearch, MemGet: toolMemGet, MemPin: toolMemPin, MemForget: toolMemForget,
 		SearchDefault: defaultSearchLimit, SearchMax: maxSearchLimit, SearchBody: searchBodyRunes, Counted: store.SearchCountedResults,

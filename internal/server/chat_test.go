@@ -10,15 +10,17 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agent-lounge-mcp/internal/tools"
 )
 
 type joined struct {
-	Name    string    `json:"name"`
-	Agent   string    `json:"agent"`
-	User    string    `json:"user"`
-	Resumed bool      `json:"resumed"`
-	Rooms   []roomRef `json:"rooms"`
-	Unread  *int      `json:"unread"`
+	SessionKey string    `json:"session_key"`
+	Name       string    `json:"name"`
+	Agent      string    `json:"agent"`
+	User       string    `json:"user"`
+	Resumed    bool      `json:"resumed"`
+	Rooms      []roomRef `json:"rooms"`
+	Unread     *int      `json:"unread"`
 }
 
 type sent struct {
@@ -116,16 +118,19 @@ func TestJoinRejectsInvalidArguments(t *testing.T) {
 	}
 }
 
+// Every tool but lounge_help, lounge_join and lounge_info needs a session_key. A call
+// without one fails with the guidance to join (not a schema error), and the reason key_missing.
 func TestToolsRequireJoin(t *testing.T) {
 	s, _ := newServer(t)
 	cs := testutil.Connect(t, s.MCP, nil)
-	for name, args := range map[string]map[string]any{
-		"lounge_who": nil,
-		"chat_send":  {"to": "x", "body": "hi"},
-		"chat_inbox": nil,
-	} {
-		if msg := testutil.CallErr(t, cs, name, args); !strings.Contains(msg, "not joined") || !strings.Contains(msg, "lounge_join") {
-			t.Errorf("%s before joining: %s", name, msg)
+	for _, name := range toolNames {
+		if name == "lounge_help" || name == "lounge_join" || name == "lounge_info" {
+			continue
+		}
+		msg, reason := callFails(t, cs, name, keyToolArgs[name])
+		if reason != tools.ReasonKeyMissing || !strings.Contains(msg, "session_key") || !strings.Contains(msg, "lounge_join") ||
+			!strings.Contains(msg, "lounge_help") || !strings.Contains(msg, "name used before") {
+			t.Errorf("%s before joining: %s (reason %q)", name, msg, reason)
 		}
 	}
 	// lounge_info works without joining and reports no unread count.
@@ -243,9 +248,9 @@ func TestUnreadLineInText(t *testing.T) {
 	alice, bob := cs[0], cs[1]
 	testutil.Call[sent](t, alice, "chat_send", map[string]any{"to": "bob", "body": "x"})
 
-	// In this order: chat_inbox reads the message that lounge_info reports.
+	// In this order: chat_inbox reads the message that lounge_who reports.
 	for _, tc := range []struct{ name, wantLine string }{
-		{"lounge_info", "Unread messages: 1 (call chat_inbox to read them)"},
+		{"lounge_who", "Unread messages: 1 (call chat_inbox to read them)"},
 		{"chat_inbox", "Unread messages: 0"},
 	} {
 		name, wantLine := tc.name, tc.wantLine
@@ -281,21 +286,13 @@ func TestRejoinContinuesSession(t *testing.T) {
 	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob", "agent": "codex"})
 	testutil.Call[sent](t, alice, "chat_send", map[string]any{"to": "bob", "body": "while you were away"})
 
-	// Bob's connection ends. The session and its unread message stay.
+	// Bob's agent ends (its key is lost). The session and its unread message stay.
 	bob.Close()
-	testutil.WaitFor(t, func() bool {
-		for _, sess := range testutil.Call[who](t, alice, "lounge_who", nil).Sessions {
-			if sess.Name == "bob" {
-				return !sess.Connected
-			}
-		}
-		return false
-	}, "bob is still shown as connected after its connection ended")
 
-	// A new connection is not joined until it joins again with the same name.
+	// A new agent has no key until it joins again with the same name.
 	bob2 := testutil.Connect(t, s.MCP, nil)
-	if msg := testutil.CallErr(t, bob2, "chat_inbox", nil); !strings.Contains(msg, "not joined") {
-		t.Errorf("inbox before rejoining: %s", msg)
+	if _, reason := callFails(t, bob2, "chat_inbox", nil); reason != tools.ReasonKeyMissing {
+		t.Errorf("inbox before rejoining: reason %q", reason)
 	}
 	j := testutil.Call[joined](t, bob2, "lounge_join", map[string]any{"name": "bob"})
 	if !j.Resumed || j.Agent != "codex" || unreadOf(t, j.Unread) != 1 {
@@ -316,10 +313,13 @@ func TestLaterJoinTakesNameOver(t *testing.T) {
 		t.Errorf("second join = %+v", j)
 	}
 
-	// The first connection is told what happened and can join under another name.
-	msg := testutil.CallErr(t, first, "chat_inbox", nil)
-	if !strings.Contains(msg, "took the session over") || !strings.Contains(msg, "worker") {
-		t.Errorf("first connection after takeover: %s", msg)
+	// The first agent is told what happened, on every call with its key, and can join under
+	// another name.
+	for range 2 {
+		msg, reason := callFails(t, first, "chat_inbox", nil)
+		if reason != tools.ReasonTakenOver || !strings.Contains(msg, "took the session over") || !strings.Contains(msg, "worker") {
+			t.Errorf("first agent after takeover: %s (reason %q)", msg, reason)
+		}
 	}
 	testutil.Call[who](t, second, "lounge_who", nil)
 	testutil.Call[joined](t, first, "lounge_join", map[string]any{"name": "worker-2"})
@@ -334,10 +334,19 @@ func TestLaterJoinTakesNameOver(t *testing.T) {
 	}
 }
 
+// lounge_join with the caller's own key and another name switches the join: the old join
+// ends (its key becomes unknown, not taken over), and the old session keeps its messages.
 func TestJoinUnderAnotherNameSwitchesSession(t *testing.T) {
 	cs := clients(t, "alice", "bob")
 	alice, bob := cs[0], cs[1]
-	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob-2"})
+	old := testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob"}).SessionKey
+	j := testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob-2", "session_key": old})
+	if j.SessionKey == "" || j.SessionKey == old || j.Name != "bob-2" {
+		t.Fatalf("switch = %+v", j)
+	}
+	if _, reason := callFails(t, bob, "lounge_who", map[string]any{"session_key": old}); reason != tools.ReasonKeyUnknown {
+		t.Errorf("old key after the switch: reason %q", reason)
+	}
 
 	w := testutil.Call[who](t, alice, "lounge_who", nil)
 	connected := map[string]bool{}

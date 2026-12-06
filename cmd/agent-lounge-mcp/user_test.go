@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -172,6 +173,12 @@ func TestUserCommandsWhileServing(t *testing.T) {
 
 // Listening on an address other than loopback logs the warning once.
 func TestServeRemoteWarning(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// Listening on all interfaces makes Windows Defender Firewall ask the user, and each
+		// "allow" leaves a rule for the test binary, whose path changes with every build. The
+		// warning does not depend on the OS; the other platforms check it.
+		t.Skip("listening on 0.0.0.0 asks the Windows firewall")
+	}
 	logged := &syncBuffer{}
 	log.SetOutput(logged)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })

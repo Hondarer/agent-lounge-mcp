@@ -28,7 +28,7 @@ func sessionUsage(w io.Writer) {
 	fmt.Fprintln(w, "       agent-lounge-mcp session remove <user>/<name> --yes [--db FILE]  delete the session, its messages and deliveries")
 	fmt.Fprintln(w, "The commands open the database file directly and work while a server uses it.")
 	fmt.Fprintln(w, "Put options before -- to pass an address starting with a hyphen.")
-	fmt.Fprintln(w, "A connection joined as a removed session gets an error at its next tool call and can join again.")
+	fmt.Fprintln(w, "An agent joined as a removed session gets an error at its next tool call and can join again.")
 }
 
 // openExisting opens the database file for a command that needs it to exist. It returns the

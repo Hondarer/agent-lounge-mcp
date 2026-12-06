@@ -5,7 +5,6 @@ package connection
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"syscall"
@@ -14,8 +13,8 @@ import (
 )
 
 // defaultDir is $XDG_RUNTIME_DIR/agent-lounge-mcp/connections, or agent-lounge-mcp-UID/connections in the
-// temporary directory. macOS uses /tmp, because its per-user temporary directory is too long
-// for socket paths.
+// temporary directory. macOS uses /tmp, where earlier versions kept their sockets, so that the
+// folder stays where the documents say.
 func defaultDir() (string, error) {
 	var base string
 	if xdg := os.Getenv("XDG_RUNTIME_DIR"); xdg != "" {
@@ -36,14 +35,7 @@ func defaultDir() (string, error) {
 	return dir, nil
 }
 
-// startDetached starts the command from newCmd in a session of its own, without a controlling
-// terminal, so that it outlives the shell that ran connection start --detach.
-func startDetached(newCmd func() *exec.Cmd) (*exec.Cmd, error) {
-	cmd := newCmd()
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	return cmd, cmd.Start()
-}
-
-func lockFile(f *os.File) error {
+// tryLock takes an exclusive lock of f without waiting.
+func tryLock(f *os.File) error {
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 }

@@ -1,19 +1,14 @@
 package server
 
 import (
-	"context"
+	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
-
 	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
 )
 
 // lines collects the connection diagnostics of a server.
@@ -44,20 +39,13 @@ func logServer(t *testing.T) (*Server, *lines) {
 	return s, l
 }
 
-// connectAs connects a client with the given name and version.
-func connectAs(t *testing.T, s *Server, name, version string) *mcp.ClientSession {
+// logHTTP serves a server with --log-connections over HTTP and returns its URL and lines.
+func logHTTP(t *testing.T) (string, *lines) {
 	t.Helper()
-	ctx := context.Background()
-	st, ct := mcp.NewInMemoryTransports()
-	if _, err := s.MCP.Connect(ctx, st, nil); err != nil {
-		t.Fatal(err)
-	}
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: name, Version: version}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { cs.Close() })
-	return cs
+	s, l := logServer(t)
+	hs := httptest.NewServer(Handler(s, Session{Store: s.d.Store, LocalUser: s.d.LocalUser}))
+	t.Cleanup(hs.Close)
+	return hs.URL, l
 }
 
 // Without --log-connections, the server writes no connection diagnostics.
@@ -68,52 +56,67 @@ func TestConnectionLogOff(t *testing.T) {
 	}
 }
 
-// Each connection is numbered; its client, requests and tool names are written, and nothing of
-// the tool arguments.
+// Each request is numbered, with its method or tool and protocol; the client when the request
+// names it; and the join a tool call belongs to, by a number per key. Nothing of the tool
+// arguments or results is written: no key, session name or message.
 func TestConnectionLog(t *testing.T) {
-	s, l := logServer(t)
-	a := connectAs(t, s, "agent-a", "1.2.3")
-	b := connectAs(t, s, "agent-b", "4.5")
-	// A client may still try to set a log level; it is written as any other request.
-	a.SetLoggingLevel(context.Background(), &mcp.SetLoggingLevelParams{Level: "info"})
-	testutil.Call[joined](t, b, "lounge_join", map[string]any{"name": "secret-session-name"})
-	testutil.CallErr(t, b, "chat_send", map[string]any{"to": "nobody", "body": "secret body"})
-	if _, err := b.ListTools(context.Background(), nil); err != nil {
-		t.Fatal(err)
-	}
-	s.BeginShutdown()
+	base, l := logHTTP(t)
+	const v = "2025-11-25"
+	rpc(t, base, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"old-cli","version":"9"}}}`, nil) // 1
+	rpc(t, base, `{"jsonrpc":"2.0","method":"notifications/initialized"}`, map[string]string{"Mcp-Protocol-Version": v})                                                          // 2
+	rpc(t, base, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, map[string]string{"Mcp-Protocol-Version": v})                                                                  // 3
+	_, j := rawCall(t, base, v, "lounge_join", map[string]any{"name": "secret-session-name"})                                                                                     // 4
+	key, _ := j.StructuredContent["session_key"].(string)
+	rawCall(t, base, v, "chat_send", map[string]any{"session_key": key, "to": "nobody", "body": "secret body"}) // 5
+	rawCall(t, base, v, "lounge_who", map[string]any{"session_key": "wrong-key"})                               // 6
+	rawCall(t, base, "2026-07-28", "lounge_join", map[string]any{"name": "secret-other"})                       // 7
+	body, h := rawRequest("2026-07-28", "server/discover", "", "")
+	rpc(t, base, body, h) // 8
 
+	want := strings.Join([]string{
+		`request 1: initialize protocol=2025-11-25`,
+		`request 1: client="old-cli" version="9"`,
+		`request 3: tools/list protocol=2025-11-25`,
+		`request 4: tools/call lounge_join protocol=2025-11-25`,
+		`request 4: join 1`,
+		`request 5: tools/call chat_send protocol=2025-11-25`,
+		`request 5: join 1`,
+		`request 6: tools/call lounge_who protocol=2025-11-25`,
+		`request 7: tools/call lounge_join protocol=2026-07-28`,
+		`request 7: client="new-cli" version="1"`,
+		`request 7: join 2`,
+		`request 8: server/discover protocol=2026-07-28`,
+		`request 8: client="new-cli" version="1"`,
+	}, "\n")
 	got := l.text()
-	for _, want := range []string{
-		`connection 1: initialized client="agent-a" version="1.2.3" protocol=`,
-		`connection 2: initialized client="agent-b" version="4.5" protocol=`,
-		"connection 2: request tools/call lounge_join",
-		"connection 2: request tools/call chat_send",
-		"connection 2: request tools/list",
-		"connection 1: request logging/setLevel",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("missing %q in:\n%s", want, got)
-		}
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
-	for _, secret := range []string{"secret", "notifications/", "shutdown", "log level"} {
+	for _, secret := range []string{"secret", key, "wrong-key", "local"} {
 		if strings.Contains(got, secret) {
 			t.Errorf("%q written:\n%s", secret, got)
 		}
 	}
 }
 
+// The number in the internal header comes from the server: a client cannot set it.
+func TestConnectionLogIgnoresClientNumber(t *testing.T) {
+	base, l := logHTTP(t)
+	rpc(t, base, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, map[string]string{"Mcp-Protocol-Version": "2025-11-25", requestHeader: "77"})
+	if got := l.text(); got != "request 1: tools/list protocol=2025-11-25" {
+		t.Errorf("got %q", got)
+	}
+}
+
 // Client names and versions lose control characters and quotes and are cut to 64 characters.
 func TestConnectionLogCleansClientInfo(t *testing.T) {
-	s, l := logServer(t)
-	connectAs(t, s, "evil\"\n"+strings.Repeat("x", 100), "1\r\x1b[31m'`")
+	base, l := logHTTP(t)
+	info, _ := json.Marshal(map[string]string{"name": "evil\"\n" + strings.Repeat("x", 100), "version": "1\r\x1b[31m'`"})
+	rpc(t, base, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":`+string(info)+`}}`, nil)
 	got := l.text()
-	want := `connection 1: initialized client="evil` + strings.Repeat("x", 60) + `" version="1[31m" protocol=`
-	if !strings.HasPrefix(got, want) {
-		t.Errorf("got %q, want prefix %q", got, want)
-	}
-	if strings.Count(got, "\n") != 0 {
-		t.Errorf("more than one line: %q", got)
+	want := "request 1: initialize protocol=2025-06-18\nrequest 1: client=\"evil" + strings.Repeat("x", 60) + "\" version=\"1[31m\""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
@@ -129,44 +132,5 @@ func TestClean(t *testing.T) {
 		if got := clean(in); got != want {
 			t.Errorf("clean(%q) = %q, want %q", in, got, want)
 		}
-	}
-}
-
-// A client of a protocol version with the initialize handshake, over HTTP, is written once,
-// with the version the server agreed to.
-func TestConnectionLogInitialize(t *testing.T) {
-	s, l := logServer(t)
-	hs := httptest.NewServer(Handler(s, Session{Store: s.d.Store, LocalUser: s.d.LocalUser}))
-	t.Cleanup(hs.Close)
-	post := func(id, body string) *http.Response {
-		req, _ := http.NewRequest("POST", hs.URL+MCPPath, strings.NewReader(body))
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Accept", "application/json, text/event-stream")
-		if id != "" {
-			req.Header.Set("Mcp-Session-Id", id)
-			req.Header.Set("Mcp-Protocol-Version", "2025-06-18")
-		}
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		io.Copy(io.Discard, res.Body)
-		res.Body.Close()
-		return res
-	}
-	res := post("", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"old-cli","version":"9"}}}`)
-	id := res.Header.Get("Mcp-Session-Id")
-	if id == "" {
-		t.Fatalf("no session: %s", res.Status)
-	}
-	post(id, `{"jsonrpc":"2.0","method":"notifications/initialized"}`)
-	post(id, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)
-	got := l.text()
-	want := "connection 1: initialized client=\"old-cli\" version=\"9\" protocol=2025-06-18\nconnection 1: request tools/list"
-	if got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-	if strings.Contains(got, id) {
-		t.Errorf("session ID written: %s", got)
 	}
 }

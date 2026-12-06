@@ -43,6 +43,15 @@ class WindowsTerminal(Terminal):
         return self._proc.isalive()
 
     def _kill(self) -> None:
+        # End the descendants first: a CLI can start programs of its own (Copilot CLI starts a
+        # language server in the working folder), which ending the CLI alone leaves running.
+        # taskkill /T follows the parent IDs down from the process this terminal started.
+        pid = getattr(self._proc, "pid", None)
+        if pid:
+            try:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True, timeout=30)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         if self._proc.isalive():
             try:
                 self._proc.terminate(force=True)

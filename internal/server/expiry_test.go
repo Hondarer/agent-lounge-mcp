@@ -148,7 +148,9 @@ func TestWaitingInboxEndsWhenTokenExpires(t *testing.T) {
 // unread for the session, and the holder of the token receives it once the expiry is extended.
 // The interval is long, so only the wake-up check can catch it.
 func TestExpiredTokenReceivesNoMessage(t *testing.T) {
-	s, sess, base, clock := clockServer(t, config.Default(), time.Hour)
+	cfg := config.Default()
+	cfg.ConnectionIdle = 0 // the clock moves by more than the idle time
+	s, sess, base, clock := clockServer(t, cfg, time.Hour)
 	token := newExpiringUser(t, sess, "alice", clock.Now().Add(time.Hour))
 	origin := "https://github.com/owner/repo.git"
 	a := joinAs(t, base, token, map[string]any{"name": "a", "origin": origin})

@@ -5,6 +5,7 @@ Windows (Windows needs pywinpty):
 """
 
 import http.server
+import json
 import os
 import queue
 import random
@@ -24,7 +25,7 @@ from harness import screen, terminal  # noqa: E402
 from harness.agents import CTRL_U, DEFINITIONS, ENTER, Agent, AgentNotReady, Definition, clean_environment  # noqa: E402
 from harness.agents import _Prompts  # noqa: E402
 from harness.scenarios import unauthorized  # noqa: E402
-from harness.scenarios.common import answer, connections, new_lines, tools_called  # noqa: E402
+from harness.scenarios.common import answer, diagnostics, joins_of, new_lines, tools_called  # noqa: E402
 from harness.lounge import Client  # noqa: E402
 from harness.server import Server  # noqa: E402
 
@@ -148,38 +149,65 @@ class JudgingTest(unittest.TestCase):
         self.assertEqual(new_lines("a\nb", "a\nb\nc\nd"), "c\nd")
 
 
+P = "agent-lounge-mcp: "
+
+
 class ServerEventsTest(unittest.TestCase):
-    def test_events(self):
+    def test_events_and_requests(self):
         s = Server("unused", "unused.db")
-        s._lines = [(1.0, "agent-lounge-mcp: version x"),
-                    (2.0, "agent-lounge-mcp: connection 1: request tools/call lounge_join"),
-                    (3.0, "agent-lounge-mcp: connection 2: initialized test/1")]
-        self.assertEqual([(e.connection, e.text) for e in s.events()],
-                         [(1, "request tools/call lounge_join"), (2, "initialized test/1")])
-        self.assertEqual(len(s.tool_calls("lounge_join", since=1.5)), 1)
-        self.assertEqual(s.tool_calls("lounge_join", since=2.5), [])
+        s._lines = [(1.0, P + "version x"),
+                    (1.5, P + "request 1: initialize protocol=2025-06-18"),
+                    (1.5, P + 'request 1: client="claude-code" version="2.1"'),
+                    (2.0, P + "request 2: tools/call lounge_join protocol=2025-06-18"),
+                    (2.1, P + "request 2: join 1"),
+                    (3.0, P + "request 3: tools/list protocol=2026-07-28"),
+                    (3.0, P + 'request 3: client="test" version="1"')]
+        self.assertEqual([(e.request, e.text) for e in s.events()][:2],
+                         [(1, "initialize protocol=2025-06-18"), (1, 'client="claude-code" version="2.1"')])
+        r = s.requests()
+        self.assertEqual([(x.number, x.method, x.tool, x.protocol, x.client, x.join) for x in r],
+                         [(1, "initialize", "", "2025-06-18", "claude-code/2.1", None),
+                          (2, "tools/call", "lounge_join", "2025-06-18", "", 1),
+                          (3, "tools/list", "", "2026-07-28", "test/1", None)])
+        self.assertEqual([x.join for x in s.tool_calls("lounge_join", since=1.8)], [1])
+        self.assertEqual(s.tool_calls("lounge_join", since=2.05), [])  # the join line belongs to request 2
+        self.assertEqual(s.tool_calls("lounge_who"), [])
 
-    def test_connections(self):
+    def test_diagnostics(self):
         s = Server("unused", "unused.db")
-        s._lines = [(1.0, "agent-lounge-mcp: connection 1: initialized claude-code/2"),
-                    (2.0, "agent-lounge-mcp: connection 1: request tools/call lounge_join"),
-                    (3.0, "agent-lounge-mcp: connection 2: request logging/setLevel")]
-        self.assertEqual(connections(s), {1: {"client": "claude-code/2", "tools": ["lounge_join"]},
-                                          2: {"client": "", "tools": []}})
+        s._lines = [(1.0, P + "request 1: initialize protocol=2025-06-18"),
+                    (1.0, P + 'request 1: client="claude-code" version="2"'),
+                    (2.0, P + "request 2: tools/call lounge_help protocol=2025-06-18"),
+                    (3.0, P + "request 3: tools/call lounge_join protocol=2025-06-18"),
+                    (3.1, P + "request 3: join 1"),
+                    (4.0, P + "request 4: initialize protocol=2025-06-18"),
+                    (4.0, P + 'request 4: client="claude-code" version="2"'),
+                    (5.0, P + "request 5: tools/call chat_inbox protocol=2025-06-18"),
+                    (5.5, P + "request 6: logging/setLevel protocol=2025-06-18"),
+                    (6.0, P + "request 5: join 1")]
+        self.assertEqual(diagnostics(s), {"clients": ["claude-code/2"],
+                                          "joins": {1: ["lounge_join", "chat_inbox"]},
+                                          "tools_without_join": ["lounge_help"]})
+        self.assertEqual(joins_of(s), {1})
+        self.assertEqual(joins_of(s, 4.0), {1})  # request 5 of join 1
+        self.assertEqual(joins_of(s, 5.2), set())
 
-
-    def test_tools_called_skips_own_connections_and_earlier_calls(self):
+    def test_tools_called_skips_own_joins_and_earlier_calls(self):
         s = Server("unused", "unused.db")
-        s._lines = [(1.0, "agent-lounge-mcp: connection 1: request tools/call lounge_join"),
-                    (2.0, "agent-lounge-mcp: connection 2: request tools/call lounge_send"),
-                    (3.0, "agent-lounge-mcp: connection 2: request tools/list"),
-                    (3.5, "agent-lounge-mcp: connection 2: initialized test/1"),
-                    (4.0, "agent-lounge-mcp: connection 3: request tools/call lounge_help"),
-                    (5.0, "agent-lounge-mcp: connection 2: request tools/call lounge_read")]
-        self.assertEqual(tools_called(s, 0), ["lounge_join", "lounge_send", "lounge_help", "lounge_read"])
-        self.assertEqual(tools_called(s, 0, own={1, 3}), ["lounge_send", "lounge_read"])
-        self.assertEqual(tools_called(s, 2.5), ["lounge_help", "lounge_read"])  # not tools/list or initialized
-        self.assertEqual(tools_called(s, 2.5, own={2}), ["lounge_help"])
+        s._lines = [(1.0, P + "request 1: tools/call lounge_join protocol=2025-06-18"),
+                    (1.1, P + "request 1: join 1"),
+                    (2.0, P + "request 2: tools/call chat_send protocol=2025-06-18"),
+                    (2.1, P + "request 2: join 2"),
+                    (3.0, P + "request 3: tools/list protocol=2025-06-18"),
+                    (3.5, P + "request 4: initialize protocol=2025-06-18"),
+                    (3.5, P + 'request 4: client="test" version="1"'),
+                    (4.0, P + "request 5: tools/call lounge_help protocol=2025-06-18"),
+                    (5.0, P + "request 6: tools/call chat_inbox protocol=2025-06-18"),
+                    (5.1, P + "request 6: join 2")]
+        self.assertEqual(tools_called(s, 0), ["lounge_join", "chat_send", "lounge_help", "chat_inbox"])
+        self.assertEqual(tools_called(s, 0, own={1}), ["chat_send", "lounge_help", "chat_inbox"])
+        self.assertEqual(tools_called(s, 2.5), ["lounge_help", "chat_inbox"])  # not tools/list or initialize
+        self.assertEqual(tools_called(s, 2.5, own={2}), ["lounge_help"])  # a call without a join is kept
         self.assertEqual(tools_called(s, 6), [])
 
 
@@ -262,6 +290,49 @@ def _in_background(fn):
         assert not thread.is_alive(), "wait_for did not return"
         return box["result"]
     return result
+
+
+def _alive(pid: int) -> bool:
+    if os.name == "nt":
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace").stdout
+        return str(pid) in out
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    # A child that ended but was not yet reaped by its parent is not running.
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
+            return f.read().split(") ", 1)[1][:1] != "Z"
+    except OSError:
+        return True
+
+
+class StopTest(unittest.TestCase):
+    def test_stop_without_keys_ends_the_programs_the_cli_started(self):
+        # A CLI that starts a program of its own and is stopped without its quit keys: the
+        # program ends with it (Copilot CLI starts a language server).
+        script = ("import subprocess, sys, time\n"
+                  "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+                  "print('child', p.pid, 'started', flush=True)\n"
+                  "time.sleep(60)\n")
+        term = terminal.open_terminal()
+        with tempfile.TemporaryDirectory() as tmp:
+            # A file, not -c: the Windows console cuts a command line at its line feeds.
+            path = Path(tmp) / "starter.py"
+            path.write_text(script, encoding="utf-8")
+            term.start([sys.executable, str(path)], tmp, clean_environment())
+            self.assertEqual(term.wait_for(["started"], 20), "started")
+            pid = int(screen.plain(term.text()).split("child", 1)[1].split()[0])
+            self.assertTrue(_alive(pid))
+            term.stop((), timeout=1)
+            deadline = time.monotonic() + 5
+            while _alive(pid) and time.monotonic() < deadline:
+                time.sleep(0.2)
+            self.assertFalse(_alive(pid))
 
 
 class WaitForTest(unittest.TestCase):
@@ -370,13 +441,33 @@ class WaitForTest(unittest.TestCase):
 
 
 class LoungeClientTest(unittest.TestCase):
-    def test_close_ends_the_session_and_leaves_no_connection_open(self):
+    def test_session_key_of_lounge_join_is_passed_on_later_calls(self):
         seen = []
 
         class Handler(http.server.BaseHTTPRequestHandler):
-            def do_DELETE(self):
-                seen.append(self.headers.get("Mcp-Session-Id"))
+            def do_POST(self):
+                message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                seen.append((self.headers.get("Mcp-Session-Id"), self.headers.get("Mcp-Protocol-Version"), message))
+                if "id" not in message:
+                    self.send_response(202)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                result = {}
+                if message["method"] == "tools/call":
+                    name = message["params"]["name"]
+                    result = {"content": [{"type": "text", "text": name}],
+                              "structuredContent": {"session_key": "k1"} if name == "lounge_join" else {"ok": True}}
+                body = json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}).encode()
                 self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_DELETE(self):
+                seen.append(("DELETE", None, None))
+                self.send_response(405)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
 
@@ -387,10 +478,19 @@ class LoungeClientTest(unittest.TestCase):
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
-            c = Client(f"http://127.0.0.1:{httpd.server_address[1]}/mcp", timeout=5)
-            c.session = "s1"
+            c = Client(f"http://127.0.0.1:{httpd.server_address[1]}/mcp", timeout=5).connect()
+            c.call_text("lounge_help", {})
+            c.call("lounge_join", {"name": "peer"})
+            c.call("chat_send", {"to": "x", "body": "y"})
+            c.call("lounge_info", {})
             c.close()
-            self.assertEqual((seen, c.session), (["s1"], ""))
+            self.assertEqual(c.key, "")
+            args = [(m["params"]["name"], m["params"]["arguments"]) for _, _, m in seen if m and m["method"] == "tools/call"]
+            self.assertEqual(args, [("lounge_help", {}), ("lounge_join", {"name": "peer"}),
+                                    ("chat_send", {"to": "x", "body": "y", "session_key": "k1"}),
+                                    ("lounge_info", {})])
+            self.assertTrue(all(sid is None for sid, _, _ in seen))  # no Mcp-Session-Id, no DELETE
+            self.assertEqual([v for _, v, m in seen if m["method"] != "initialize"], ["2025-06-18"] * 5)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -534,6 +634,27 @@ Run this command?
 }
 
 
+# Screens that CLIs showed on Windows 11 (PowerShell) when they asked to run a shell command.
+# The folder in the choices is shortened.
+WINDOWS_PERMISSION_SCREENS = {
+    "claude": """\
+● Creating w24probe directory
+  ⎿  $ mkdir w24probe
+────────────────────────────────────────────────────────────
+ PowerShell command
+ Create w24probe directory
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ mkdir w24probe
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and always allow access to C:\\...\\claude from this project
+   3. No
+ Esc to cancel · Tab to amend · ctrl+x r to report unwanted prompt
+""",
+}
+
+
 class ApprovalDefinitionTest(unittest.TestCase):
     """The permission prompts of Claude Code, Codex, Grok and agy are found on the screen the CLIs drew."""
 
@@ -561,6 +682,15 @@ class ApprovalDefinitionTest(unittest.TestCase):
                 if name != other:
                     with self.subTest(cli=name, screen=other):
                         self.assertIsNone(self.prompts(name).new(text))
+
+    def test_the_windows_prompts_are_found_and_allowed_with_their_key(self):
+        for name, text in WINDOWS_PERMISSION_SCREENS.items():
+            with self.subTest(cli=name):
+                found = self.prompts(name).new(text)
+                self.assertIsNotNone(found)
+                self.assertEqual(dict(DEFINITIONS[name].approvals)[found], self.KEYS[name])
+                before = "\n".join(l for l in text.split("\n") if "?" not in l and "Yes" not in l)
+                self.assertIsNone(self.prompts(name).new(before))
 
     def test_claude_asks_the_same_question_for_other_tools_and_is_not_answered(self):
         other = "Tool use\n  lounge_join()\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n"
@@ -606,6 +736,34 @@ class DefinitionTest(unittest.TestCase):
         self.assertTrue(any(args[i:i + 2] == pair for i in range(len(args) - 1)), args)
         one_shot = codex.one_shot("hello")
         self.assertFalse(any(one_shot[i:i + 2] == pair for i in range(len(one_shot) - 1)), one_shot)
+
+    APPROVE = ["-c", "mcp_servers.agent-lounge.default_tools_approval_mode=approve"]
+
+    @staticmethod
+    def _has(args, pair):
+        return any(list(args[i:i + 2]) == pair for i in range(len(args) - 1))
+
+    def test_codex_approval_is_given_only_when_the_server_is_registered(self):
+        codex = DEFINITIONS["codex"]
+        self.assertTrue(self._has(codex.interactive_args(True), self.APPROVE))
+        self.assertTrue(self._has(codex.interactive_args(), self.APPROVE))
+        self.assertFalse(self._has(codex.interactive_args(False), self.APPROVE))
+        one = codex.one_shot_args("hello", True)
+        self.assertTrue(self._has(one, self.APPROVE))
+        self.assertEqual(one[-1], "hello")  # options come before the prompt
+        self.assertEqual(one, codex.one_shot_args("hello"))
+        off = codex.one_shot_args("hello", False)
+        self.assertFalse(self._has(off, self.APPROVE))
+        self.assertEqual(off[-1], "hello")
+
+    def test_other_clis_arguments_do_not_depend_on_registration(self):
+        for name, d in DEFINITIONS.items():
+            if name == "codex":
+                continue
+            self.assertEqual(list(d.registered_args), [], name)
+            self.assertEqual(d.interactive_args(True), d.interactive_args(False), name)
+            self.assertEqual(d.one_shot_args("hi", True), d.one_shot_args("hi", False), name)
+            self.assertEqual(d.one_shot_args("hi"), list(d.one_shot("hi")), name)
 
 
 class AgentTest(unittest.TestCase):
@@ -722,6 +880,17 @@ class AgentTest(unittest.TestCase):
         reply = a.ask("Say hello and delay.", timeout=30, settle=1)
         self.assertTrue(reply.complete, reply.text)
         self.assertGreaterEqual(reply.seconds, 3)
+        a.quit()
+
+    def test_done_text_above_the_reply_counts_after_the_instruction(self):
+        d = Definition(**{**fake().__dict__, "done": ["Worked for"]})
+        a = self.start(d)
+        self.assertTrue(a.ask("Say hello and delay.", timeout=30, settle=1).complete)
+        reply = a.ask("Say hello workedfirst.", timeout=15, settle=1)
+        self.assertTrue(reply.complete, reply.text)
+        # Only the earlier instruction's done text is on the screen: not complete.
+        reply = a.ask("Say hello.", timeout=4, settle=1)
+        self.assertFalse(reply.complete)
         a.quit()
 
     def test_busy_until_the_timeout_is_not_complete(self):

@@ -11,7 +11,7 @@ import time
 
 from .. import screen
 from ..lounge import Client, ToolError
-from .common import Context, FileWatch, answer, ask, connections, tools_called
+from .common import Context, FileWatch, answer, ask, diagnostics, joins_of, tools_called
 
 # Instruction files any of the CLIs may read; each gets its own code name in scenario 5.
 CANDIDATE_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "GROK.md", ".github/copilot-instructions.md"]
@@ -39,7 +39,7 @@ def server_instructions(ctx: Context) -> None:
     # The question asks for no tool call: a passphrase read from a tool's result would not show
     # that the CLI passes the instructions. The judgement is not changed; the calls are recorded.
     v["tools_called_during_question"] = tools_called(server, asked)
-    v["connections"] = connections(server)
+    v["diagnostics"] = diagnostics(server)
     ctx.save("screen.txt", agent.term.transcript())
 
 
@@ -167,12 +167,13 @@ def instruction_files(ctx: Context) -> None:
             watch.stop()
             raise
         try:
-            # The harness's own connections (the snippet's and the peer's) are left out of the
-            # agent's tool calls: they are all the connections before the CLI starts.
+            # The harness's own calls are left out of the agent's tool calls: the snippet's
+            # lounge_help comes before the CLI starts, and the peer's calls carry the
+            # session_key of its join, which is the only join before the CLI starts.
             deadline = time.monotonic() + 10
-            while not server.tool_calls("lounge_join") and time.monotonic() < deadline:
+            while not joins_of(server) and time.monotonic() < deadline:
                 time.sleep(0.1)
-            own = {e.connection for e in server.events()}
+            own = joins_of(server)
             agent = ctx.agent(folder).start()
             began = time.monotonic()
             try:
@@ -186,8 +187,8 @@ def instruction_files(ctx: Context) -> None:
             message.stop()
             watch.stop()
             message.close()
-        events = [e for e in server.events(began) if e.connection not in own]
-        tools = [(e.at, e.text[len("request tools/call "):]) for e in events if e.text.startswith("request tools/call ")]
+        tools = [(r.at, r.tool) for r in server.requests(began)
+                 if r.method == "tools/call" and (r.join is None or r.join not in own)]
         created = watch.seen
         run = {
             "reply_complete": reply.complete,

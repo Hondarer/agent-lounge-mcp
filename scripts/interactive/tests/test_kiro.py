@@ -116,6 +116,11 @@ class KiroAdapterTest(unittest.TestCase):
         outside.mkdir()
         try:
             (self.root / ".kiro").symlink_to(outside, target_is_directory=True)
+        except OSError as exc:
+            # Windows creates symbolic links only for an administrator or in Developer Mode.
+            outside.rmdir()
+            self.skipTest(f"cannot create a symbolic link here: {exc}")
+        try:
             adapter = KiroAdapter(self.root, server_url="http://127.0.0.1:7799/mcp")
             with self.assertRaises(KiroPreparationError):
                 adapter.prepare()

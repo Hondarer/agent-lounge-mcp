@@ -27,6 +27,13 @@ type Deps struct {
 	LocalUser store.User
 	// TokenCheckInterval replaces DefaultTokenCheckInterval when it is not zero (tests).
 	TokenCheckInterval time.Duration
+	// HTTPRequest, when set, returns the number the server gave the HTTP request a tool call
+	// came in, and that request's context; ok is false for a call that did not come over HTTP.
+	// See requestContext.
+	HTTPRequest func(req *mcp.CallToolRequest) (number int64, ctx context.Context, ok bool)
+	// LogJoin, when set, writes the diagnostics line that the HTTP request numbered request
+	// belongs to the join numbered join (--log-connections).
+	LogJoin func(request, join int64)
 
 	presenceOnce sync.Once
 	presence     *presence
@@ -49,7 +56,11 @@ func (d *Deps) Stopping() bool {
 // init creates the in-memory state shared by the tools.
 func (d *Deps) init() {
 	d.presenceOnce.Do(func() {
-		d.presence = newPresence()
+		now := time.Now
+		if d.Store != nil {
+			now = d.Store.Now
+		}
+		d.presence = newPresence(now, d.Cfg.ConnectionIdle)
 		d.notify = newNotifier()
 	})
 }
@@ -74,8 +85,8 @@ const (
 	toolMemForget = "memory_forget"
 )
 
-// beforeJoin are the tools that work without joining.
-var beforeJoin = map[string]bool{toolHelp: true, toolJoin: true, toolInfo: true}
+// keyless are the tools that take no session_key: they work without joining.
+var keyless = map[string]bool{toolHelp: true, toolInfo: true}
 
 // Tool groups.
 const (
@@ -88,13 +99,10 @@ const (
 const userInfoKey = "agent-lounge-mcp/user"
 
 // TokenInfo returns the token information that package server attaches to an authenticated
-// request of user u. The SDK passes it to the tools with every request (RequestUser), and
-// binds an MCP connection to its UserID at the connection's first request: a later request on
-// the connection with another UserID is rejected with 403 Forbidden.
+// request of user u. The SDK passes it to the tools with every request (RequestUser).
 //
 // UserID combines the user's database ID with its creation time, so that a user added again
-// under a removed user's name (which may get the same ID) does not continue the removed user's
-// connections.
+// under a removed user's name (which may get the same ID) is another user.
 //
 // tokenHash is the hash of the token the request was authenticated with, or "" for a request
 // without a token (the user local). A waiting chat_inbox uses it to notice that the token
@@ -173,6 +181,8 @@ func (d *Deps) RequestUser(req *mcp.CallToolRequest) store.User {
 func Instructions(*Deps) string {
 	return "agent-lounge-mcp lets coding agents exchange messages and share memories across sessions, on one machine or across machines. " +
 		"Call lounge_join first; pass the session name used before to continue that session and its unread messages. " +
+		"lounge_join returns session_key: keep it and pass it as session_key to every later call (all tools except lounge_help and lounge_info). " +
+		"When a call says your session_key is not valid, call lounge_join again with the same name. " +
 		"Pass your profile to lounge_join (lounge_help explains how to find the values). " +
 		"Call chat_inbox when a tool result reports unread messages (unread of 1 or more), after each step of your task that changes files, " +
 		"and before your final reply to the user: nothing notifies you of new messages. " +
@@ -251,38 +261,122 @@ func addText[In any](r *Registry, group string, t *mcp.Tool, h textHandler[In]) 
 // unreadField is embedded in every tool output. It carries the caller's number of unread
 // messages, the way agents notice incoming messages: an MCP server cannot interrupt an agent.
 type unreadField struct {
-	Unread *int `json:"unread,omitempty" jsonschema:"number of unread messages for your session; when 1 or more, call chat_inbox. Absent before lounge_join"`
+	Unread *int `json:"unread,omitempty" jsonschema:"number of unread messages for your session; when 1 or more, call chat_inbox"`
 }
 
 func (u *unreadField) setUnread(n int) { u.Unread = &n }
 
-// admit runs the processing every tool call starts with. While the server stops, the call
-// fails with the shutdown error. For a connection that joined, the call records the session's
-// activity (see below).
-func (d *Deps) admit(ctx context.Context, req *mcp.CallToolRequest, tool string) error {
-	if d.notify.stopping() {
-		return errShuttingDown
+// keyField is embedded in the input of every tool that acts as a session (all but lounge_help
+// and lounge_info). It is optional in the schema: a call without it gets the error that tells
+// the agent to join (errKeyMissing), not a schema validation error, which would not say how to
+// go on.
+type keyField struct {
+	SessionKey string `json:"session_key,omitempty" jsonschema:"the session_key returned by lounge_join. Pass it on every call; without it the call fails"`
+}
+
+func (k keyField) sessionKey() string { return k.SessionKey }
+
+// call is the state of one tool call, kept in its context.
+type call struct {
+	// join is the join the call acts as: the join of its session_key, or for lounge_join the
+	// join it made. nil before it is known.
+	join *join
+	// request is the number of the HTTP request of the call; 0 when it did not come over HTTP.
+	request int64
+}
+
+type callKey struct{}
+
+// callOf returns the state of the tool call ctx belongs to.
+func callOf(ctx context.Context) *call {
+	c, _ := ctx.Value(callKey{}).(*call)
+	if c == nil {
+		return &call{}
 	}
-	// A session can be deleted while a connection is joined as it (by the cleanup of unused
-	// sessions, session remove or user remove). The connection is then no longer joined; tools
-	// that need a session say why, the others work as before joining.
+	return c
+}
+
+// caller returns the session the call acts as. Every tool that takes a session_key is admitted
+// only with a live join (see admit), so the error is for a tool that is not.
+func (d *Deps) caller(ctx context.Context) (store.Session, error) {
+	if c := callOf(ctx); c.join != nil {
+		return c.join.sess, nil
+	}
+	return store.Session{}, errKeyMissing
+}
+
+// setJoin records the join the call acts as, and writes the diagnostics line for it.
+func (d *Deps) setJoin(ctx context.Context, j *join) {
+	c := callOf(ctx)
+	c.join = j
+	if d.LogJoin != nil && c.request != 0 {
+		d.LogJoin(c.request, j.number)
+	}
+}
+
+// requestContext returns the context the tool call runs in: ctx, also cancelled when the
+// client closes the HTTP request the call came in.
+//
+// On the stateless HTTP handler, the Go SDK (v1.9.0) does not cancel the context of a tool call
+// when the client closes the HTTP request under the protocol versions up to 2025-11-25, nor
+// when such a client cancels the call (notifications/cancelled arrives in another request,
+// with no session to find the call in). Only under 2026-07-28 does it (with
+// PropagateRequestCancellation). So the server detects the end of the HTTP request itself:
+// package server numbers each request, keeps its context, and passes the number in an
+// internal header (see Deps.HTTPRequest), and the call waits on both contexts. A waiting
+// chat_inbox then stops when the agent's CLI gives up the call, whatever the protocol.
+func (d *Deps) requestContext(ctx context.Context, req *mcp.CallToolRequest) (context.Context, *call, func()) {
+	c := &call{}
+	ctx = context.WithValue(ctx, callKey{}, c)
+	if d.HTTPRequest == nil {
+		return ctx, c, func() {}
+	}
+	n, httpCtx, ok := d.HTTPRequest(req)
+	if !ok {
+		return ctx, c, func() {}
+	}
+	c.request = n
+	ctx, cancel := context.WithCancel(ctx)
+	stop := context.AfterFunc(httpCtx, cancel)
+	return ctx, c, func() {
+		stop()
+		cancel()
+	}
+}
+
+// admit runs the processing every tool call starts with. While the server stops, the call
+// fails with the shutdown error. A tool that takes a session_key needs a live join of the key
+// (lounge_join takes it optionally, see loungeJoin); the call then counts as in progress on
+// the join until the returned release, and records the session's activity (see below).
+func (d *Deps) admit(ctx context.Context, req *mcp.CallToolRequest, tool string, key string) (release func(), err error) {
+	if d.notify.stopping() {
+		return nil, errShuttingDown
+	}
+	if keyless[tool] || tool == toolJoin {
+		return func() {}, nil
+	}
+	j, err := d.presence.acquire(d.RequestUser(req), key)
+	if err != nil {
+		return nil, err
+	}
+	release = func() { d.presence.release(j) }
+	d.setJoin(ctx, j)
+	// A session can be deleted while it is joined (by the cleanup of unused sessions, session
+	// remove or user remove). Its key then says why.
 	//
 	// The check is the update of the session's time of last use (one query for both, see
-	// store.Touch), so the time advances with every call of a joined connection, also one that
-	// fails: a session whose calls fail is still in use.
-	if sess, joined := d.presence.lookup(req.Session); joined {
-		exists, err := d.Store.Touch(ctx, sess)
-		if err != nil {
-			return err
-		}
-		if !exists {
-			d.presence.dropDeleted(req.Session, sess)
-			if !beforeJoin[tool] {
-				return sessionDeletedError(sess.Name)
-			}
-		}
+	// store.Touch), so the time advances with every call with a live key, also one that fails:
+	// a session whose calls fail is still in use.
+	exists, err := d.Store.Touch(ctx, j.sess)
+	if err == nil && !exists {
+		d.presence.dropDeleted(j)
+		err = sessionDeletedError(j.sess.Name)
 	}
-	return nil
+	if err != nil {
+		release()
+		return nil, err
+	}
+	return release, nil
 }
 
 // finished returns the error of a call whose handler returned err: a call cancelled while its
@@ -294,36 +388,67 @@ func finished(ctx context.Context, err error) error {
 	return err
 }
 
-// unreadOf returns the number of unread messages of the session the connection joined, and
-// false for a connection that did not join (or whose session was deleted).
-func (d *Deps) unreadOf(ctx context.Context, req *mcp.CallToolRequest) (int, bool, error) {
-	sess, joined := d.presence.lookup(req.Session)
-	if !joined {
+// failure converts the error of a call to its result. An error about the session key becomes
+// an error result with the reason code in its _meta (see ReasonMetaKey); others are returned
+// for the SDK to make the error result.
+func failure(err error) (*mcp.CallToolResult, error) {
+	if reason := reasonOf(err); reason != "" {
+		return &mcp.CallToolResult{
+			IsError: true,
+			Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
+			Meta:    mcp.Meta{ReasonMetaKey: reason},
+		}, nil
+	}
+	return nil, err
+}
+
+// keyOf returns the session_key of a tool input, or "".
+func keyOf(in any) string {
+	if k, ok := in.(interface{ sessionKey() string }); ok {
+		return k.sessionKey()
+	}
+	return ""
+}
+
+// unreadOf returns the number of unread messages of the session the call acts as, and false
+// for a call that acts as none (lounge_help, lounge_info).
+func (d *Deps) unreadOf(ctx context.Context) (int, bool, error) {
+	c := callOf(ctx)
+	if c.join == nil {
 		return 0, false, nil
 	}
-	unread, err := d.Store.Unread(ctx, sess.ID)
+	unread, err := d.Store.Unread(ctx, c.join.sess.ID)
 	return unread, true, err
 }
 
 // registerTool wraps a handler with the processing every tool shares (see admit). A
-// successful call of a connection that joined reports its unread messages, both as the unread
+// successful call that acts as a session reports its unread messages, both as the unread
 // output field and as the last line of the text, because agents differ in which of the two
 // they read. The text is the output as JSON.
 func registerTool[In, Out any](s *mcp.Server, d *Deps, t *mcp.Tool, h mcp.ToolHandlerFor[In, Out]) {
 	mcp.AddTool(s, t, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
 		var zero Out
-		if err := d.admit(ctx, req, t.Name); err != nil {
-			return nil, zero, err
+		ctx, _, done := d.requestContext(ctx, req)
+		defer done()
+		release, err := d.admit(ctx, req, t.Name, keyOf(in))
+		if err != nil {
+			res, err := failure(err)
+			return res, zero, err
 		}
+		defer release()
 		res, out, err := h(ctx, req, in)
-		if err = finished(ctx, err); err != nil || res != nil {
-			return res, out, err
+		if err = finished(ctx, err); err != nil {
+			res, err := failure(err)
+			return res, zero, err
+		}
+		if res != nil {
+			return res, out, nil
 		}
 		setter, hasUnread := any(&out).(interface{ setUnread(int) })
 		if !hasUnread {
 			return nil, out, nil
 		}
-		unread, joined, err := d.unreadOf(ctx, req)
+		unread, joined, err := d.unreadOf(ctx)
 		if err != nil || !joined {
 			return nil, out, err
 		}
@@ -341,23 +466,21 @@ type textHandler[In any] func(ctx context.Context, req *mcp.CallToolRequest, in 
 
 // registerTextTool registers a tool whose result is only its text: the tool has no output
 // schema and its results have no structured content. With Out of type any and a nil output,
-// the SDK produces neither. The processing is that of registerTool; a successful call of a
-// connection that joined gets the unread line after the text.
+// the SDK produces neither. The processing is that of registerTool; a text tool takes no
+// session_key, so its results carry no unread line.
 func registerTextTool[In any](s *mcp.Server, d *Deps, t *mcp.Tool, h textHandler[In]) {
 	mcp.AddTool(s, t, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
-		if err := d.admit(ctx, req, t.Name); err != nil {
-			return nil, nil, err
+		ctx, _, done := d.requestContext(ctx, req)
+		defer done()
+		release, err := d.admit(ctx, req, t.Name, keyOf(in))
+		if err != nil {
+			res, err := failure(err)
+			return res, nil, err
 		}
+		defer release()
 		text, err := h(ctx, req, in)
 		if err = finished(ctx, err); err != nil {
 			return nil, nil, err
-		}
-		unread, joined, err := d.unreadOf(ctx, req)
-		if err != nil {
-			return nil, nil, err
-		}
-		if joined {
-			text += "\n" + unreadLine(unread)
 		}
 		return textResult(text), nil, nil
 	})
@@ -367,7 +490,7 @@ func textResult(text string) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}
 }
 
-// unreadLine is the last line of a joined connection's tool result text.
+// unreadLine is the last line of the text of a tool result that acts as a session.
 func unreadLine(unread int) string {
 	if unread == 0 {
 		return "Unread messages: 0"

@@ -30,10 +30,12 @@ func registerLounge(r *Registry, d *Deps) {
 		Name:  toolJoin,
 		Title: "Join the lounge",
 		Description: "Join the lounge under a session name. Call this first, and wait for its result before calling other tools " +
-			"(do not call them in parallel with it): the chat tools work only after joining. " +
+			"(do not call them in parallel with it). The result has session_key: keep it and pass it as session_key to every later call " +
+			"(all tools except lounge_help and lounge_info); the other tools fail without it. " +
 			"Other sessions address messages to this name. Names are unique within your user, which the token your client sends decides (the result returns it as user). " +
 			"Joining with a name used before continues that session of your user and its unread messages " +
-			"(if another connection is using the name, it loses the session). After a reconnect, join again with the same name. " +
+			"(if another agent holds the name, its session_key stops working). When a call says your session_key is not valid, join again with the same name. " +
+			"To switch to another name or update your profile, pass your session_key to this tool; the result has a new session_key. " +
 			"Pass your profile (os_user, machine, origin, folder, wsl_distro, branch) as the output of the commands that lounge_help lists; " +
 			"the server normalizes the values, decides your repository, and returns them. " +
 			"When the repository, folder or branch you work in changes, call it again with the same name. " +
@@ -47,7 +49,7 @@ func registerLounge(r *Registry, d *Deps) {
 		Name:  toolWho,
 		Title: "List sessions and rooms",
 		Description: "List the sessions you can reach: the sessions of your user, and the sessions of other users that declared your repository or branch, and every session of every user through the shared scope. " +
-			"For each: name, user, address, agent, OS user, machine, repository, branch, the scopes you share with it (scope and id), whether connected now, last activity. " +
+			"For each: name, user, address, agent, OS user, machine, repository, branch, the scopes you share with it (scope and id), whether joined now (connected), last activity. " +
 			"Also returns your scopes and the rooms. To send to a session, pass its address as the 'to' of chat_send with one of its scopes.",
 		Annotations: readOnly(),
 	}, d.loungeWho)
@@ -55,6 +57,7 @@ func registerLounge(r *Registry, d *Deps) {
 
 // JoinInput defines arguments for the lounge_join tool.
 type JoinInput struct {
+	keyField
 	Name  *string `json:"name,omitempty" jsonschema:"case-sensitive session name, normalized using RFC 8265 (1 to 64 Unicode letters, digits, combining marks, or ASCII . _ - @). Omit to let the server choose one"`
 	Agent *string `json:"agent,omitempty" jsonschema:"what you are, shown to other sessions, for example claude-code@host-a (up to 128 characters). Omit to keep the recorded value"`
 	// Profile. agent, os_user and machine: omit to keep the recorded value, "" to clear it.
@@ -69,11 +72,13 @@ type JoinInput struct {
 
 // JoinOutput is the result of the lounge_join tool.
 type JoinOutput struct {
-	Name    string    `json:"name" jsonschema:"the session name you joined as"`
-	Agent   string    `json:"agent" jsonschema:"recorded agent name"`
-	User    string    `json:"user" jsonschema:"user the session belongs to, decided by the token your client sends (local without a token)"`
-	Resumed bool      `json:"resumed" jsonschema:"true when an existing session was continued"`
-	Rooms   []RoomRef `json:"rooms" jsonschema:"rooms you are a member of: the lounge of each scope you can use, and the rooms you joined"`
+	// SessionKey is the key of this join (see presence).
+	SessionKey string    `json:"session_key" jsonschema:"your session key: pass it as session_key to every later call (all tools except lounge_help and lounge_info). Do not share it"`
+	Name       string    `json:"name" jsonschema:"the session name you joined as"`
+	Agent      string    `json:"agent" jsonschema:"recorded agent name"`
+	User       string    `json:"user" jsonschema:"user the session belongs to, decided by the token your client sends (local without a token)"`
+	Resumed    bool      `json:"resumed" jsonschema:"true when an existing session was continued"`
+	Rooms      []RoomRef `json:"rooms" jsonschema:"rooms you are a member of: the lounge of each scope you can use, and the rooms you joined"`
 	// Profile as recorded.
 	OSUser     string `json:"os_user" jsonschema:"recorded OS user name"`
 	Machine    string `json:"machine" jsonschema:"recorded machine name"`
@@ -206,16 +211,21 @@ func (d *Deps) loungeJoin(ctx context.Context, req *mcp.CallToolRequest, in Join
 	if err != nil {
 		return nil, JoinOutput{}, err
 	}
-	d.notify.wake(d.presence.bind(req.Session, sess)...)
+	j, changed := d.presence.bind(user, in.SessionKey, sess)
+	d.notify.wake(changed...)
+	d.setJoin(ctx, j)
 	return nil, JoinOutput{
-		Name: sess.Name, Agent: sess.Agent, User: sess.UserName, Resumed: resumed, Rooms: rooms,
+		SessionKey: j.key,
+		Name:       sess.Name, Agent: sess.Agent, User: sess.UserName, Resumed: resumed, Rooms: rooms,
 		OSUser: sess.OSUser, Machine: sess.Machine, Origin: sess.Origin, Folder: sess.Folder, Repository: sess.Repository, Branch: sess.Branch,
 		Hint: joinHint(sess, p.Location != nil, in.Branch != nil),
 	}, nil
 }
 
 // WhoInput defines arguments for the lounge_who tool.
-type WhoInput struct{}
+type WhoInput struct {
+	keyField
+}
 
 // ScopeOutput is a scope in tool output: its kind and identifier.
 type ScopeOutput struct {
@@ -243,9 +253,9 @@ type WhoSession struct {
 	Branch     string `json:"branch" jsonschema:"branch of the session (empty for none)"`
 	// Scopes are those in which the caller reaches the session.
 	Scopes     []ScopeOutput `json:"scopes" jsonschema:"scopes you share with the session, each with its id: pass one as the scope of chat_send to reach it"`
-	Connected  bool          `json:"connected" jsonschema:"true when a connection is joined as this session now"`
+	Connected  bool          `json:"connected" jsonschema:"true while the session is joined: its session_key was used within the server's idle time"`
 	You        bool          `json:"you" jsonschema:"true for your own session"`
-	LastSeenAt string        `json:"last_seen_at" jsonschema:"time of the last tool call of a connection joined as the session (RFC 3339, UTC)"`
+	LastSeenAt string        `json:"last_seen_at" jsonschema:"time of the last tool call as the session (RFC 3339, UTC)"`
 }
 
 // WhoOutput is the result of the lounge_who tool.
@@ -260,7 +270,7 @@ type WhoOutput struct {
 }
 
 func (d *Deps) loungeWho(ctx context.Context, req *mcp.CallToolRequest, _ WhoInput) (*mcp.CallToolResult, WhoOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, WhoOutput{}, err
 	}

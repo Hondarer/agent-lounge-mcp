@@ -1,5 +1,5 @@
 #!/bin/sh
-# Verify that connections to a running agent-lounge-mcp server can talk: they join with profiles,
+# Verify that sessions on a running agent-lounge-mcp server can talk: they join with profiles,
 # one sends a message to another's session and one to the lounge room of the user, and the other
 # receives both. Then the completion of messages: probe-a checks the delivery of its message
 # with chat_status (delivered, then acked after probe-b calls chat_ack, which gives the same
@@ -9,7 +9,7 @@
 # forms of its origin, probe-c declares a folder without origin; a message to the repository room
 # reaches probe-b and not probe-c, and a message to probe-b in scope repository reaches it. Then
 # memories: a memory of the repository scope is found, read and deleted by another session of the
-# repository, and not found from another repository. Then one connection waits in chat_inbox
+# repository, and not found from another repository. Then one session waits in chat_inbox
 # (wait_seconds) and receives a message sent while it waits;
 # the probe sends only after /healthz reports the wait.
 #
@@ -17,7 +17,8 @@
 # session of the second user in the same repository (also named probe-b) is listed by lounge_who
 # with its user, address and shared scope, receives room and direct messages of scope
 # repository, and replies with the scope and reply_to of the received message; a session of the
-# second user in another repository is neither listed nor addressable.
+# second user in another repository is listed only with the shared scope and is not addressable
+# in scope repository.
 #
 # usage: chat-probe.sh [BASE_URL]      (default: http://127.0.0.1:7788)
 # Tokens are read from the environment and sent as "Authorization: Bearer <token>"; they are
@@ -28,6 +29,10 @@
 #   AGENT_LOUNGE_TOKEN_B  token of a second user, to run the checks across two users. Without it,
 #                         those checks are skipped.
 # Prints "OK: ..." lines and exits 0, or prints "NG: ..." to standard error and exits 1.
+#
+# The server keeps no connection: each session is the session_key that lounge_join returns,
+# passed as the session_key argument of every later call (a call without it, or with an unknown
+# one, fails with the reason in _meta["agent-lounge-mcp/reason"]).
 #
 # The probe joins as the sessions probe-a, probe-b and probe-c (and, with a second user,
 # probe-b and probe-e of that user), which stay in the database with made-up profile values,
@@ -51,31 +56,49 @@ command -v curl >/dev/null 2>&1 || ng "curl is required"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Sessions of the second user; set when they connect. The token of a request is the second
-# user's for these sessions, else the first user's. While connect opens a session, the session
-# (pending) uses connect_token.
+# The probe's sessions are named by the labels a, b and c (the first user) and d and e (the
+# second user, set to their labels when the checks across two users run). The session_key of a
+# label is kept in key_<label> once its lounge_join succeeds.
+a=a
+b=b
+c=c
 d=none
 e=none
-pending=none
-connect_token=$TOKEN_A
+key_a=
+key_b=
+key_c=
+key_d=
+key_e=
 
-# token_of SESSION_ID: print the token to send for the MCP session ("" for a new session).
+# token_of LABEL: print the token to send for the session.
 token_of() {
 	case $1 in
-	"" | "$pending") printf '%s' "$connect_token" ;;
-	"$d" | "$e") printf '%s' "$TOKEN_B" ;;
+	d | e) printf '%s' "$TOKEN_B" ;;
 	*) printf '%s' "$TOKEN_A" ;;
 	esac
 }
 
-# post SESSION_ID BODY: POST one JSON-RPC message; the response body goes to standard output.
+# key_of LABEL: print the session_key of the session ("" before it joins).
+key_of() {
+	eval "printf '%s' \"\${key_$1:-}\""
+}
+
+# remember LABEL RESPONSE: keep the session_key of a successful lounge_join of the session.
+remember() {
+	k=$(field session_key "$2")
+	[ -n "$k" ] || ng "lounge_join returned no session_key: $2"
+	eval "key_$1=\$k"
+}
+
+# post LABEL BODY: POST one JSON-RPC message with the token of the session; the response body
+# goes to standard output. Each request stands alone: there is no Mcp-Session-Id.
 post() {
 	tok=$(token_of "$1")
 	code=$(curl -sS --max-time "$WAIT" -D "$tmp/headers" -o "$tmp/body" -w '%{http_code}' \
 		-H 'Content-Type: application/json' \
 		-H 'Accept: application/json, text/event-stream' \
+		-H 'Mcp-Protocol-Version: 2025-06-18' \
 		${tok:+-H "Authorization: Bearer $tok"} \
-		${1:+-H "Mcp-Session-Id: $1"} \
 		--data "$2" "$BASE/mcp" 2>"$tmp/err") || ng "POST $BASE/mcp failed ($(cat "$tmp/err")). Is the server running?"
 	case $code in
 	2??) cat "$tmp/body" ;;
@@ -90,19 +113,32 @@ post() {
 	esac
 }
 
-# connect: open an MCP session and print its ID.
-connect() {
-	post "" '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"chat-probe","version":"0"}}}' >/dev/null
-	id=$(tr -d '\r' <"$tmp/headers" | awk -F': ' 'tolower($1) == "mcp-session-id" { print $2 }')
-	[ -n "$id" ] || ng "the server returned no Mcp-Session-Id header"
-	pending=$id
-	post "$id" '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
-	echo "$id"
+# with_key LABEL TOOL ARGUMENTS_JSON: print the arguments with the session's session_key added,
+# except for the tools that take none (lounge_join, lounge_help and lounge_info).
+with_key() {
+	k=$(key_of "$1")
+	case $2 in
+	lounge_join | lounge_help | lounge_info) printf '%s' "$3" ;;
+	*)
+		[ -n "$k" ] || ng "the probe has no session_key for $1 (it did not join)"
+		case $3 in
+		'{}') printf '{"session_key":"%s"}' "$k" ;;
+		*) printf '{"session_key":"%s",%s' "$k" "${3#\{}" ;;
+		esac
+		;;
+	esac
 }
 
-# call SESSION_ID TOOL ARGUMENTS_JSON: call a tool and print the response; fail on a tool error.
+# tool_request TOOL ARGUMENTS_JSON: print the tools/call request.
+tool_request() {
+	printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"%s","arguments":%s}}' "$1" "$2"
+}
+
+# call LABEL TOOL ARGUMENTS_JSON: call a tool as the session and print the response; fail on a
+# tool error.
 call() {
-	out=$(post "$1" "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}")
+	args=$(with_key "$1" "$2" "$3") || exit 1
+	out=$(post "$1" "$(tool_request "$2" "$args")")
 	case $out in
 	*'"isError":true'*) ng "$2 failed: $out" ;;
 	*'"structuredContent"'*) printf '%s\n' "$out" ;;
@@ -110,9 +146,11 @@ call() {
 	esac
 }
 
-# call_error SESSION_ID TOOL ARGUMENTS_JSON: call a tool that must fail and print the response.
+# call_error LABEL TOOL ARGUMENTS_JSON: call a tool as the session that must fail and print the
+# response.
 call_error() {
-	out=$(post "$1" "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}")
+	args=$(with_key "$1" "$2" "$3") || exit 1
+	out=$(post "$1" "$(tool_request "$2" "$args")")
 	expect '"isError":true' "$2 $3 must fail" "$out"
 	printf '%s\n' "$out"
 }
@@ -167,13 +205,22 @@ waiting() {
 }
 
 mark=$(date +%s)-$$
-a=$(connect)
-b=$(connect)
-c=$(connect)
+init=$(post "$a" '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"chat-probe","version":"0"}}}')
+expect '"serverInfo"' "initialize" "$init"
+if tr -d '\r' <"$tmp/headers" | grep -qi '^mcp-session-id:'; then
+	ng "the server returned an Mcp-Session-Id header (an older server?)"
+fi
 
-# Tools other than lounge_join refuse a connection that has not joined.
-out=$(post "$a" '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"chat_inbox","arguments":{}}}')
-expect 'not joined' "chat_inbox before lounge_join" "$out"
+# Tools other than lounge_join, lounge_help and lounge_info need the session_key of a join: a call
+# without one, or with one the server did not issue, fails with the reason in _meta.
+out=$(post "$a" "$(tool_request chat_inbox '{}')")
+expect '"isError":true' "chat_inbox without session_key" "$out"
+expect '"agent-lounge-mcp/reason":"key_missing"' "chat_inbox without session_key" "$out"
+expect 'lounge_join' "chat_inbox without session_key" "$out"
+out=$(post "$a" "$(tool_request chat_inbox '{"session_key":"probe-unknown-key"}')")
+expect '"isError":true' "chat_inbox with an unknown session_key" "$out"
+expect '"agent-lounge-mcp/reason":"key_unknown"' "chat_inbox with an unknown session_key" "$out"
+echo "OK: a call without session_key or with an unknown one fails with key_missing or key_unknown"
 
 # Profiles: values are passed as the commands print them (trailing newlines, a WSL path, an origin
 # with credentials) and come back normalized. probe-a and probe-b give one origin in two forms.
@@ -185,15 +232,18 @@ expect "\"origin\":\"$repo\"" "lounge_join with a profile" "$out"
 expect '"folder":"c:\\probe\\a"' "lounge_join with a profile" "$out"
 expect "\"repository\":\"$repo\"" "lounge_join with a profile" "$out"
 reject 'SECRET' "lounge_join with a credentialed origin" "$out"
+remember a "$out"
 user_a=$(field user "$out")
 [ -n "$user_a" ] || ng "lounge_join returned no user: $out"
 out=$(call "$b" lounge_join "{\"name\":\"probe-b\",\"agent\":\"chat-probe\",\"os_user\":\"probe-user\",\"machine\":\"probe-host\",\"origin\":\"git@github.com:example-org/lounge-probe-$mark.git\",\"folder\":\"/home/probe/b\",\"wsl_distro\":\"Ubuntu\"}")
 expect "\"repository\":\"$repo\"" "lounge_join with the scp-like origin" "$out"
 expect '"folder":"\\\\wsl.localhost\\ubuntu\\home\\probe\\b"' "lounge_join with a WSL folder" "$out"
+remember b "$out"
 # probe-c: a folder without origin; its repository is machine:folder.
 out=$(call "$c" lounge_join "{\"name\":\"probe-c\",\"agent\":\"chat-probe\",\"machine\":\"probe-host\",\"origin\":\"\",\"folder\":\"/home/probe/c-$mark\",\"wsl_distro\":\"Ubuntu\"}")
 expect '"repository":"probe-host:\\\\wsl.localhost\\ubuntu\\home\\probe\\c-'"$mark"'"' "lounge_join with a folder without origin" "$out"
-# A folder without origin needs a machine.
+remember c "$out"
+# A folder without origin needs a machine. The failed lounge_join leaves probe-c's key valid.
 out=$(call_error "$c" lounge_join '{"name":"probe-c","machine":"","origin":"","folder":"/home/probe/c"}')
 expect 'machine' "lounge_join with a folder and no machine" "$out"
 call "$b" chat_inbox '{"limit":100}' >/dev/null # drop what earlier runs left unread
@@ -205,17 +255,17 @@ echo "OK: joined as user $user_a: probe-a, probe-b ($repo) and probe-c (folder w
 out=$(call "$a" lounge_who '{}')
 top=$(top_level "$out")
 expect "\"repository\":\"$repo\"" "lounge_who (own repository)" "$top"
-expect "\"scopes\":[<user:$user_a>,<repository:$repo>]" "lounge_who (own scopes)" "$top"
+expect "\"scopes\":[<user:$user_a>,<repository:$repo>,<shared:>]" "lounge_who (own scopes)" "$top"
 reject '"same_repository"' "lounge_who" "$out"
 session_b=$(object_with '"name":"probe-b"' "$out")
 [ -n "$session_b" ] || ng "lounge_who does not list probe-b: $out"
 for f in "\"user\":\"$user_a\"" '"address":"probe-b"' '"os_user":"probe-user"' '"machine":"probe-host"' "\"repository\":\"$repo\"" \
-	"\"scopes\":[<user:$user_a>,<repository:$repo>]"; do
+	"\"scopes\":[<user:$user_a>,<repository:$repo>,<shared:>]"; do
 	expect "$f" "lounge_who (probe-b)" "$session_b"
 done
 session_c=$(object_with '"name":"probe-c"' "$out")
 [ -n "$session_c" ] || ng "lounge_who does not list probe-c: $out"
-for f in '"address":"probe-c"' '"machine":"probe-host"' '"repository":"probe-host:' "\"scopes\":[<user:$user_a>]"; do
+for f in '"address":"probe-c"' '"machine":"probe-host"' '"repository":"probe-host:' "\"scopes\":[<user:$user_a>,<shared:>]"; do
 	expect "$f" "lounge_who (probe-c)" "$session_c"
 done
 echo "OK: lounge_who lists the scopes with their ids, and each session's user, address and shared scopes"
@@ -226,8 +276,12 @@ direct_id=$(num_field message_id "$out")
 expect '"recipients":["probe-b"]' "chat_send to a session" "$out"
 expect '"scope":"user"' "chat_send to a session" "$out"
 expect "\"scope_id\":\"$user_a\"" "chat_send to a session" "$out"
+# The unread count comes with every successful call with a session_key (not with lounge_info,
+# which takes none).
+out=$(call "$b" lounge_who '{}')
+expect '"unread":1' "unread count after a message" "$(top_level "$out")"
 out=$(call "$b" lounge_info '{}')
-expect '"unread":1' "unread count after a message" "$out"
+reject '"unread"' "lounge_info (takes no session_key)" "$out"
 out=$(call "$b" chat_inbox '{}')
 expect '"unread":0' "unread count after reading" "$out"
 msg=$(object_with "\"body\":\"direct-$mark\"" "$out")
@@ -362,8 +416,8 @@ curl -fsS --max-time $((WAIT + wait_seconds)) -D "$tmp/wait-headers" \
 	-H 'Content-Type: application/json' \
 	-H 'Accept: application/json, text/event-stream' \
 	${TOKEN_A:+-H "Authorization: Bearer $TOKEN_A"} \
-	-H "Mcp-Session-Id: $b" \
-	--data "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"chat_inbox\",\"arguments\":{\"wait_seconds\":$wait_seconds}}}" \
+	-H 'Mcp-Protocol-Version: 2025-06-18' \
+	--data "$(tool_request chat_inbox "$(with_key b chat_inbox "{\"wait_seconds\":$wait_seconds}")")" \
 	"$BASE/mcp" >"$tmp/wait-out" 2>"$tmp/wait-err" &
 waiter=$!
 # Send only after /healthz reports one more waiting call than before (another client may wait too).
@@ -385,10 +439,8 @@ echo "OK: waiting chat_inbox received a message sent while it waited (probe-a ->
 
 # Two users: run only with the second user's token.
 if [ -n "$TOKEN_B" ]; then
-	connect_token=$TOKEN_B
-	d=$(connect)
-	e=$(connect)
-	connect_token=$TOKEN_A
+	d=d
+	e=e
 	# The second user's probe-b has the name of the first user's probe-b, in the same repository;
 	# probe-e works in another repository.
 	out=$(call "$d" lounge_join "{\"name\":\"probe-b\",\"agent\":\"chat-probe\",\"origin\":\"https://github.com/example-org/lounge-probe-$mark\"}")
@@ -396,21 +448,28 @@ if [ -n "$TOKEN_B" ]; then
 	[ -n "$user_b" ] || ng "lounge_join returned no user: $out"
 	[ "$user_b" != "$user_a" ] || ng "AGENT_LOUNGE_TOKEN and AGENT_LOUNGE_TOKEN_B belong to the same user ($user_a)"
 	expect "\"repository\":\"$repo\"" "lounge_join of the second user" "$out"
+	remember d "$out"
+	# The first user's session_key is not valid for the second user's requests.
+	out=$(post d "$(tool_request chat_inbox "{\"session_key\":\"$key_a\"}")")
+	expect '"agent-lounge-mcp/reason":"key_unknown"' "chat_inbox of the second user with the first user's session_key" "$out"
 	out=$(call "$e" lounge_join "{\"name\":\"probe-e\",\"agent\":\"chat-probe\",\"origin\":\"https://github.com/example-org/lounge-probe-other-$mark\"}")
+	remember e "$out"
 	call "$d" chat_inbox '{"limit":100}' >/dev/null
 	call "$e" chat_inbox '{"limit":100}' >/dev/null
-	echo "OK: joined as user $user_b: probe-b ($repo) and probe-e (another repository)"
+	echo "OK: joined as user $user_b: probe-b ($repo) and probe-e (another repository); the first user's session_key is unknown to the second user"
 
 	# lounge_who of probe-a lists the second user's probe-b with its user, address and the
-	# repository scope only, and not probe-e.
+	# repository and shared scopes, and probe-e (another repository) through the shared scope only.
 	out=$(call "$a" lounge_who '{}')
 	other_b=$(object_with "\"address\":\"$user_b/probe-b\"" "$out")
 	[ -n "$other_b" ] || ng "lounge_who of probe-a does not list $user_b/probe-b: $out"
-	for f in '"name":"probe-b"' "\"user\":\"$user_b\"" "\"scopes\":[<repository:$repo>]"; do
+	for f in '"name":"probe-b"' "\"user\":\"$user_b\"" "\"scopes\":[<repository:$repo>,<shared:>]"; do
 		expect "$f" "lounge_who ($user_b/probe-b)" "$other_b"
 	done
-	reject '"name":"probe-e"' "lounge_who of probe-a (another user's session of another repository)" "$out"
-	echo "OK: lounge_who lists $user_b/probe-b with the shared repository scope, not $user_b/probe-e"
+	other_e=$(object_with "\"address\":\"$user_b/probe-e\"" "$out")
+	[ -n "$other_e" ] || ng "lounge_who of probe-a does not list $user_b/probe-e (shared scope): $out"
+	expect '"scopes":[<shared:>]' "lounge_who ($user_b/probe-e, another repository)" "$other_e"
+	echo "OK: lounge_who lists $user_b/probe-b with the repository and shared scopes, and $user_b/probe-e with the shared scope only"
 
 	# Room and session messages of scope repository reach the second user.
 	out=$(call "$a" chat_send "{\"room\":\"lounge\",\"scope\":\"repository\",\"body\":\"two-room-$mark\"}")
@@ -479,10 +538,5 @@ for id in "$a" "$b" "$c" "$d" "$e"; do
 done
 echo "OK: no message of this run is left unread or unfinished"
 
-# End the probe's MCP sessions.
-for id in "$a" "$b" "$c" "$d" "$e"; do
-	[ "$id" != none ] || continue
-	tok=$(token_of "$id")
-	curl -fsS --max-time "$WAIT" -X DELETE ${tok:+-H "Authorization: Bearer $tok"} -H "Mcp-Session-Id: $id" "$BASE/mcp" >/dev/null 2>&1 || true
-done
+# There is nothing to close: the server ends each join after its idle time (--connection-idle).
 echo "OK: chat works at $BASE/mcp"

@@ -10,7 +10,9 @@ answers "ivdone" followed by "<token>" with IVDONE<TOKEN>. An instruction contai
 answered with Enter, as many times as the word occurs). "pause" shows the completion word,
 then works on without output for longer than a short settle time under the status "esc to
 interrupt", and writes LATEWORK when it is done. "delay" pauses 3 seconds after the word without
-any busy text, then writes LATEWORK and a line "Worked for 3s" that stays on the screen. "stuck" shows a permission prompt that no
+any busy text, then writes LATEWORK and a line "Worked for 3s" that stays on the screen.
+"workedfirst" writes a line "Worked for 1s" before the reply and nothing after it, as Codex
+0.174.0 does after a command. "stuck" shows a permission prompt that no
 key answers.
 
 "twin" asks for permission for the same command once per occurrence of the word, like two
@@ -107,6 +109,9 @@ def main() -> None:
             if not sys.stdin.readline():
                 return
             out("\x1b[2J\x1b[H")
+        if "workedfirst" in line:
+            time.sleep(1)
+            out("Worked for 1s\r\n")
         m = re.search(r'followed by "([0-9a-f]+)"', line)
         word = "IVDONE" + m.group(1).upper() if m else "no word asked"
         # A spinner on the line the reply will take, then the reply drawn right half first.

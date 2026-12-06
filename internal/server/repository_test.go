@@ -152,7 +152,7 @@ func TestJoinProfileErrors(t *testing.T) {
 		}
 	}
 	// A failed join does not join.
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "not joined") {
+	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "session_key is missing") {
 		t.Errorf("after failed joins: %q", msg)
 	}
 	// A recorded folder without origin cannot lose its machine.
@@ -172,7 +172,7 @@ func TestJoinRejectsGenericMachine(t *testing.T) {
 		}
 	}
 	// A rejected value does not join.
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "not joined") {
+	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "session_key is missing") {
 		t.Errorf("after rejected joins: %q", msg)
 	}
 	// A rejected value leaves the recorded profile unchanged.

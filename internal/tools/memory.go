@@ -133,6 +133,7 @@ func memoryError(err error, id int64) error {
 
 // MemoryPutInput defines arguments for the memory_put tool.
 type MemoryPutInput struct {
+	keyField
 	ID    int64    `json:"id,omitempty" jsonschema:"ID of a memory to update. Omit it to create a memory"`
 	Scope string   `json:"scope,omitempty" jsonschema:"scope of a new memory: user (the default: the sessions of your user), repository (every session of your repository, of any user), branch (every session of your repository and branch, of any user) or shared (every session of every user). Only when creating"`
 	Body  *string  `json:"body,omitempty" jsonschema:"text of the memory; required when creating. No secrets or personal data"`
@@ -154,7 +155,7 @@ type MemoryPutOutput struct {
 }
 
 func (d *Deps) memoryPut(ctx context.Context, req *mcp.CallToolRequest, in MemoryPutInput) (*mcp.CallToolResult, MemoryPutOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, MemoryPutOutput{}, err
 	}
@@ -186,6 +187,7 @@ func (d *Deps) memoryPut(ctx context.Context, req *mcp.CallToolRequest, in Memor
 
 // MemorySearchInput defines arguments for the memory_search tool.
 type MemorySearchInput struct {
+	keyField
 	Query        string   `json:"query,omitempty" jsonschema:"terms separated by spaces (at most 10 terms, 200 characters): memories that contain every term. Omit it to list the memories"`
 	Scope        string   `json:"scope,omitempty" jsonschema:"user, repository, branch or shared: only the memories of that scope. Omit it for every scope you can use"`
 	Tags         []string `json:"tags,omitempty" jsonschema:"only the memories that have all of these tags"`
@@ -202,7 +204,7 @@ type MemorySearchOutput struct {
 }
 
 func (d *Deps) memorySearch(ctx context.Context, req *mcp.CallToolRequest, in MemorySearchInput) (*mcp.CallToolResult, MemorySearchOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, MemorySearchOutput{}, err
 	}
@@ -232,11 +234,12 @@ func (d *Deps) memorySearch(ctx context.Context, req *mcp.CallToolRequest, in Me
 
 // MemoryIDInput defines arguments for the tools that take one memory ID.
 type MemoryIDInput struct {
+	keyField
 	ID int64 `json:"id" jsonschema:"ID of the memory, as memory_search or memory_put returned it"`
 }
 
 func (d *Deps) memoryGet(ctx context.Context, req *mcp.CallToolRequest, in MemoryIDInput) (*mcp.CallToolResult, MemoryOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, MemoryOutput{}, err
 	}
@@ -249,12 +252,13 @@ func (d *Deps) memoryGet(ctx context.Context, req *mcp.CallToolRequest, in Memor
 
 // MemoryPinInput defines arguments for the memory_pin tool.
 type MemoryPinInput struct {
+	keyField
 	ID     int64 `json:"id" jsonschema:"ID of the memory"`
 	Pinned *bool `json:"pinned,omitempty" jsonschema:"true (the default) to pin the memory, false to unpin it"`
 }
 
 func (d *Deps) memoryPin(ctx context.Context, req *mcp.CallToolRequest, in MemoryPinInput) (*mcp.CallToolResult, MemoryOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, MemoryOutput{}, err
 	}
@@ -273,7 +277,7 @@ type MemoryForgetOutput struct {
 }
 
 func (d *Deps) memoryForget(ctx context.Context, req *mcp.CallToolRequest, in MemoryIDInput) (*mcp.CallToolResult, MemoryForgetOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, MemoryForgetOutput{}, err
 	}

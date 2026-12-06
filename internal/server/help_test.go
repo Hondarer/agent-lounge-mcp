@@ -83,8 +83,9 @@ func TestHelpAfterJoining(t *testing.T) {
 	if res.StructuredContent != nil {
 		t.Errorf("structured result = %v, want none", res.StructuredContent)
 	}
-	if !strings.HasPrefix(testutil.Text(res), "# agent-lounge usage guide") || !strings.HasSuffix(testutil.Text(res), "\n~~~\n\nUnread messages: 1 (call chat_inbox to read them)") {
-		t.Errorf("text does not end with the unread line:\n%s", testutil.Text(res))
+	// lounge_help takes no session_key, so it carries no unread line even after joining.
+	if !strings.HasPrefix(testutil.Text(res), "# agent-lounge usage guide") || !strings.HasSuffix(testutil.Text(res), "\n~~~\n") {
+		t.Errorf("text is not the guide alone:\n%s", testutil.Text(res))
 	}
 }
 

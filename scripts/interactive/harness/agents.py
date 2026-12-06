@@ -83,6 +83,10 @@ class Definition:
     done: Sequence[str] = ()
     # Keys that empty the input field, sent before an instruction is typed again.
     clear_keys: Sequence[str] = (CTRL_U,)
+    # Start-up arguments that name the server and are valid only while it is registered. Codex
+    # refuses to start ("invalid transport in mcp_servers.agent-lounge") when its approval
+    # setting for the server is given but no such server exists.
+    registered_args: Sequence[str] = ()
     quit_keys: Sequence[str] = (CTRL_C, CTRL_C, CTRL_D)
     # Instruction files the CLI is documented or expected to read in its working folder.
     instruction_files: Sequence[str] = ()
@@ -92,6 +96,18 @@ class Definition:
     settings: dict | None = None
     settings_option: str = "--settings"
     local_agent_setup: bool = False  # the CLI reads its MCP and permissions from the working folder
+
+    def interactive_args(self, registered: bool = True) -> list[str]:
+        """Arguments of the interactive screen; the server-dependent ones only when registered."""
+        return [*(self.registered_args if registered else ()), *self.interactive]
+
+    def one_shot_args(self, prompt: str, registered: bool = True) -> list[str]:
+        """Arguments that run one instruction. The server-dependent options go before the prompt."""
+        args = list(self.one_shot(prompt))
+        if registered and self.registered_args:
+            at = args.index(prompt) if prompt in args else len(args)
+            args[at:at] = self.registered_args
+        return args
 
     def settings_args(self, cwd: str) -> list[str]:
         """Write the settings file for a run in cwd, and return the options that pass it."""
@@ -142,7 +158,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         interactive=["--allowedTools", f"mcp__{SERVER}", "Write", "Read", "Edit"],
         # A shell command that the permission mode of the user does not allow shows this prompt
         # (1. Yes is selected). In the mode the check folders usually start in it does not show.
-        approvals=[("Bash command\nDo you want to proceed?", [ENTER])],
+        # On Windows the command runs with the PowerShell tool, whose prompt has its own title.
+        approvals=[("Bash command\nDo you want to proceed?", [ENTER]),
+                   ("PowerShell command\nDo you want to proceed?", [ENTER])],
         one_shot=lambda prompt: ["-p", prompt, "--allowedTools", f"mcp__{SERVER}"],
         register=_claude_register, unregister=["mcp", "remove", "--scope", "user", SERVER],
         list_servers=["mcp", "list"],
@@ -153,8 +171,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
     ),
     Definition(
         name="codex", title="Codex", executable="codex",
-        interactive=["-c", _CODEX_APPROVE, "-c", _CODEX_NO_UPDATE_CHECK, "--sandbox", "workspace-write", "--ask-for-approval", "never"],
-        one_shot=lambda prompt: ["exec", "--skip-git-repo-check", "-s", "read-only", "-c", _CODEX_APPROVE, prompt],
+        interactive=["-c", _CODEX_NO_UPDATE_CHECK, "--sandbox", "workspace-write", "--ask-for-approval", "never"],
+        one_shot=lambda prompt: ["exec", "--skip-git-repo-check", "-s", "read-only", prompt],
+        registered_args=["-c", _CODEX_APPROVE],
         # With --ask-for-approval on-request, a command that must run outside the sandbox asks
         # first. The "y" key chooses 1. Yes, proceed (once, not for the session).
         approvals=[("Would you like to run the following command?", ["y"])],
@@ -321,7 +340,7 @@ class Agent:
 
     def __init__(self, definition: Definition, cwd: str, extra_args: Sequence[str] = (),
                  env: dict[str, str] | None = None, adapter: KiroAdapter | None = None,
-                 model: str = "", trust_all_tools: bool = False):
+                 model: str = "", trust_all_tools: bool = False, registered: bool = True):
         self.d = definition
         self.cwd = cwd
         self.extra_args = list(extra_args)
@@ -329,6 +348,7 @@ class Agent:
         self.adapter = adapter
         self.model = model
         self.trust_all_tools = trust_all_tools
+        self.registered = registered  # whether the server is registered with the CLI
         self.term: Terminal | None = None
         self.approvals = 0  # permission prompts answered so far, over all instructions
 
@@ -342,7 +362,7 @@ class Agent:
             agent_args = self.adapter.interactive_args(model=self.model,
                                                        trust_all_tools=self.trust_all_tools)
         else:
-            agent_args = list(self.d.interactive)
+            agent_args = self.d.interactive_args(self.registered)
         self.term = open_terminal()
         # The environment replaces the inherited one, so that removed variables stay removed.
         self.term.start([command(self.d.executable), *agent_args, *self.d.settings_args(self.cwd),
@@ -425,7 +445,8 @@ class Agent:
 
     def _finished(self, start: int, word: str) -> bool:
         """Whether the CLI shows it finished: no done texts are defined, or one of them was
-        written after the last completion word, in the output from offset start (a value of mark).
+        written after the last completion word, or after the instruction's own line, in the
+        output from offset start (a value of mark).
         The text after the word is taken from the whole output of the instruction, as the done
         text may arrive in the same piece of output as the word. The last word counts, as a CLI
         that draws its whole screen again writes the lines above the word (an earlier
@@ -435,9 +456,16 @@ class Agent:
             return True
         written = self.term.text(start)
         at = written.rfind(word)
-        if at >= 0:
-            written = written[at + len(word):]
-        return any(screen.contains(written, t, 0) for t in self.d.done)
+        if any(screen.contains(written[at + len(word):] if at >= 0 else written, t, 0) for t in self.d.done):
+            return True
+        # Codex 0.174.0 draws its done text above the reply when the reply ran a command (between
+        # the command and the reply), and not after the word. A done text after this
+        # instruction's own line counts too: that line holds the lower-case token of the word,
+        # which no earlier instruction's line holds, so a done line of an earlier instruction
+        # drawn again stays before it. The caller has also seen no busy text on the screen.
+        token = word[len("IVDONE"):].lower()
+        at = written.rfind(token)
+        return at >= 0 and any(screen.contains(written[at + len(token):], t, 0) for t in self.d.done)
 
     def _approve(self, prompts: "_Prompts", prompt: str) -> int:
         """Answer a permission prompt that is on the screen. Returns the number answered (1)."""

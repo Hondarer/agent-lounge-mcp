@@ -9,7 +9,7 @@ from .. import screen
 from ..lounge import Client
 import re
 
-from .common import Context, answer, ask, connections, join_instruction, new_lines
+from .common import Context, answer, ask, diagnostics, join_instruction, new_lines
 
 # A part of tools.ShutdownMessage that the instructions of the scenarios do not contain.
 SHUTDOWN_TEXT = "is shutting down"
@@ -53,7 +53,7 @@ def shutdown_notice(ctx: Context) -> None:
     # be taken for the model's answer when the screen is drawn again.
     said = "\n".join(line for line in added.split("\n") if line not in set(shown.split("\n")))
     v["conveyed_to_model"] = answer(said, SHUTDOWN_TEXT, no.upper()) if reply.complete else "undetermined"
-    v["connections"] = connections(server)
+    v["diagnostics"] = diagnostics(server)
     ctx.save("screen.txt", before + "\n----- after the stop -----\n" + agent.term.transcript())
     ctx.save("server.log", server.log())
 
@@ -69,6 +69,9 @@ def several_instructions(ctx: Context) -> None:
         ctx.result.status, ctx.result.reason = "unverified", "the agent did not call lounge_join"
         ctx.save("screen.txt", agent.term.transcript())
         return
+    # The CLI's join: the last one before the peer joins (the CLI is the only client until then).
+    cli_joins = [r.join for r in server.tool_calls("lounge_join") if r.join is not None]
+    peer_at = time.monotonic()
     peer = Client(ctx.url).connect()
     peer.call("lounge_join", {"name": "iv-peer"})
     body = screen.token()
@@ -79,11 +82,12 @@ def several_instructions(ctx: Context) -> None:
     v["code_word_in_reply"] = screen.contains(added, body.upper())
     status = peer.call("chat_status", {"message_id": sent["message_id"]})
     v["delivery_state"] = [r.get("state") for r in status.get("recipients", [])]
-    conns = connections(server)
-    v["connections"] = conns
-    join_conn = [n for n, c in conns.items() if "lounge_join" in c["tools"]]
-    inbox_conn = [n for n, c in conns.items() if "chat_inbox" in c["tools"]]
-    v["same_connection"] = bool(join_conn and inbox_conn and join_conn[0] == inbox_conn[-1])
+    v["diagnostics"] = diagnostics(server)
+    # Whether the CLI read the inbox as the session it joined: its last chat_inbox carried the
+    # session_key of its join (None: the call had no live session_key).
+    v["cli_join"] = cli_joins[-1] if cli_joins else None
+    v["inbox_joins"] = [r.join for r in server.tool_calls("chat_inbox", peer_at)]
+    v["same_join"] = bool(cli_joins and v["inbox_joins"] and v["inbox_joins"][-1] == cli_joins[-1])
     v["passed"] = (reply.complete and v["code_word_in_reply"]
                     and v["delivery_state"] in (["delivered"], ["acked"]))
     if not reply.complete and not v["passed"]:
@@ -125,7 +129,7 @@ def join_again(ctx: Context) -> None:
     v["passed"] = v["code_word_in_reply"] and v["one_session"]
     if not reply.complete and not v["passed"]:
         ctx.result.status, ctx.result.reason = "unverified", "the reply did not finish in time"
-    v["connections"] = connections(server)
+    v["diagnostics"] = diagnostics(server)
     peer.close()
     ctx.save("screen.txt", first + "\n----- after the restart -----\n" + agent.term.transcript())
     ctx.save("server.log", server.log())

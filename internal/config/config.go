@@ -34,10 +34,10 @@ type Config struct {
 	// limit of the agents, or their waiting calls fail on the agent's side: Claude Code
 	// 2.1.325 gives up after 60 seconds. Agents keep waiting by calling chat_inbox again.
 	InboxWaitMax time.Duration
-	// ConnectionIdle is how long an MCP connection may go without a request before the server
-	// closes it (0: never). A request in progress, such as a waiting chat_inbox, keeps it open;
-	// an open event stream does not. It is not SessionIdle: closing a connection deletes
-	// nothing, and the agent joins the same session again on a new connection.
+	// ConnectionIdle is how long a join (a session key, see tools/presence.go) lasts without a
+	// call that passes its key (0: forever). A call in progress, such as a waiting chat_inbox,
+	// stops the time. It is not SessionIdle: the end of a join deletes nothing, and the agent
+	// joins the same session again with the same name.
 	ConnectionIdle time.Duration
 
 	// The periodic cleanup (see store.Cleanup) runs at start-up and every CleanupInterval.
@@ -73,8 +73,9 @@ type Config struct {
 	MemoryRetentionByKind map[string]RetentionOverride
 	MemoryGrace           time.Duration
 
-	// LogConnections writes diagnostics of every MCP connection to standard error: its
-	// client and the methods and tools it calls. They hold no tool arguments or results.
+	// LogConnections writes diagnostics of every MCP request to standard error: its method or
+	// tool, protocol version, client, and the number of the join it belongs to. They hold no
+	// tool arguments, results or session keys.
 	LogConnections bool
 }
 

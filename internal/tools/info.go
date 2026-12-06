@@ -27,7 +27,6 @@ type InfoOutput struct {
 	Version         string                         `json:"version" jsonschema:"server version"`
 	SchemaVersion   int                            `json:"schema_version" jsonschema:"schema version of the database file"`
 	MemoryRetention map[string]MemoryRetentionInfo `json:"memory_retention,omitempty" jsonschema:"memory retention settings by scope kind when they differ"`
-	unreadField
 }
 
 // MemoryRetentionInfo describes one scope kind's retention settings.

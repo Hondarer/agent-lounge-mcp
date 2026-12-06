@@ -126,7 +126,7 @@ type tokenHashKey struct{}
 // A request with a valid token also records the last use of the token (see tokenUses).
 //
 // The token itself does not travel further: the request goes on with a placeholder in its
-// Authorization header (see bindUser).
+// Authorization header (see attachUser).
 func authenticate(cfg config.Config, sess Session, next http.Handler) http.Handler {
 	required := cfg.TokenRequired()
 	uses := newTokenUses(sess.Store)
@@ -175,19 +175,20 @@ func unauthorized(w http.ResponseWriter, challenge, msg string) {
 }
 
 // placeholderToken replaces the token in the requests passed to the SDK, which reads a bearer
-// header (see bindUser) but must not see the secret.
+// header (see attachUser) but must not see the secret.
 const placeholderToken = "authenticated"
 
-// bindUser hands the user decided by authenticate to the SDK as its token information
-// (tools.TokenInfo). The SDK exposes no other way to attach it: its bearer token middleware
-// is the one function that stores token information in a request, so bindUser uses that
-// middleware with a verifier that returns the decided user and ignores the placeholder token.
+// attachUser hands the user decided by authenticate to the SDK as its token information
+// (tools.TokenInfo), with which the tools receive the user of every request
+// (tools.Deps.RequestUser). The SDK exposes no other way to attach it: its bearer token
+// middleware is the one function that stores token information in a request, so attachUser
+// uses that middleware with a verifier that returns the decided user and ignores the
+// placeholder token.
 //
-// With the token information:
-//   - the tools receive the user with every request (tools.Deps.RequestUser);
-//   - the SDK binds each MCP connection (Mcp-Session-Id) to the user of its first request and
-//     answers a request of another user on that connection with 403 Forbidden.
-func bindUser(next http.Handler) http.Handler {
+// The handler is stateless (see Handler), so the SDK binds no connection to the user: each
+// request is authenticated on its own, and a session key is bound to the user of the request
+// that got it (see tools/presence.go).
+func attachUser(next http.Handler) http.Handler {
 	verify := func(ctx context.Context, _ string, _ *http.Request) (*sdkauth.TokenInfo, error) {
 		user, ok := ctx.Value(userKey{}).(store.User)
 		if !ok {

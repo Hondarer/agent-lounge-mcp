@@ -12,6 +12,7 @@ import (
 	"github.com/hondarer/agent-lounge-mcp/internal/config"
 	"github.com/hondarer/agent-lounge-mcp/internal/store"
 	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agent-lounge-mcp/internal/tools"
 )
 
 type acked struct {
@@ -64,7 +65,7 @@ func TestChatAckAndStatus(t *testing.T) {
 
 	for tool, args := range map[string]map[string]any{"chat_ack": {"message_ids": []int64{1}}, "chat_status": {"message_id": 1}, "chat_history": nil} {
 		other := connect(t)
-		if msg := testutil.CallErr(t, other, tool, args); !strings.Contains(msg, "not joined") {
+		if msg := testutil.CallErr(t, other, tool, args); !strings.Contains(msg, "session_key is missing") {
 			t.Errorf("%s before joining: %s", tool, msg)
 		}
 	}
@@ -257,7 +258,7 @@ func TestDeliveryToolAnnotations(t *testing.T) {
 	}
 }
 
-// A connection whose session was deleted gets an error that says so at its next call, and
+// A call with the key of a deleted session gets an error that says so at its next call, and
 // joining again with the name creates a new session.
 func TestDeletedSession(t *testing.T) {
 	ctx := context.Background()
@@ -272,9 +273,9 @@ func TestDeletedSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tool := range []string{"chat_inbox", "lounge_who"} {
-		msg := testutil.CallErr(t, alice, tool, nil)
-		if !strings.Contains(msg, `session "alice" was deleted`) || !strings.Contains(msg, "lounge_join") {
-			t.Errorf("%s after deletion: %s", tool, msg)
+		msg, reason := callFails(t, alice, tool, nil)
+		if !strings.Contains(msg, `session "alice" was deleted`) || !strings.Contains(msg, "lounge_join") || reason != tools.ReasonSessionDeleted {
+			t.Errorf("%s after deletion: %s (reason %q)", tool, msg, reason)
 		}
 	}
 	// The tools that work before joining still work, without the unread count.

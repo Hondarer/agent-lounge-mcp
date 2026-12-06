@@ -36,6 +36,7 @@ func registerRoom(r *Registry, d *Deps) {
 
 // RoomInput defines arguments for the chat_room tool.
 type RoomInput struct {
+	keyField
 	Action string `json:"action" jsonschema:"create, join, leave or list"`
 	Scope  string `json:"scope,omitempty" jsonschema:"scope of the room: user (default), repository, branch or shared. For list, omit it to list the rooms of every scope you can use"`
 	Room   string `json:"room,omitempty" jsonschema:"room name (lowercased). Required except for list"`
@@ -67,7 +68,7 @@ type RoomOutput struct {
 }
 
 func (d *Deps) chatRoom(ctx context.Context, req *mcp.CallToolRequest, in RoomInput) (*mcp.CallToolResult, RoomOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, RoomOutput{}, err
 	}

@@ -161,22 +161,35 @@ def answer(text: str, yes: str, no: str) -> str:
 
 
 def tools_called(server: Server, since: float, own: set[int] = frozenset()) -> list[str]:
-    """The tools called since a time, by connections other than own (the harness's): what
-    an agent called while it was asked to call no tool."""
-    return [e.text[len("request tools/call "):] for e in server.events(since)
-            if e.connection not in own and e.text.startswith("request tools/call ")]
+    """The tools called in requests since a time, except those of the joins in own (the
+    harness's own sessions): what an agent called while it was asked to call no tool."""
+    return [r.tool for r in server.requests(since)
+            if r.method == "tools/call" and (r.join is None or r.join not in own)]
 
 
-def connections(server: Server) -> dict[int, dict[str, Any]]:
-    """What the diagnostics say about each connection: client and tools."""
-    out: dict[int, dict[str, Any]] = {}
-    for e in server.events():
-        c = out.setdefault(e.connection, {"client": "", "tools": []})
-        if e.text.startswith("initialized "):
-            c["client"] = e.text[len("initialized "):]
-        elif e.text.startswith("request tools/call "):
-            c["tools"].append(e.text[len("request tools/call "):])
-    return out
+def joins_of(server: Server, since: float = 0) -> set[int]:
+    """The numbers of the joins seen in requests since a time."""
+    return {r.join for r in server.requests(since) if r.join is not None}
+
+
+def diagnostics(server: Server) -> dict[str, Any]:
+    """What the diagnostics say, for the report: the clients that sent their name, the tools
+    called in each join (by join number), and the tools called without a live join (lounge_help,
+    lounge_info, and calls whose session_key was missing or not valid). The server keeps no
+    connection, so a join, not a connection, ties the calls of one session together."""
+    clients: list[str] = []
+    joins: dict[int, list[str]] = {}
+    without: list[str] = []
+    for r in server.requests():
+        if r.client and r.client not in clients:
+            clients.append(r.client)
+        if r.method != "tools/call":
+            continue
+        if r.join is None:
+            without.append(r.tool)
+        else:
+            joins.setdefault(r.join, []).append(r.tool)
+    return {"clients": clients, "joins": joins, "tools_without_join": without}
 
 
 def environment(definition: Definition, binary: str) -> dict[str, str]:

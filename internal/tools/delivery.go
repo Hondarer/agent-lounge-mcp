@@ -59,6 +59,7 @@ func registerDelivery(r *Registry, d *Deps) {
 
 // AckInput defines arguments for the chat_ack tool.
 type AckInput struct {
+	keyField
 	MessageIDs []int64 `json:"message_ids" jsonschema:"IDs of the messages you finished handling (1 to 100), as returned by chat_inbox"`
 }
 
@@ -70,7 +71,7 @@ type AckOutput struct {
 }
 
 func (d *Deps) chatAck(ctx context.Context, req *mcp.CallToolRequest, in AckInput) (*mcp.CallToolResult, AckOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, AckOutput{}, err
 	}
@@ -90,6 +91,7 @@ func (d *Deps) chatAck(ctx context.Context, req *mcp.CallToolRequest, in AckInpu
 
 // StatusInput defines arguments for the chat_status tool.
 type StatusInput struct {
+	keyField
 	MessageID int64 `json:"message_id" jsonschema:"ID of a message your session sent, as returned by chat_send"`
 }
 
@@ -124,7 +126,7 @@ type StatusOutput struct {
 }
 
 func (d *Deps) chatStatus(ctx context.Context, req *mcp.CallToolRequest, in StatusInput) (*mcp.CallToolResult, StatusOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, StatusOutput{}, err
 	}
@@ -166,6 +168,7 @@ func optionalTime(t time.Time) string {
 
 // HistoryInput defines arguments for the chat_history tool.
 type HistoryInput struct {
+	keyField
 	Scope   string `json:"scope,omitempty" jsonschema:"user, repository, branch or shared: only the messages of that scope. Omit for every scope"`
 	Room    string `json:"room,omitempty" jsonschema:"only the messages posted to the room of that name (lounge, or a room listed by chat_room). Not with 'with'"`
 	With    string `json:"with,omitempty" jsonschema:"address of another session (name, or user/name for a session of another user): only the messages between you and it addressed to a session, in both directions. Not with room"`
@@ -201,7 +204,7 @@ type HistoryOutput struct {
 }
 
 func (d *Deps) chatHistory(ctx context.Context, req *mcp.CallToolRequest, in HistoryInput) (*mcp.CallToolResult, HistoryOutput, error) {
-	me, err := d.presence.caller(req.Session)
+	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, HistoryOutput{}, err
 	}
