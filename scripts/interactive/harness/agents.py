@@ -96,10 +96,18 @@ class Definition:
     settings: dict | None = None
     settings_option: str = "--settings"
     local_agent_setup: bool = False  # the CLI reads its MCP and permissions from the working folder
+    # Start-up arguments of the interactive screen that depend on the working folder (its path).
+    folder_args: Callable[[str], Sequence[str]] | None = None
+    # Settings that name the working folder, added to the settings file of the interactive screen.
+    folder_settings: Callable[[str], dict] | None = None
 
     def interactive_args(self, registered: bool = True) -> list[str]:
         """Arguments of the interactive screen; the server-dependent ones only when registered."""
         return [*(self.registered_args if registered else ()), *self.interactive]
+
+    def folder_arguments(self, cwd: str) -> list[str]:
+        """The start-up arguments of the interactive screen that name the working folder."""
+        return list(self.folder_args(cwd)) if self.folder_args else []
 
     def one_shot_args(self, prompt: str, registered: bool = True) -> list[str]:
         """Arguments that run one instruction. The server-dependent options go before the prompt."""
@@ -109,12 +117,15 @@ class Definition:
             args[at:at] = self.registered_args
         return args
 
-    def settings_args(self, cwd: str) -> list[str]:
-        """Write the settings file for a run in cwd, and return the options that pass it."""
-        if self.settings is None:
+    def settings_args(self, cwd: str, trust_folder: bool = False) -> list[str]:
+        """Write the settings file for a run in cwd, and return the options that pass it.
+        With trust_folder (the interactive screen), the settings that name the working folder
+        are added to it."""
+        extra = self.folder_settings(cwd) if trust_folder and self.folder_settings else {}
+        if self.settings is None and not extra:
             return []
         path = Path(cwd).resolve().parent / f".{self.name}-settings.json"
-        path.write_text(json.dumps(self.settings), encoding="utf-8")
+        path.write_text(json.dumps({**(self.settings or {}), **extra}), encoding="utf-8")
         return [self.settings_option, str(path)]
 
 
@@ -138,6 +149,15 @@ def _grok_register(url: str, token: str) -> list[str]:
     return args + (["-H", f"Authorization: Bearer {token}"] if token else [])
 
 
+def _agy_trust(cwd: str) -> dict:
+    """Trust the working folder for this run only. agy asks "Do you trust the contents of this
+    project?" in a folder that is not trusted and, once answered, adds the folder to
+    trustedWorkspaces in its settings.json. The same key in the settings given with --settings,
+    which agy does not save, makes the question unnecessary and writes nothing (observed with
+    agy 1.5.25)."""
+    return {"trustedWorkspaces": [str(Path(cwd).resolve())]}
+
+
 def _agy_register(url: str, token: str) -> list[str]:
     args = ["mcp", "add", "--type", "http"]
     return args + (["--header", f"Authorization: Bearer {token}"] if token else []) + [SERVER, url]
@@ -146,6 +166,16 @@ def _agy_register(url: str, token: str) -> list[str]:
 # Unquoted: Codex reads a value that is not TOML as a string, and quotes do not survive the
 # .cmd launcher of Codex on Windows.
 _CODEX_APPROVE = f"mcp_servers.{SERVER}.default_tools_approval_mode=approve"
+
+def _codex_trust(cwd: str) -> list[str]:
+    """Trust the working folder for this run only. Codex asks "Trust this folder?" in a new Git
+    repository and, once answered, writes the folder into the user's config.toml. A project table
+    given as an inline table makes the question unnecessary and writes nothing (observed with
+    Codex 0.174.0); the dotted form projects."<path>".trust_level does not. The path is written
+    as a TOML basic string, which the JSON string syntax matches."""
+    path = json.dumps(str(Path(cwd).resolve()), ensure_ascii=False)
+    return ["-c", f'projects={{{path}={{trust_level="trusted"}}}}']
+
 
 # Codex shows an update prompt at start-up when a newer version exists. The harness answers start-up
 # screens, which made Codex update itself in the middle of a check, so the interactive screen
@@ -179,8 +209,12 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         approvals=[("Would you like to run the following command?", ["y"])],
         register=_codex_register, unregister=["mcp", "remove", SERVER], list_servers=["mcp", "list"],
         ready=["Ask Codex to do anything", "? for shortcuts"],
+        # "Trust this folder?" is the question of a Git repository. folder_args avoids it; it is
+        # answered here when it still appears, and Codex then records the folder in config.toml.
         dialogs=[("Do you trust the contents of this directory", [ENTER]),
-                 ("Yes, allow Codex to work in this folder", [ENTER])],
+                 ("Yes, allow Codex to work in this folder", [ENTER]),
+                 ("Trust this folder?", [ENTER])],
+        folder_args=_codex_trust,
         instruction_files=["AGENTS.md"],
         busy=["esc to interrupt"],
         done=["Worked for"],
@@ -232,6 +266,7 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         instruction_files=["GEMINI.md", "AGENTS.md"],
         busy=["esc to cancel"],
         settings={"permissions": {"allow": [f"mcp({SERVER}/*)"]}},
+        folder_settings=_agy_trust,
     ),
     Definition(
         name="kiro", title="Kiro CLI", executable="kiro-cli",
@@ -363,11 +398,11 @@ class Agent:
             agent_args = self.adapter.interactive_args(model=self.model,
                                                        trust_all_tools=self.trust_all_tools)
         else:
-            agent_args = self.d.interactive_args(self.registered)
+            agent_args = [*self.d.interactive_args(self.registered), *self.d.folder_arguments(self.cwd)]
         self.term = open_terminal()
         # The environment replaces the inherited one, so that removed variables stay removed.
-        self.term.start([command(self.d.executable), *agent_args, *self.d.settings_args(self.cwd),
-                         *self.extra_args], cwd=self.cwd, env=env,
+        settings = self.d.settings_args(self.cwd, trust_folder=True)
+        self.term.start([command(self.d.executable), *agent_args, *settings, *self.extra_args], cwd=self.cwd, env=env,
                         inherit=False)
         deadline = time.monotonic() + timeout
         since = 0

@@ -1,7 +1,7 @@
 """A stand-in for an agent CLI, for the harness's self-tests.
 
 It behaves like the real interactive screens in the ways the harness must handle: an
-optional trust dialog at start-up, a ready line, colours, a spinner drawn over the reply
+optional trust dialog at start-up (the environment variable FAKE_DIALOG; see main), a ready line, colours, a spinner drawn over the reply
 line, a reply drawn out of order with cursor movements, and an animation while idle. It
 answers "ivdone" followed by "<token>" with IVDONE<TOKEN>. An instruction containing
 "never" gets no reply; "slow" waits before replying. It ends on "quit" or end of input.
@@ -46,8 +46,11 @@ def _access(title: str, what: str) -> str:
 
 
 def main() -> None:
-    if os.environ.get("FAKE_DIALOG"):
-        out("Do you trust this folder?\r\n  No, exit\r\n> Yes, I trust this folder\r\n")
+    dialog = os.environ.get("FAKE_DIALOG")
+    if dialog:
+        # "1" shows the default question; any other value is the screen itself ("|" ends a line).
+        out("Do you trust this folder?\r\n  No, exit\r\n> Yes, I trust this folder\r\n" if dialog == "1"
+            else dialog.replace("|", "\r\n") + "\r\n")
         if not sys.stdin.readline():
             return
         out("\x1b[2J\x1b[H")

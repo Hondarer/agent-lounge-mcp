@@ -4,6 +4,7 @@ Windows (Windows needs pywinpty):
   python3 -m unittest discover -s scripts/interactive/tests
 """
 
+import dataclasses
 import http.server
 import json
 import os
@@ -17,6 +18,11 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+try:
+    import tomllib
+except ImportError:  # Python before 3.11
+    tomllib = None
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -823,6 +829,90 @@ class DefinitionTest(unittest.TestCase):
             has = any("default_tools_approval_mode" in a for a in captured["argv"])
             self.assertEqual(has, registered)
 
+    def _argv_of(self, definition, cwd):
+        captured = {}
+
+        class Term:
+            def start(self, argv, **kw):
+                captured["argv"] = list(argv)
+                raise RuntimeError("stop")
+
+        with patch("harness.agents.open_terminal", return_value=Term()):
+            with self.assertRaises(RuntimeError):
+                Agent(definition, cwd).start()
+        return captured["argv"]
+
+    def test_codex_trusts_the_working_folder_for_the_run_only_on_the_interactive_screen(self):
+        codex = DEFINITIONS["codex"]
+        with tempfile.TemporaryDirectory() as tmp:
+            argv = self._argv_of(codex, tmp)
+            pair = codex.folder_arguments(tmp)
+            self.assertEqual(pair[0], "-c")
+            at = argv.index(pair[1])
+            self.assertEqual(argv[at - 1], "-c")
+            # After the arguments of the interactive screen.
+            self.assertGreater(at, argv.index("--ask-for-approval"))
+            self.assertEqual(len([a for a in argv if a.startswith("projects=")]), 1)
+            self.assertFalse(any(a.startswith("projects=") for a in codex.one_shot_args("hello")))
+
+    @unittest.skipIf(tomllib is None, "tomllib needs Python 3.11 or later")
+    def test_codex_trust_argument_is_a_toml_table_naming_the_folder(self):
+        codex = DEFINITIONS["codex"]
+        names = ["plain"] if os.name == "nt" else ["plain", 'quote"and\\backslash', "日本語 space"]
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in names:
+                folder = Path(tmp) / name
+                folder.mkdir()
+                value = codex.folder_arguments(str(folder))[1]
+                self.assertEqual(tomllib.loads(value), {"projects": {str(folder.resolve()): {"trust_level": "trusted"}}})
+
+    def test_other_definitions_get_no_folder_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, d in DEFINITIONS.items():
+                if name == "codex":
+                    continue
+                self.assertEqual(d.folder_arguments(tmp), [], name)
+            self.assertEqual(self._argv_of(DEFINITIONS["claude"], tmp)[1:],
+                             [*DEFINITIONS["claude"].interactive_args(True),
+                              *DEFINITIONS["claude"].settings_args(tmp)])
+
+    def test_agy_settings_name_the_working_folder_only_on_the_interactive_screen(self):
+        agy = DEFINITIONS["agy"]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            work.mkdir()
+
+            def written(**kwargs):
+                args = agy.settings_args(str(work), **kwargs)
+                self.assertEqual(args[0], agy.settings_option)
+                return json.loads(Path(args[1]).read_text(encoding="utf-8"))
+
+            plain = written()
+            self.assertEqual(plain, agy.settings)
+            self.assertNotIn("trustedWorkspaces", plain)
+            trusted = written(trust_folder=True)
+            self.assertEqual(trusted["permissions"], agy.settings["permissions"])
+            self.assertEqual(trusted["trustedWorkspaces"], [str(work.resolve())])
+
+    def test_agent_gives_agy_the_settings_that_trust_the_working_folder(self):
+        agy = DEFINITIONS["agy"]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            work.mkdir()
+            argv = self._argv_of(agy, str(work))
+            at = argv.index(agy.settings_option)
+            given = json.loads(Path(argv[at + 1]).read_text(encoding="utf-8"))
+            self.assertEqual(given["trustedWorkspaces"], [str(work.resolve())])
+            self.assertIn("permissions", given)
+
+    def test_only_agy_has_settings_that_name_the_working_folder(self):
+        for name, d in DEFINITIONS.items():
+            self.assertEqual(d.folder_settings is not None, name == "agy", name)
+            self.assertEqual(d.folder_args is not None, name == "codex", name)
+
+    def test_codex_answers_the_trust_question_of_a_git_repository(self):
+        self.assertIn(("Trust this folder?", [ENTER]), list(DEFINITIONS["codex"].dialogs))
+
 
 class AgentTest(unittest.TestCase):
     def setUp(self):
@@ -847,6 +937,16 @@ class AgentTest(unittest.TestCase):
         term = a.term
         a.quit()
         self.assertFalse(term.alive())
+
+    def test_the_trust_question_of_codex_is_answered_with_enter(self):
+        screen_text = ("Folder access|/tmp/x|Trust this folder? Codex can read, edit, and run files here.|"
+                       "Your trust decision will be saved.|> 1. Trust and continue|  2. Back to Agent Command Center")
+        definition = dataclasses.replace(fake(), dialogs=DEFINITIONS["codex"].dialogs,
+                                         env={"FAKE_DIALOG": screen_text})
+        a = self.start(definition)
+        reply = a.ask("Say hello.", timeout=20, settle=1)
+        self.assertTrue(reply.complete, reply.text)
+        a.quit()
 
     def test_permission_prompts_are_answered_and_counted(self):
         a = self.start()

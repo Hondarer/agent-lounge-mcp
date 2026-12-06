@@ -1,11 +1,12 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-06 22:32:50 JST
-最終更新エージェント: claude code / セッション ID: session_01KJc53SponDCPhq87HoFyKQ
+最終更新日時: 2026-12-06 23:58:00 JST
+最終更新エージェント: kiro / セッション ID: sess_5caf6ee8-badc-458d-aff4-9413bbdaa556
 稼働 OS: Linux (WSL)
 上流文書: `261206-agent-backlog-overview.md` (全体管理文書)、`261206-agent-backlog-design.md` (最終仕様)、`261206-agent-backlog-discussion.md` (検討用 Markdown)、`261206-agent-backlog-lightadr.md` (簡易 ADR)、`261206-agent-backlog-validation.md` (確認記録)、`../past/261205-windows-joint-backlog-backlog.md` (対策元の残課題一覧。未対処の項目をこの文書へ転記済み)。いずれも削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。
+継続作業 (BL-061): `261206-codex-trust-overview.md` (全体管理文書)、`261206-codex-trust-discussion.md` (検討用 Markdown)、`261206-codex-trust-lightadr.md` (簡易 ADR)、`261206-codex-trust-design.md` (最終仕様)、`261206-codex-trust-backlog.md` (残課題一覧)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱い、agree-before-implement で新しい全体管理文書と検討用 Markdown から開始してください。
 -->
 
@@ -39,7 +40,7 @@
 | Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 過去 backlog からの転記 | 中 | 未着手 |
 | BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 並行案件 `kiro-windows` の backlog からの転記 | 低 (基盤だけ) | 未着手 |
 | BL-060 | 名前を agents-watercooler-mcp に変える | 作業中摘出 (利用者の提案) | 中 | 未着手 |
-| BL-061 | 検証の基盤の Codex の定義に Git のリポジトリで出る信頼の画面がなく、CLI の信頼の記録が確認の後に残る | 作業中摘出 | 低 (基盤だけ) | 未着手 |
+| BL-061 | 検証の基盤の Codex の定義に Git のリポジトリで出る信頼の画面がなく、CLI の信頼の記録が確認の後に残る | 作業中摘出 | 低 (基盤だけ) | 対応済み (継続案件 `261206-codex-trust`。Windows の実機の確認と CI は BL-064、BL-065 へ転記) |
 | BL-062 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 中 | 解消 (2026-12-06。案件のコミットの CI が 3 つの OS で成功) |
 
 ## BL-055 Copilot CLI が、`key_unknown` の後に参加し直さないことがまれにある (開発元への報告の送信)
@@ -293,6 +294,8 @@
 
 - **摘出契機**: 案件 `agent-backlog` の W-16 (候補 C の後のプロフィールの申告の確認) で判明しました (確認記録 `261206-agent-backlog-validation.md` の 14.3)。確認で加わった 2 件の記録は、利用者の判断で W-21 で取り除きました (簡易 ADR の LADR-007)。Claude Code と agy にも、基盤が対話の画面で信頼の画面に応答したことで、確認用の一時フォルダーの記録が以前の案件の分を含めて残っていたため、W-21 で取り除きました (同)。
 - **今回の見送り理由**: 基盤 (`scripts/interactive/`) は、この案件で変えない範囲です (最終仕様の 10.1)。
+
+- **継続作業での経緯と対処**: 継続案件 `261206-codex-trust` (全体管理文書 `261206-codex-trust-overview.md`、検討用 Markdown `261206-codex-trust-discussion.md`、最終仕様 `261206-codex-trust-design.md`) で対策しています (2026-12-06)。状態は「対応済み」です。Codex の部分: 対話の画面の起動に、作業フォルダーを信頼する起動の指定 (`folder_args`) を付け、`dialogs` に「Trust this folder?」を加え、自己試験を 5 件加えました (全 81 件、WSL で合格)。実機 (WSL 2、Codex 0.174.0) で、Git のリポジトリで画面が出ず、`config.toml` に差分がないことと、指定を外した場合に画面へ応答して準備済みになることを確かめました。続けて、Claude Code と agy を対象に加えました (簡易 ADR の LADR-002、LADR-007)。実機の観測で、agy は `--settings` の `trustedWorkspaces` で画面が出ず記録も書かれず、Claude Code は記録を書かずに画面を出さない指定がないことが分かりました。対処は、agy の対話の起動に `trustedWorkspaces` を含む設定のファイルを渡し (`folder_settings`)、Claude Code は今のまま画面に応答することです。実機 (WSL 2、agy 1.5.25、Claude Code 2.1.337) で、agy は画面が出ず `settings.json` に差分がないこと、指定を外すと画面へ応答して準備済みになること、Claude Code は画面に応答して準備済みになることを確かめました (自己試験は全 84 件、WSL で合格)。方針は (Claude Code の記録が残ることは、試験機だけの内容で製品の問題ではないため、残課題にしません。LADR-008)。Windows の実機の確認は、継続案件の `261206-codex-trust-backlog.md` の BL-064 へ、CI の結果は BL-065 へ転記しました。
 
 ### 影響範囲とリスク
 
