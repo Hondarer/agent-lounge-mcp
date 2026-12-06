@@ -1,7 +1,7 @@
 -- Schema version 4: the sender's values at the time of sending, and indexes for the cleanup.
 --
 -- A message keeps the agent name, OS user name and machine name its sender declared when it
--- was sent, so that a later lounge_join of the sender does not change how earlier messages
+-- was sent, so that a later watercooler_join of the sender does not change how earlier messages
 -- read. The session name and the user name identify the session and never change, so they are
 -- not copied. Existing messages get the values their sender's session has now.
 

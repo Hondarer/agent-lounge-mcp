@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 // cancelVersions are the protocol versions whose cancellation is checked: the last one before
@@ -46,7 +46,7 @@ func stopsWaiting(t *testing.T, s *Server) {
 // took it nor changed its state.
 func messageStaysUnread(t *testing.T, base, version, key string) {
 	t.Helper()
-	_, b := rawCall(t, base, version, "lounge_join", map[string]any{"name": "sender-" + version})
+	_, b := rawCall(t, base, version, "watercooler_join", map[string]any{"name": "sender-" + version})
 	bobKey, _ := b.StructuredContent["session_key"].(string)
 	if _, r := rawCall(t, base, version, "chat_send", map[string]any{"session_key": bobKey, "to": "waiter-" + version, "body": "after the cancel"}); r.IsError {
 		t.Fatalf("chat_send: %+v", r)
@@ -64,7 +64,7 @@ func TestInboxWaitStopsWhenRequestCloses(t *testing.T) {
 	for _, v := range cancelVersions {
 		t.Run(v, func(t *testing.T) {
 			s, base := cancelServer(t)
-			_, j := rawCall(t, base, v, "lounge_join", map[string]any{"name": "waiter-" + v})
+			_, j := rawCall(t, base, v, "watercooler_join", map[string]any{"name": "waiter-" + v})
 			key, _ := j.StructuredContent["session_key"].(string)
 
 			args, _ := json.Marshal(map[string]any{"session_key": key, "wait_seconds": 10})
@@ -106,7 +106,7 @@ func TestInboxWaitStopsWhenClientCancels(t *testing.T) {
 		t.Run(v, func(t *testing.T) {
 			s, base := cancelServer(t)
 			cs := connectVersion(t, base+MCPPath, v)
-			key := testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "waiter-" + v}).SessionKey
+			key := testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "waiter-" + v}).SessionKey
 			ctx, cancel := context.WithCancel(context.Background())
 			ch := callAsync(ctx, cs, "chat_inbox", map[string]any{"wait_seconds": 10})
 			waitingCalls(t, s, 1)

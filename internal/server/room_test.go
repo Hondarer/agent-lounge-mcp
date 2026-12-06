@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 type roomOut struct {
@@ -50,11 +50,11 @@ func TestChatRoom(t *testing.T) {
 		t.Errorf("after join: %+v", s)
 	}
 	l := testutil.Call[roomOut](t, b, "chat_room", map[string]any{"action": "list", "scope": "repository"})
-	if len(l.Rooms) != 2 || l.Rooms[0].Room != "lounge" || l.Rooms[1].Room != "release" || !l.Rooms[1].Joined || l.Rooms[1].Members != 1 {
+	if len(l.Rooms) != 2 || l.Rooms[0].Room != "watercooler" || l.Rooms[1].Room != "release" || !l.Rooms[1].Joined || l.Rooms[1].Members != 1 {
 		t.Errorf("list = %+v", l)
 	}
-	w := testutil.Call[joined](t, b, "lounge_who", nil)
-	if got := roomNames(w.Rooms); !slices.Equal(got, []string{"user:lounge", "repository:lounge", "repository:release", "shared:lounge"}) {
+	w := testutil.Call[joined](t, b, "watercooler_who", nil)
+	if got := roomNames(w.Rooms); !slices.Equal(got, []string{"user:watercooler", "repository:watercooler", "repository:release", "shared:watercooler"}) {
 		t.Errorf("who rooms = %v", got)
 	}
 	if lv := testutil.Call[roomOut](t, b, "chat_room", map[string]any{"action": "leave", "scope": "repository", "room": "release"}); lv.Joined == nil || *lv.Joined {
@@ -65,7 +65,7 @@ func TestChatRoom(t *testing.T) {
 		"invalid action":                        {"action": "delete", "room": "x"},
 		"give the room name":                    {"action": "join"},
 		`no room named "missing" in scope user`: {"action": "join", "room": "missing"},
-		"lounge cannot be left":                 {"action": "leave", "room": "lounge"},
+		"watercooler cannot be left":            {"action": "leave", "room": "watercooler"},
 		"invalid room name":                     {"action": "create", "room": "a b"},
 		"cannot use scope branch":               {"action": "list", "scope": "branch"},
 	} {

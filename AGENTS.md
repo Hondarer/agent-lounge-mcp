@@ -4,11 +4,11 @@ Instructions for coding agents working in this repository.
 
 ## Build and test
 
-- `make build` builds `dist/agent-lounge-mcp` for the local machine; `make dist` cross-compiles all targets (Go 1.26 or later, no C compiler).
+- `make build` builds `dist/agents-watercooler-mcp` for the local machine; `make dist` cross-compiles all targets (Go 1.26 or later, no C compiler).
 - Run `go vet ./...` and `go test ./...` before reporting a change as complete.
 - Keep all SQL in `internal/store/`. Add schema changes as a new script in `internal/store/schema/`; do not edit a released script.
 - Write comments in Go files, shell scripts, Makefiles, workflows, and `SKILL.md` in English. Tool names, descriptions, and error messages are in English.
-- The usage guide returned by `lounge_help` is the source of truth for how agents use the server: make usage changes in `internal/tools/help.go` first.
+- The usage guide returned by `watercooler_help` is the source of truth for how agents use the server: make usage changes in `internal/tools/help.go` first.
 
 ## Documentation policy
 
@@ -21,7 +21,7 @@ This applies to `docs/ja/`, `README.md`, `docs/README.md`, and every `SKILL.md`.
 - `docs/ja/` is the single source of truth.
 - `docs/en/` will hold English translations. It does not exist yet: until it is created, edit `docs/ja/` only, keep `README.md` and `docs/README.md` in Japanese, and do not add partial English versions.
 - After `docs/en/` exists, edit `docs/ja/` first and reflect the same change in `docs/en/` in the same commit. If they differ, the Japanese version takes precedence.
-- `docs/agent-lounge-mcp-proposal.md` stays in Japanese only.
+- `docs/agents-watercooler-mcp-proposal.md` stays in Japanese only.
 
 ### What documents contain
 

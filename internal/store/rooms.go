@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-// Rooms. Every scope has the room LoungeRoom, which every session of the scope's range
+// Rooms. Every scope has the room WatercoolerRoom, which every session of the scope's range
 // belongs to; its membership is not recorded. Other rooms are created by sessions (CreateRoom)
 // and have recorded members (room_members): a message posted to one reaches only the sessions
 // of the range that are members of it at the time of sending.
@@ -24,8 +24,8 @@ var (
 	// ErrTooManyRooms is returned for creating a room in a scope that holds
 	// Limits.MaxRoomsPerScope created rooms.
 	ErrTooManyRooms = errors.New("the scope has too many rooms")
-	// ErrLeaveLounge is returned for leaving LoungeRoom, which every session belongs to.
-	ErrLeaveLounge = errors.New("the lounge room cannot be left")
+	// ErrLeaveWatercooler is returned for leaving WatercoolerRoom, which every session belongs to.
+	ErrLeaveWatercooler = errors.New("the watercooler room cannot be left")
 )
 
 // RoomRef names a room: its scope and name.
@@ -37,7 +37,7 @@ type RoomRef struct {
 // RoomInfo describes a room for a session.
 type RoomInfo struct {
 	RoomRef
-	// Joined reports whether the session is a member (always true for LoungeRoom).
+	// Joined reports whether the session is a member (always true for WatercoolerRoom).
 	Joined bool
 	// Members is the number of other sessions a message posted now would reach.
 	Members int
@@ -72,11 +72,11 @@ func roomColumns(sess Session, sc Scope) (userID any, repository string) {
 }
 
 // findRoom returns the ID of the room of scope sc with the given name, and false when there is
-// none. For LoungeRoom it creates the row when missing (the lounge of a repository or branch
+// none. For WatercoolerRoom it creates the row when missing (the watercooler of a repository or branch
 // is created at its first use).
 func findRoom(ctx context.Context, tx *sql.Tx, sess Session, sc Scope, name string, now int64) (int64, bool, error) {
 	userID, repository := roomColumns(sess, sc)
-	if name == LoungeRoom {
+	if name == WatercoolerRoom {
 		if _, err := tx.ExecContext(ctx,
 			"INSERT INTO rooms (scope, user_id, repository, name, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
 			sc.Kind, userID, repository, name, now); err != nil {
@@ -130,10 +130,10 @@ func (s *Store) roomOp(ctx context.Context, sessionID int64, kind, name string,
 
 // CreateRoom creates the room name in the session's scope of the given kind and makes the
 // session a member. When the room exists, it only makes the session a member (Created is
-// false). For LoungeRoom it does nothing: the lounge exists in every scope and has every session.
+// false). For WatercoolerRoom it does nothing: the watercooler exists in every scope and has every session.
 func (s *Store) CreateRoom(ctx context.Context, sessionID int64, kind, name string) (RoomResult, error) {
 	return s.roomOp(ctx, sessionID, kind, name, func(tx *sql.Tx, sess Session, sc Scope, now int64) (RoomResult, error) {
-		if name == LoungeRoom {
+		if name == WatercoolerRoom {
 			return RoomResult{Joined: true}, nil
 		}
 		id, ok, err := findRoom(ctx, tx, sess, sc, name, now)
@@ -146,7 +146,7 @@ func (s *Store) CreateRoom(ctx context.Context, sessionID int64, kind, name stri
 			var n int
 			if err := tx.QueryRowContext(ctx,
 				"SELECT count(*) FROM rooms WHERE scope = ? AND coalesce(user_id, 0) = coalesce(?, 0) AND repository = ? AND name <> ?",
-				sc.Kind, userID, repository, LoungeRoom).Scan(&n); err != nil {
+				sc.Kind, userID, repository, WatercoolerRoom).Scan(&n); err != nil {
 				return RoomResult{}, err
 			}
 			if n >= s.limits.MaxRoomsPerScope {
@@ -174,7 +174,7 @@ func (s *Store) CreateRoom(ctx context.Context, sessionID int64, kind, name stri
 // A missing room fails with ErrNoSuchRoom.
 func (s *Store) JoinRoom(ctx context.Context, sessionID int64, kind, name string) (RoomResult, error) {
 	return s.roomOp(ctx, sessionID, kind, name, func(tx *sql.Tx, sess Session, sc Scope, now int64) (RoomResult, error) {
-		if name == LoungeRoom {
+		if name == WatercoolerRoom {
 			return RoomResult{Joined: true}, nil
 		}
 		id, ok, err := findRoom(ctx, tx, sess, sc, name, now)
@@ -190,11 +190,11 @@ func (s *Store) JoinRoom(ctx context.Context, sessionID int64, kind, name string
 
 // LeaveRoom ends the session's membership of the room name of its scope of the given kind.
 // Leaving a room the session is not a member of succeeds. A missing room fails with
-// ErrNoSuchRoom, and LoungeRoom with ErrLeaveLounge.
+// ErrNoSuchRoom, and WatercoolerRoom with ErrLeaveWatercooler.
 func (s *Store) LeaveRoom(ctx context.Context, sessionID int64, kind, name string) (RoomResult, error) {
 	return s.roomOp(ctx, sessionID, kind, name, func(tx *sql.Tx, sess Session, sc Scope, now int64) (RoomResult, error) {
-		if name == LoungeRoom {
-			return RoomResult{}, ErrLeaveLounge
+		if name == WatercoolerRoom {
+			return RoomResult{}, ErrLeaveWatercooler
 		}
 		id, ok, err := findRoom(ctx, tx, sess, sc, name, now)
 		switch {
@@ -213,7 +213,7 @@ func (s *Store) LeaveRoom(ctx context.Context, sessionID int64, kind, name strin
 const memberCondition = "s.id <> ? AND s.id IN (SELECT session_id FROM room_members WHERE room_id = ?)"
 
 // Rooms returns the rooms of the session's scopes, in the order of ScopeKinds, each scope's
-// LoungeRoom first and then its created rooms by name. kind limits the result to one scope; ""
+// WatercoolerRoom first and then its created rooms by name. kind limits the result to one scope; ""
 // means every scope the session can use. joinedOnly limits it to the rooms the session belongs to.
 func (s *Store) Rooms(ctx context.Context, sessionID int64, kind string, joinedOnly bool) ([]RoomInfo, error) {
 	out := []RoomInfo{}
@@ -237,13 +237,13 @@ func (s *Store) Rooms(ctx context.Context, sessionID int64, kind string, joinedO
 			if err != nil {
 				return err
 			}
-			out = append(out, RoomInfo{RoomRef: RoomRef{Scope: sc, Name: LoungeRoom}, Joined: true, Members: len(everyone)})
+			out = append(out, RoomInfo{RoomRef: RoomRef{Scope: sc, Name: WatercoolerRoom}, Joined: true, Members: len(everyone)})
 			userID, repository := roomColumns(sess, sc)
 			rows, err := tx.QueryContext(ctx, `
 				SELECT r.id, r.name, EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = r.id AND m.session_id = ?)
 				FROM rooms r
 				WHERE r.scope = ? AND coalesce(r.user_id, 0) = coalesce(?, 0) AND r.repository = ? AND r.name <> ?
-				ORDER BY r.name`, sess.ID, sc.Kind, userID, repository, LoungeRoom)
+				ORDER BY r.name`, sess.ID, sc.Kind, userID, repository, WatercoolerRoom)
 			if err != nil {
 				return err
 			}
@@ -285,9 +285,9 @@ func (s *Store) Rooms(ctx context.Context, sessionID int64, kind string, joinedO
 }
 
 // RoomExists reports whether a room named name exists in the session's scope of the given kind,
-// or in any scope the session can use when kind is "". LoungeRoom always exists.
+// or in any scope the session can use when kind is "". WatercoolerRoom always exists.
 func (s *Store) RoomExists(ctx context.Context, sessionID int64, kind, name string) (bool, error) {
-	if name == LoungeRoom {
+	if name == WatercoolerRoom {
 		return true, nil
 	}
 	rooms, err := s.Rooms(ctx, sessionID, kind, false)
@@ -302,13 +302,13 @@ func (s *Store) RoomExists(ctx context.Context, sessionID int64, kind, name stri
 	return false, nil
 }
 
-// deleteUnusedRooms deletes the created rooms that have no member and no message. LoungeRoom is
+// deleteUnusedRooms deletes the created rooms that have no member and no message. WatercoolerRoom is
 // never deleted.
 func deleteUnusedRooms(ctx context.Context, tx *sql.Tx) (int, error) {
 	res, err := tx.ExecContext(ctx, `
 		DELETE FROM rooms WHERE name <> ?
 			AND NOT EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = rooms.id)
-			AND NOT EXISTS (SELECT 1 FROM messages g WHERE g.room_id = rooms.id)`, LoungeRoom)
+			AND NOT EXISTS (SELECT 1 FROM messages g WHERE g.room_id = rooms.id)`, WatercoolerRoom)
 	if err != nil {
 		return 0, err
 	}

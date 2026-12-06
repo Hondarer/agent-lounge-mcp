@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
 )
 
 // Addresses name sessions in tool input and output (to, address, reply_to, recipients,

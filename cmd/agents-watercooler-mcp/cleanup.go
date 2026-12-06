@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // startCleanup runs the periodic cleanup of the store in the background: once at once, then

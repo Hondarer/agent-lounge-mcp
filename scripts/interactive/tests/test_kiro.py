@@ -56,7 +56,7 @@ class KiroAdapterTest(unittest.TestCase):
         by_capability = {}
         for rule in rules:
             by_capability.setdefault(rule["capability"], []).append(rule)
-        self.assertEqual(by_capability["mcp"][0]["match"], ["agent-lounge/*"])
+        self.assertEqual(by_capability["mcp"][0]["match"], ["agents-watercooler/*"])
         self.assertIn({"capability": "fs_read", "match": [f"{self.root}/**"], "effect": "allow"}, rules)
         self.assertEqual(by_capability["fs_write"][0]["match"], [f"{self.root}/**"])
         self.assertTrue(any(rule["capability"] == "fs_read" and rule["match"] == ["/etc/hostname"]

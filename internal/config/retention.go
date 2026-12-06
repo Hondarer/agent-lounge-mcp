@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // RetentionOverride holds the supplied items. Nil items inherit their defaults.

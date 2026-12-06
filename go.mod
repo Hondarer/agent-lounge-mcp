@@ -1,4 +1,4 @@
-module github.com/hondarer/agent-lounge-mcp
+module github.com/hondarer/agents-watercooler-mcp
 
 go 1.26.0
 

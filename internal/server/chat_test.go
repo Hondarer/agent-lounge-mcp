@@ -9,8 +9,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 type joined struct {
@@ -61,7 +61,7 @@ func clients(t *testing.T, names ...string) []*mcp.ClientSession {
 	var out []*mcp.ClientSession
 	for _, name := range names {
 		cs := testutil.Connect(t, s.MCP, nil)
-		testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": name, "agent": name + "-agent"})
+		testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": name, "agent": name + "-agent"})
 		out = append(out, cs)
 	}
 	return out
@@ -79,19 +79,19 @@ func TestJoinAndWho(t *testing.T) {
 	s, _ := newServer(t)
 	alice := testutil.Connect(t, s.MCP, nil)
 
-	j := testutil.Call[joined](t, alice, "lounge_join", map[string]any{"name": "alice", "agent": "claude-code@host-a"})
-	if j.Name != "alice" || j.Agent != "claude-code@host-a" || j.User != "local" || j.Resumed || !slices.Equal(roomNames(j.Rooms), []string{"user:lounge", "shared:lounge"}) || unreadOf(t, j.Unread) != 0 {
+	j := testutil.Call[joined](t, alice, "watercooler_join", map[string]any{"name": "alice", "agent": "claude-code@host-a"})
+	if j.Name != "alice" || j.Agent != "claude-code@host-a" || j.User != "local" || j.Resumed || !slices.Equal(roomNames(j.Rooms), []string{"user:watercooler", "shared:watercooler"}) || unreadOf(t, j.Unread) != 0 {
 		t.Fatalf("join = %+v", j)
 	}
 
 	bob := testutil.Connect(t, s.MCP, nil)
-	auto := testutil.Call[joined](t, bob, "lounge_join", nil)
+	auto := testutil.Call[joined](t, bob, "watercooler_join", nil)
 	if !strings.HasPrefix(auto.Name, "session-") {
 		t.Errorf("generated name = %q", auto.Name)
 	}
 
-	w := testutil.Call[who](t, alice, "lounge_who", nil)
-	if len(w.Sessions) != 2 || !slices.Equal(roomNames(w.Rooms), []string{"user:lounge", "shared:lounge"}) {
+	w := testutil.Call[who](t, alice, "watercooler_who", nil)
+	if len(w.Sessions) != 2 || !slices.Equal(roomNames(w.Rooms), []string{"user:watercooler", "shared:watercooler"}) {
 		t.Fatalf("who = %+v", w)
 	}
 	for _, sess := range w.Sessions {
@@ -105,41 +105,41 @@ func TestJoinRejectsInvalidArguments(t *testing.T) {
 	s, _ := newServer(t)
 	cs := testutil.Connect(t, s.MCP, nil)
 	for _, name := range []string{"has space", "日本。", strings.Repeat("a", 65), "a/b"} {
-		if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": name}); !strings.Contains(msg, "invalid name") {
+		if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": name}); !strings.Contains(msg, "invalid name") {
 			t.Errorf("name %q: %s", name, msg)
 		}
 	}
-	if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "ok", "agent": strings.Repeat("a", 129)}); !strings.Contains(msg, "too long") {
+	if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "ok", "agent": strings.Repeat("a", 129)}); !strings.Contains(msg, "too long") {
 		t.Errorf("long agent: %s", msg)
 	}
 	// A failed join leaves the connection not joined.
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "lounge_join") {
+	if msg := testutil.CallErr(t, cs, "watercooler_who", nil); !strings.Contains(msg, "watercooler_join") {
 		t.Errorf("who after failed joins: %s", msg)
 	}
 }
 
-// Every tool but lounge_help, lounge_join and lounge_info needs a session_key. A call
+// Every tool but watercooler_help, watercooler_join and watercooler_info needs a session_key. A call
 // without one fails with the guidance to join (not a schema error), and the reason key_missing.
 func TestToolsRequireJoin(t *testing.T) {
 	s, _ := newServer(t)
 	cs := testutil.Connect(t, s.MCP, nil)
 	for _, name := range toolNames {
-		if name == "lounge_help" || name == "lounge_join" || name == "lounge_info" {
+		if name == "watercooler_help" || name == "watercooler_join" || name == "watercooler_info" {
 			continue
 		}
 		msg, reason := callFails(t, cs, name, keyToolArgs[name])
-		if reason != tools.ReasonKeyMissing || !strings.Contains(msg, "session_key") || !strings.Contains(msg, "lounge_join") ||
-			!strings.Contains(msg, "lounge_help") || !strings.Contains(msg, "name used before") {
+		if reason != tools.ReasonKeyMissing || !strings.Contains(msg, "session_key") || !strings.Contains(msg, "watercooler_join") ||
+			!strings.Contains(msg, "watercooler_help") || !strings.Contains(msg, "name used before") {
 			t.Errorf("%s before joining: %s (reason %q)", name, msg, reason)
 		}
 	}
-	// lounge_info works without joining and reports no unread count.
-	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "lounge_info"})
+	// watercooler_info works without joining and reports no unread count.
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "watercooler_info"})
 	if err != nil || res.IsError {
-		t.Fatalf("lounge_info: %v %v", err, res)
+		t.Fatalf("watercooler_info: %v %v", err, res)
 	}
 	if strings.Contains(testutil.Text(res), "nread") {
-		t.Errorf("lounge_info before joining mentions unread: %s", testutil.Text(res))
+		t.Errorf("watercooler_info before joining mentions unread: %s", testutil.Text(res))
 	}
 }
 
@@ -153,10 +153,10 @@ func TestDirectConversation(t *testing.T) {
 	}
 
 	// Bob notices the message in the result of an unrelated tool.
-	if w := testutil.Call[who](t, bob, "lounge_who", nil); unreadOf(t, w.Unread) != 1 {
+	if w := testutil.Call[who](t, bob, "watercooler_who", nil); unreadOf(t, w.Unread) != 1 {
 		t.Errorf("bob unread = %d, want 1", *w.Unread)
 	}
-	if w := testutil.Call[who](t, carol, "lounge_who", nil); unreadOf(t, w.Unread) != 0 {
+	if w := testutil.Call[who](t, carol, "watercooler_who", nil); unreadOf(t, w.Unread) != 0 {
 		t.Errorf("carol unread = %d, want 0", *w.Unread)
 	}
 
@@ -188,13 +188,13 @@ func TestRoomConversation(t *testing.T) {
 	cs := clients(t, "alice", "bob", "carol")
 	alice, bob, carol := cs[0], cs[1], cs[2]
 
-	s := testutil.Call[sent](t, alice, "chat_send", map[string]any{"room": "lounge", "body": "hello all"})
+	s := testutil.Call[sent](t, alice, "chat_send", map[string]any{"room": "watercooler", "body": "hello all"})
 	if !slices.Equal(s.Recipients, []string{"bob", "carol"}) {
 		t.Fatalf("recipients = %v", s.Recipients)
 	}
 	for _, c := range []*mcp.ClientSession{bob, carol} {
 		in := testutil.Call[inbox](t, c, "chat_inbox", nil)
-		if len(in.Messages) != 1 || in.Messages[0].Room != "lounge" || in.Messages[0].From != "alice" || in.Messages[0].Body != "hello all" {
+		if len(in.Messages) != 1 || in.Messages[0].Room != "watercooler" || in.Messages[0].From != "alice" || in.Messages[0].Body != "hello all" {
 			t.Errorf("inbox = %+v", in)
 		}
 	}
@@ -207,10 +207,10 @@ func TestSendErrors(t *testing.T) {
 	cs := clients(t, "alice", "bob")
 	alice := cs[0]
 	for want, args := range map[string]map[string]any{
-		"not both":                              {"to": "bob", "room": "lounge", "body": "x"},
+		"not both":                              {"to": "bob", "room": "watercooler", "body": "x"},
 		"give a destination":                    {"body": "x"},
 		"must not be empty":                     {"to": "bob", "body": ""},
-		"lounge_who":                            {"to": "nobody", "body": "x"},
+		"watercooler_who":                       {"to": "nobody", "body": "x"},
 		"your own session":                      {"to": "alice", "body": "x"},
 		"no room named \"other\" in scope user": {"room": "other", "body": "x"},
 	} {
@@ -248,9 +248,9 @@ func TestUnreadLineInText(t *testing.T) {
 	alice, bob := cs[0], cs[1]
 	testutil.Call[sent](t, alice, "chat_send", map[string]any{"to": "bob", "body": "x"})
 
-	// In this order: chat_inbox reads the message that lounge_who reports.
+	// In this order: chat_inbox reads the message that watercooler_who reports.
 	for _, tc := range []struct{ name, wantLine string }{
-		{"lounge_who", "Unread messages: 1 (call chat_inbox to read them)"},
+		{"watercooler_who", "Unread messages: 1 (call chat_inbox to read them)"},
 		{"chat_inbox", "Unread messages: 0"},
 	} {
 		name, wantLine := tc.name, tc.wantLine
@@ -281,9 +281,9 @@ func TestUnreadLineInText(t *testing.T) {
 func TestRejoinContinuesSession(t *testing.T) {
 	s, _ := newServer(t)
 	alice := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, alice, "lounge_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, alice, "watercooler_join", map[string]any{"name": "alice"})
 	bob := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob", "agent": "codex"})
+	testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob", "agent": "codex"})
 	testutil.Call[sent](t, alice, "chat_send", map[string]any{"to": "bob", "body": "while you were away"})
 
 	// Bob's agent ends (its key is lost). The session and its unread message stay.
@@ -294,7 +294,7 @@ func TestRejoinContinuesSession(t *testing.T) {
 	if _, reason := callFails(t, bob2, "chat_inbox", nil); reason != tools.ReasonKeyMissing {
 		t.Errorf("inbox before rejoining: reason %q", reason)
 	}
-	j := testutil.Call[joined](t, bob2, "lounge_join", map[string]any{"name": "bob"})
+	j := testutil.Call[joined](t, bob2, "watercooler_join", map[string]any{"name": "bob"})
 	if !j.Resumed || j.Agent != "codex" || unreadOf(t, j.Unread) != 1 {
 		t.Fatalf("rejoin = %+v", j)
 	}
@@ -307,9 +307,9 @@ func TestRejoinContinuesSession(t *testing.T) {
 func TestLaterJoinTakesNameOver(t *testing.T) {
 	s, _ := newServer(t)
 	first := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, first, "lounge_join", map[string]any{"name": "worker"})
+	testutil.Call[joined](t, first, "watercooler_join", map[string]any{"name": "worker"})
 	second := testutil.Connect(t, s.MCP, nil)
-	if j := testutil.Call[joined](t, second, "lounge_join", map[string]any{"name": "worker"}); !j.Resumed {
+	if j := testutil.Call[joined](t, second, "watercooler_join", map[string]any{"name": "worker"}); !j.Resumed {
 		t.Errorf("second join = %+v", j)
 	}
 
@@ -321,9 +321,9 @@ func TestLaterJoinTakesNameOver(t *testing.T) {
 			t.Errorf("first agent after takeover: %s (reason %q)", msg, reason)
 		}
 	}
-	testutil.Call[who](t, second, "lounge_who", nil)
-	testutil.Call[joined](t, first, "lounge_join", map[string]any{"name": "worker-2"})
-	w := testutil.Call[who](t, first, "lounge_who", nil)
+	testutil.Call[who](t, second, "watercooler_who", nil)
+	testutil.Call[joined](t, first, "watercooler_join", map[string]any{"name": "worker-2"})
+	w := testutil.Call[who](t, first, "watercooler_who", nil)
 	if len(w.Sessions) != 2 {
 		t.Fatalf("who = %+v", w)
 	}
@@ -334,21 +334,21 @@ func TestLaterJoinTakesNameOver(t *testing.T) {
 	}
 }
 
-// lounge_join with the caller's own key and another name switches the join: the old join
+// watercooler_join with the caller's own key and another name switches the join: the old join
 // ends (its key becomes unknown, not taken over), and the old session keeps its messages.
 func TestJoinUnderAnotherNameSwitchesSession(t *testing.T) {
 	cs := clients(t, "alice", "bob")
 	alice, bob := cs[0], cs[1]
-	old := testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob"}).SessionKey
-	j := testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob-2", "session_key": old})
+	old := testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob"}).SessionKey
+	j := testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob-2", "session_key": old})
 	if j.SessionKey == "" || j.SessionKey == old || j.Name != "bob-2" {
 		t.Fatalf("switch = %+v", j)
 	}
-	if _, reason := callFails(t, bob, "lounge_who", map[string]any{"session_key": old}); reason != tools.ReasonKeyUnknown {
+	if _, reason := callFails(t, bob, "watercooler_who", map[string]any{"session_key": old}); reason != tools.ReasonKeyUnknown {
 		t.Errorf("old key after the switch: reason %q", reason)
 	}
 
-	w := testutil.Call[who](t, alice, "lounge_who", nil)
+	w := testutil.Call[who](t, alice, "watercooler_who", nil)
 	connected := map[string]bool{}
 	for _, sess := range w.Sessions {
 		connected[sess.Name] = sess.Connected
@@ -370,8 +370,8 @@ func TestConversationOverHTTP(t *testing.T) {
 	base := serveHTTP(t)
 	alice := testutil.ConnectHTTP(t, base+MCPPath)
 	bob := testutil.ConnectHTTP(t, base+MCPPath)
-	testutil.Call[joined](t, alice, "lounge_join", map[string]any{"name": "alice"})
-	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob"})
+	testutil.Call[joined](t, alice, "watercooler_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob"})
 
 	testutil.Call[sent](t, alice, "chat_send", map[string]any{"to": "bob", "body": "over http"})
 	// The join is remembered across the HTTP requests of one MCP session.
@@ -379,9 +379,9 @@ func TestConversationOverHTTP(t *testing.T) {
 	if len(in.Messages) != 1 || in.Messages[0].Body != "over http" || in.Messages[0].From != "alice" {
 		t.Fatalf("inbox = %+v", in)
 	}
-	testutil.Call[sent](t, bob, "chat_send", map[string]any{"room": "lounge", "body": "to the room"})
+	testutil.Call[sent](t, bob, "chat_send", map[string]any{"room": "watercooler", "body": "to the room"})
 	in = testutil.Call[inbox](t, alice, "chat_inbox", nil)
-	if len(in.Messages) != 1 || in.Messages[0].Room != "lounge" {
+	if len(in.Messages) != 1 || in.Messages[0].Room != "watercooler" {
 		t.Fatalf("inbox = %+v", in)
 	}
 }
@@ -389,13 +389,13 @@ func TestConversationOverHTTP(t *testing.T) {
 func TestJoinAndAddressNormalizedSessionName(t *testing.T) {
 	s, _ := newServer(t)
 	recipient := testutil.Connect(t, s.MCP, nil)
-	j := testutil.Call[joined](t, recipient, "lounge_join", map[string]any{"name": "レビュー担当２"})
+	j := testutil.Call[joined](t, recipient, "watercooler_join", map[string]any{"name": "レビュー担当２"})
 	if j.Name != "レビュー担当2" {
 		t.Fatalf("join name = %q", j.Name)
 	}
 
 	sender := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, sender, "lounge_join", map[string]any{"name": "sender"})
+	testutil.Call[joined](t, sender, "watercooler_join", map[string]any{"name": "sender"})
 	for _, address := range []string{"レビュー担当2", "レビュー担当２", "local/レビュー担当2", "ＬＯＣＡＬ/レビュー担当２"} {
 		out := testutil.Call[sent](t, sender, "chat_send", map[string]any{"to": address, "body": address})
 		if !slices.Equal(out.Recipients, []string{j.Name}) {
@@ -407,14 +407,14 @@ func TestJoinAndAddressNormalizedSessionName(t *testing.T) {
 	}
 
 	for _, name := range []string{"Reviewer", "reviewer"} {
-		j := testutil.Call[joined](t, testutil.Connect(t, s.MCP, nil), "lounge_join", map[string]any{"name": name})
+		j := testutil.Call[joined](t, testutil.Connect(t, s.MCP, nil), "watercooler_join", map[string]any{"name": name})
 		if j.Name != name || j.Resumed {
 			t.Errorf("join %q = %+v", name, j)
 		}
 	}
 }
 
-// roomRef is a room in the output of lounge_join, lounge_who and chat_room.
+// roomRef is a room in the output of watercooler_join, watercooler_who and chat_room.
 type roomRef struct {
 	Scope   string `json:"scope"`
 	ScopeID string `json:"scope_id"`

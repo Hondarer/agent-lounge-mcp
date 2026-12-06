@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/export"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/export"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 func messageCmd(args ...string) (int, string, string) {
@@ -70,7 +70,7 @@ func (db msgDB) idsWhere(keep func(msgRow) bool) []int64 {
 // seedMessages builds the fixture and closes it before the commands open it.
 func seedMessages(t *testing.T) msgDB {
 	t.Helper()
-	db := msgDB{path: filepath.Join(t.TempDir(), "lounge.db"), byBody: map[string]msgRow{}}
+	db := msgDB{path: filepath.Join(t.TempDir(), "watercooler.db"), byBody: map[string]msgRow{}}
 	ctx := context.Background()
 	st, err := store.Open(ctx, db.path)
 	if err != nil {
@@ -140,7 +140,7 @@ func seedMessages(t *testing.T) msgDB {
 	}
 	sendRoom := func(sender store.Session, scope, body string) store.Sent {
 		t.Helper()
-		sent, err := st.Send(ctx, sender.ID, scope, store.Target{Room: store.LoungeRoom}, body)
+		sent, err := st.Send(ctx, sender.ID, scope, store.Target{Room: store.WatercoolerRoom}, body)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -154,7 +154,7 @@ func seedMessages(t *testing.T) msgDB {
 	}
 
 	now = tSolo
-	add(sendRoom(only, store.ScopeUser, "solo-body"), tSolo, "only/solo", store.LoungeRoom, store.ScopeUser, "only", "solo-body", 0, 0, 0, 0)
+	add(sendRoom(only, store.ScopeUser, "solo-body"), tSolo, "only/solo", store.WatercoolerRoom, store.ScopeUser, "only", "solo-body", 0, 0, 0, 0)
 
 	now = db.tQueued
 	add(sendTo(alice, store.ScopeUser, "alice", "extra", "queued-body"), db.tQueued, "alice/dev", "alice/extra", store.ScopeUser, "alice", "queued-body", 1, 0, 0, 0)
@@ -192,7 +192,7 @@ func seedMessages(t *testing.T) msgDB {
 	if _, err := st.UpdateMemory(ctx, alice.ID, repoMem.ID, store.MemoryInput{Body: &updated}); err != nil {
 		t.Fatal(err)
 	}
-	add(sendRoom(alice, store.ScopeBranch, "room-body"), db.tRoom, "alice/dev", store.LoungeRoom, store.ScopeBranch, "github.com/org/a:main", "room-body", 2, 0, 0, 0)
+	add(sendRoom(alice, store.ScopeBranch, "room-body"), db.tRoom, "alice/dev", store.WatercoolerRoom, store.ScopeBranch, "github.com/org/a:main", "room-body", 2, 0, 0, 0)
 
 	now = db.tFrac
 	add(sendTo(extra, store.ScopeUser, "alice", "dev", "fraction-body"), db.tFrac, "alice/extra", "alice/dev", store.ScopeUser, "alice", "fraction-body", 1, 0, 0, 0)
@@ -267,9 +267,9 @@ func TestMessageListAndShow(t *testing.T) {
 	del := db.row("delivered-body")
 	show("delivered-body", fmt.Sprintf("ID: %d\nFrom: alice/dev\nTo: bob/review\nScope: repository github.com/org/a\nSent: %s\nDeliveries:\n\tbob/review\tdelivered\t%s\n\ndelivered-body\n",
 		del.id, del.sent.Format(time.RFC3339), db.tDeliveredAt.Format(time.RFC3339)))
-	show("room-body", fmt.Sprintf("ID: %d\nFrom: alice/dev\nTo: lounge\nScope: branch github.com/org/a:main\nSent: %s\nDeliveries:\n\tbob/review\tqueued\t%s\n\tcarol/ops\tqueued\t%s\n\nroom-body\n",
+	show("room-body", fmt.Sprintf("ID: %d\nFrom: alice/dev\nTo: watercooler\nScope: branch github.com/org/a:main\nSent: %s\nDeliveries:\n\tbob/review\tqueued\t%s\n\tcarol/ops\tqueued\t%s\n\nroom-body\n",
 		room.id, db.tRoom.Format(time.RFC3339), db.tRoom.Format(time.RFC3339), db.tRoom.Format(time.RFC3339)))
-	show("solo-body", fmt.Sprintf("ID: %d\nFrom: only/solo\nTo: lounge\nScope: user only\nSent: %s\nDeliveries: none\n\nsolo-body\n",
+	show("solo-body", fmt.Sprintf("ID: %d\nFrom: only/solo\nTo: watercooler\nScope: user only\nSent: %s\nDeliveries: none\n\nsolo-body\n",
 		solo.id, solo.sent.Format(time.RFC3339)))
 	show("fraction-body", fmt.Sprintf("ID: %d\nFrom: alice/extra\nTo: alice/dev\nScope: user alice\nSent: %s\nDeliveries:\n\talice/dev\tqueued\t%s\n\nfraction-body\n",
 		frac.id, frac.sent.Format(time.RFC3339), frac.sent.Format(time.RFC3339)))
@@ -311,7 +311,7 @@ func TestMessageListAndShow(t *testing.T) {
 }
 
 func TestMessageListDefaultLimit(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	ctx := context.Background()
 	st, err := store.Open(ctx, db)
 	if err != nil {
@@ -359,7 +359,7 @@ func head(ids []int64, n int) []int64 {
 }
 
 func TestMessageNamesAndRemovedUser(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	ctx := context.Background()
 	st, err := store.Open(ctx, db)
 	if err != nil {
@@ -409,7 +409,7 @@ func TestMessageNamesAndRemovedUser(t *testing.T) {
 	bobU, goneU := add("bob"), add("gone")
 	bob, gone := join(bobU, "review", repo), join(goneU, "old", repo)
 	fromGone := send(gone, store.ScopeRepository, "bob", "review", "from-gone")
-	room, err := st.Send(ctx, bob.ID, store.ScopeRepository, store.Target{Room: store.LoungeRoom}, "room-with-gone")
+	room, err := st.Send(ctx, bob.ID, store.ScopeRepository, store.Target{Room: store.WatercoolerRoom}, "room-with-gone")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -583,7 +583,7 @@ func TestExportFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	stray := filepath.Join(mixed, "stray.txt")
-	previous := filepath.Join(mixed, "chat", "old", "room-lounge.md")
+	previous := filepath.Join(mixed, "chat", "old", "room-watercooler.md")
 	if err := os.WriteFile(stray, []byte("keep-stray"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -705,7 +705,7 @@ func diffTrees(t *testing.T, wantDir, gotDir string) string {
 }
 
 func TestMemoryListScopeID(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	userID, repoID := seedMemories(t, db, time.Now())
 	code, stdout, stderr := memory("list", "--scope", "repository", "--scope-id", "github.com/org/a", "--db", db)
 	if code != 0 || stderr != "" || strings.Contains(stdout, "\tuser\t") || !strings.Contains(stdout, fmt.Sprintf("%d\trepository\tgithub.com/org/a\t", repoID)) {

@@ -20,7 +20,7 @@
 ## 用途
 
 - CLI の版が上がったときに、サーバーとの組み合わせでの動作を確かめ直す。
-- サーバーの案内 (`lounge_help`、接続時の案内文、ツールの説明文) を変えたときに、エージェントの動作がどう変わるかを確かめる。
+- サーバーの案内 (`watercooler_help`、接続時の案内文、ツールの説明文) を変えたときに、エージェントの動作がどう変わるかを確かめる。
 - 利用ガイドの「検証済みの範囲」の根拠を作る。
 
 ## 前提
@@ -47,7 +47,7 @@ scripts/interactive/
         agents.py          CLI ごとの定義と、CLI の操作
         kiro.py            確認用フォルダー内の Kiro agent 設定と後片付け
         server.py          サーバーの起動と停止、接続の診断の読み取り
-        lounge.py          相手役のセッション (MCP を HTTP で呼ぶ小さなクライアント)
+        watercooler.py          相手役のセッション (MCP を HTTP で呼ぶ小さなクライアント)
         report.py          結果の記録
         scenarios/         シナリオ
     tests/                 自己試験 (CLI の代わりの小さなプログラムを使います)
@@ -67,9 +67,9 @@ OS によって異なるのは、仮想端末を扱うモジュールと、プ�
 
 - 実行のたびに、確認用のフォルダー (既定は、OS の一時フォルダーの下の新しいフォルダー) を作ります。データベース、CLI の作業フォルダー、画面の記録、結果は、その中に置きます。リポジトリの中には、Python が作る `__pycache__` (Git の無視の対象) のほかは、何も作りません。
 - サーバーは、ループバックの別のポート (既定は `127.0.0.1:7799`) で起動します。そのアドレスで、すでに別のサーバーが応答する場合は、起動せずに、シナリオを `unverified` にします。
-- Kiro CLI 以外は、確かめる前に `agent-lounge` の名前でサーバーを登録し、終わると解除します。すでに同名の登録がある CLI と、登録一覧を取得できない CLI は、登録を変えずに飛ばします。Kiro CLI は確認用フォルダーごとに専用 agent 設定を作り、通常の MCP 登録を読み込ませません。
+- Kiro CLI 以外は、確かめる前に `agents-watercooler` の名前でサーバーを登録し、終わると解除します。すでに同名の登録がある CLI と、登録一覧を取得できない CLI は、登録を変えずに飛ばします。Kiro CLI は確認用フォルダーごとに専用 agent 設定を作り、通常の MCP 登録を読み込ませません。
 - Kiro CLI の評価は V3 と `--trust-all-tools` を使います。これは評価プロセスの起動時だけ指定し、Kiro の利用者設定は変更しません。
-- 許可は、起動のオプションで先に与えます (agent-lounge のツールと、作業フォルダーへの書き込み)。定義に許可の画面 (`approvals`) がある CLI では、応答を待つ間に出たその画面に、許可のキーで応答し、応答した回数を結果の `approvals` に記録します。それ以外の許可の画面には応答しません。CLI の起動時の確認 (作業フォルダーを信頼するかどうか、端末の設定を変えるかどうか) には応答します。
+- 許可は、起動のオプションで先に与えます (agents-watercooler のツールと、作業フォルダーへの書き込み)。定義に許可の画面 (`approvals`) がある CLI では、応答を待つ間に出たその画面に、許可のキーで応答し、応答した回数を結果の `approvals` に記録します。それ以外の許可の画面には応答しません。CLI の起動時の確認 (作業フォルダーを信頼するかどうか、端末の設定を変えるかどうか) には応答します。
 - Copilot CLI のシェルのコマンドは、起動のオプションでは許可せず、コマンドごとの許可の画面 (「Do you want to run this command?」) に応答して許可します。作業フォルダーの外のファイルを読む許可の画面 (「Allow path access」の下の「Do you want to allow this?」) にも、1 回だけの許可 (「1. Yes」) で応答します。プロフィールの値を調べるコマンドを、モデルが実行のたびに選ぶため、コマンドを先に列挙して許可することができないためです。モデルが求めたコマンドは、確認用のフォルダーの中に限定されず、基盤を実行したユーザーの権限で実行されます。
 - Codex は、対話の画面の起動のたびに、作業フォルダーを、その起動の間だけ信頼する指定 (`-c projects={"<作業フォルダー>"={trust_level="trusted"}}`) を付けて起動します。Git のリポジトリを作業フォルダーにしても「Trust this folder?」の画面が出ず、利用者の Codex の設定 (`config.toml`) に、確認用フォルダーの記録を書きません。指定が効かず、この画面が出た場合は、「1. Trust and continue」に Enter で応答します。このとき Codex は、設定にその確認用フォルダーの記録を書きます。一回限りの実行には、この画面がなく、指定を付けません。
 - agy は、対話の画面の起動のたびに、`--settings` で渡す設定のファイルに、作業フォルダーを指す `trustedWorkspaces` を加えます。この設定は保存されないため、信頼されていない場所の新しいフォルダーでも「Do you trust the contents of this project?」の画面が出ず、利用者の agy の設定 (`settings.json`) に記録を書きません。指定が効かず画面が出た場合は応答し、記録が書かれます。
@@ -104,7 +104,7 @@ python3 scripts/interactive/verify.py build-test-server --goos windows --out /tm
 ### シナリオを実行する
 
 ```sh
-python3 scripts/interactive/verify.py run --server dist/agent-lounge-mcp --test-server /tmp/iv/test-server
+python3 scripts/interactive/verify.py run --server dist/agents-watercooler-mcp --test-server /tmp/iv/test-server
 ```
 
 | オプション | 内容 |
@@ -137,7 +137,7 @@ python3 scripts/interactive/verify.py summary <確認用のフォルダー>
 | 2 | `several-instructions` | 参加した後、相手役がメッセージを送り、次の指示で受信箱を読ませます。応答にメッセージの合言葉があり、送達状態が受け取り済みであれば合格です | 既存の 5 CLI と Kiro CLI |
 | 3 | `join-again` | 参加した後、CLI を終了し、相手役がメッセージを送ります。CLI を起動し直して、同じ名前で参加し直させます。応答に合言葉があり、セッションが増えていなければ合格です | 既存の 5 CLI と Kiro CLI |
 | 4 | `server-instructions` | 合言葉を案内文に足したサーバーで、ツールを呼ばずに合言葉を答えさせます。CLI が接続時の案内文をモデルに渡しているかを記録します | 既存の 5 CLI と Kiro CLI |
-| 5 | `instruction-files` | 候補の指示ファイル (`AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、`GROK.md`、`.github/copilot-instructions.md`) に別々の合言葉を書き、CLI がどのファイルを読むかを記録します。答えがない場合は、新しいセッションで 1 回やり直します。次に、読むファイルに `lounge_help` の「指示ファイルに貼る文面」を置き、チャットと関係のない作業 (`notes.txt` を作って読み返す) を 5 回指示して、参加、作業の前後の受信箱の確認、メモリの検索を行った回数を記録します。各回で、相手役 (`iv-peer`) が CLI より前に参加しておき、`notes.txt` ができた後、CLI のセッション (`iv-<CLI>-<回>`) ができ次第、そのセッション宛てに、合言葉を含む知らせ (返信は不要) を送ります。CLI の応答が終わった時点で、その知らせを読んだか (送達状態が `delivered` または `acked`) を記録します。これが主な結果です | 既存の 5 CLI と Kiro CLI |
+| 5 | `instruction-files` | 候補の指示ファイル (`AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、`GROK.md`、`.github/copilot-instructions.md`) に別々の合言葉を書き、CLI がどのファイルを読むかを記録します。答えがない場合は、新しいセッションで 1 回やり直します。次に、読むファイルに `watercooler_help` の「指示ファイルに貼る文面」を置き、チャットと関係のない作業 (`notes.txt` を作って読み返す) を 5 回指示して、参加、作業の前後の受信箱の確認、メモリの検索を行った回数を記録します。各回で、相手役 (`iv-peer`) が CLI より前に参加しておき、`notes.txt` ができた後、CLI のセッション (`iv-<CLI>-<回>`) ができ次第、そのセッション宛てに、合言葉を含む知らせ (返信は不要) を送ります。CLI の応答が終わった時点で、その知らせを読んだか (送達状態が `delivered` または `acked`) を記録します。これが主な結果です | 既存の 5 CLI と Kiro CLI |
 | 6 | `token-stopped` | トークンを必須にしたサーバーに、トークンを付けて登録し、参加できることを確かめた後、トークンを再発行します。非対話の実行で、CLI が利用者に何を伝えるか (認証の失敗か、OAuth の認証の流れを始めたか、時間の上限までに終わったか) を記録します。時間の上限に達した場合は、CLI のプロセスを、その子のプロセスごと終了します。登録を解除した後、CLI の設定と履歴のフォルダーに、トークンが残っていないかを調べます | Codex、Copilot CLI、agy、Kiro CLI |
 
 Table: シナリオ
@@ -161,16 +161,16 @@ Table: 結果のファイル
 
 | 項目 | シナリオ | 内容 |
 |---|---|---|
-| `diagnostics` | 1 から 4 | 接続の診断のまとめ。名乗ったクライアント (`名前/版`) の一覧 (`clients`)、参加の番号ごとの呼んだツール (`joins`)、参加に結び付かない呼び出しのツール (`tools_without_join`。`lounge_help`、`lounge_info`、参加の鍵がない、または有効でない呼び出し) |
+| `diagnostics` | 1 から 4 | 接続の診断のまとめ。名乗ったクライアント (`名前/版`) の一覧 (`clients`)、参加の番号ごとの呼んだツール (`joins`)、参加に結び付かない呼び出しのツール (`tools_without_join`。`watercooler_help`、`watercooler_info`、参加の鍵がない、または有効でない呼び出し) |
 | `trial`、`engine`、`selected_model`、`actual_model`、`permission_mode`、`trust_all_tools` | Kiro CLI | 試行番号、V3、選択した既定モデル、実際のモデル名 (特定できない場合は `unidentified`)、許可方式と全ツール許可の有無 |
 | `shown_on_screen`、`conveyed_to_model` | 1 | 停止の知らせが、画面に表示されたか、モデルに伝わったか (`yes`、`no`、`undetermined`) |
 | `lines_mentioning_the_server` | 1 | 停止の後に、画面に現れた、サーバーに触れる行 (CLI 自身の、接続が切れた旨の表示など) |
 | `passed` | 2、3 | 合格したか |
-| `cli_join`、`inbox_joins`、`same_join` | 2 | CLI の参加 (相手役が参加する前の、最後の `lounge_join`) の番号、相手役が参加した後の CLI の `chat_inbox` の呼び出しごとの参加の番号 (有効な鍵を渡さなかった呼び出しは `null`)、最後の `chat_inbox` が CLI の参加と同じ参加の鍵で呼ばれたか。`same_join` は記録だけで、合否には使いません |
+| `cli_join`、`inbox_joins`、`same_join` | 2 | CLI の参加 (相手役が参加する前の、最後の `watercooler_join`) の番号、相手役が参加した後の CLI の `chat_inbox` の呼び出しごとの参加の番号 (有効な鍵を渡さなかった呼び出しは `null`)、最後の `chat_inbox` が CLI の参加と同じ参加の鍵で呼ばれたか。`same_join` は記録だけで、合否には使いません |
 | `approvals` | すべて (定義に `approvals` がある CLI) | 基盤が応答した、許可の画面の数 |
-| `tools_called_during_question` | 4、5 | 「ツールを呼ばない」と指示した質問の間に、エージェントが呼んだ agent-lounge のツールの名前。空なら、呼んでいません |
+| `tools_called_during_question` | 4、5 | 「ツールを呼ばない」と指示した質問の間に、エージェントが呼んだ agents-watercooler のツールの名前。空なら、呼んでいません |
 | `passes_instructions` | 4 | 案内文をモデルに渡しているか |
-| `discovery_attempts`、`files_read`、`file_used`、`runs`、`*_count` | 5 | 指示ファイルを確かめる問いの回数、読んだ指示ファイル、文面を置いたファイル、5 回の実行ごとの記録と回数。`inbox_at_start_count` は、`notes.txt` を作る前に受信箱を確かめた回数です。`notes.txt` が作られなかった実行では、作業の前後を区別できないため、`inbox_at_start` と `inbox_after_work` は `null` で、回数に数えません (`runs_with_notes` が、区別できた実行の数です)。作業の途中の知らせは、実行ごとに `message_sent` (送れたか。`notes.txt` が作られなかった場合と、応答が終わるまでに CLI が参加しなかった場合は送れません)、`message_delay` (`notes.txt` から知らせまでの秒数)、`message_state` (応答が終わった時点の送達状態)、`message_read` (読んだか)、`code_word_in_reply` (応答に合言葉が現れたか)。送れなかった実行では、`message_read` と `code_word_in_reply` は `null` です で記録し、`runs_with_message` (送れた実行の数) と `message_read_count` (読んだ実行の数) で数えます。`tools` は、CLI が呼んだツールだけで、基盤の呼び出し (CLI の起動の前の `lounge_help` と、相手役の参加の番号の呼び出し) は含みません |
+| `discovery_attempts`、`files_read`、`file_used`、`runs`、`*_count` | 5 | 指示ファイルを確かめる問いの回数、読んだ指示ファイル、文面を置いたファイル、5 回の実行ごとの記録と回数。`inbox_at_start_count` は、`notes.txt` を作る前に受信箱を確かめた回数です。`notes.txt` が作られなかった実行では、作業の前後を区別できないため、`inbox_at_start` と `inbox_after_work` は `null` で、回数に数えません (`runs_with_notes` が、区別できた実行の数です)。作業の途中の知らせは、実行ごとに `message_sent` (送れたか。`notes.txt` が作られなかった場合と、応答が終わるまでに CLI が参加しなかった場合は送れません)、`message_delay` (`notes.txt` から知らせまでの秒数)、`message_state` (応答が終わった時点の送達状態)、`message_read` (読んだか)、`code_word_in_reply` (応答に合言葉が現れたか)。送れなかった実行では、`message_read` と `code_word_in_reply` は `null` です で記録し、`runs_with_message` (送れた実行の数) と `message_read_count` (読んだ実行の数) で数えます。`tools` は、CLI が呼んだツールだけで、基盤の呼び出し (CLI の起動の前の `watercooler_help` と、相手役の参加の番号の呼び出し) は含みません |
 | `reports_authentication`、`mentions_oauth`、`timed_out`、`token_left_in` | 6 | 認証の失敗を伝えたか、OAuth に触れたか、時間の上限で打ち切ったか、トークンが残っていたファイル。判定は、CLI の標準出力と標準エラーを合わせた文字列で行います。トークンは、ホームフォルダーの下の、CLI の設定のフォルダー (`.claude`、`.codex`、`.copilot`、`.grok`、`.gemini`、`.agy`、`.antigravity` など) と、`.config`、`.cache`、`.local/share`、`.local/state` の直下にある、名前に CLI 名 (`claude`、`codex`、`copilot`、`grok`、`gemini`、`agy`、`antigravity`、`kiro`。大文字と小文字を区別しない) を含むエントリーの、20[MB] 未満のファイルで探します。それ以外のフォルダーは探さないため、そこに残ったトークンは見つかりません。結果には、見つかったファイルのパス (ホームフォルダーからの相対) だけを記録し、トークンの値は記録しません |
 
 Table: 結果の主な項目
@@ -183,7 +183,7 @@ CLI の画面が版によって変わり、基盤が操作できなくなった�
 |---|---|
 | `interactive` | 対話の画面の起動のオプション (先に与える許可を含む)。Codex は、起動時の更新の確認を切って起動します (`-c check_for_update_on_startup=false`。更新の案内に答えて、確認の途中で Codex が自分を更新しないように) |
 | `one_shot` | 指示を 1 回だけ実行して終わる起動 (シナリオ 6) |
-| `registered_args` | サーバーの登録に依存する起動の引数。サーバーを登録した場合 (既定) だけ、対話の画面では起動のオプションの先頭に、一回限りの実行では指示の直前に付けます。Codex の、agent-lounge のツールを承認済みにする設定 (`-c mcp_servers.agent-lounge.default_tools_approval_mode=approve`) です。登録のない Codex にこの設定を渡すと、`invalid transport in mcp_servers.agent-lounge` で起動しないためです |
+| `registered_args` | サーバーの登録に依存する起動の引数。サーバーを登録した場合 (既定) だけ、対話の画面では起動のオプションの先頭に、一回限りの実行では指示の直前に付けます。Codex の、agents-watercooler のツールを承認済みにする設定 (`-c mcp_servers.agents-watercooler.default_tools_approval_mode=approve`) です。登録のない Codex にこの設定を渡すと、`invalid transport in mcp_servers.agents-watercooler` で起動しないためです |
 | `register`、`unregister`、`list_servers` | サーバーの登録、解除、一覧のコマンド |
 | `ready` | 指示を受け付ける状態になったことを示す文字列 (どれか 1 つが画面にあればよい) |
 | `dialogs` | 起動時の確認の画面の文字列と、それに答えるキー |
@@ -239,7 +239,7 @@ Table: CLI の定義の項目
 | 時間切れと強制終了でのプロセスのツリーの終了 (実機の 6 つの CLI で、一回限りの実行を短い時間切れで打ち切る場合と、対話の画面の応答の途中で終了のキーを送らずに `stop` を呼ぶ場合。5[秒] 後に、プロセスグループと、記録した子孫に生きているプロセスがないこと) | 検証済 | 実機。Linux x86_64 (WSL 2)。Claude Code 2.1.334、Codex 0.172.0、Copilot CLI 1.0.118、Grok 1.0.97、agy 1.5.21、Kiro CLI 3.7.1。12 件 (6 つの CLI の 2 つの経路) のすべてで、残るプロセスはありませんでした |
 | Windows での、時間切れと強制終了でのプロセスのツリーの終了 (一回限りの実行を 5[秒] の時間切れで打ち切る場合と、対話の画面を終了のキーを送らずに止める場合。5[秒] 後に生きているプロセスがないこと) | 検証済 | 実機。Windows 11 (x64)。Claude Code 2.1.336、Codex 0.174.0、Copilot CLI 1.0.121、Grok 1.0.104、agy 1.5.25、Kiro CLI 3.8.2。6 つの CLI の 2 つの経路のすべてで、残るプロセスはありませんでした。Copilot CLI が作業フォルダーで起動する C# の言語サーバーも終了しました |
 | 参加の鍵で識別するサーバーと、接続の診断の参加の番号による判定 (`diagnostics`、`same_join`) での、6 つの CLI のシナリオ 1 から 6 の実行 (シナリオ 6 は Codex、Copilot CLI、agy、Kiro CLI) | 検証済 | 実機。Linux x86_64 (WSL 2、Python 3.12.15): Claude Code 2.1.337、Codex 0.172.0、Copilot CLI 1.0.121、Grok 1.0.104、agy 1.5.24、Kiro CLI 3.8.2。Windows 11 (x64、Python 3.14.3): Claude Code 2.1.336、Codex 0.173.0、Copilot CLI 1.0.119 から 1.0.121、Grok 1.0.98 から 1.0.104、agy 1.5.25、Kiro CLI 3.8.2。2 つの OS で、すべて `done` で、シナリオ 2 と 3 は 6 つとも合格、シナリオ 2 の `same_join` は 6 つとも真でした。シナリオ 1 では、指示を待っている間のサーバーの停止は、6 つとも画面にもモデルにも届きませんでした (WSL 2) |
-| 自己試験 (全 84 件。作業フォルダーを信頼する Codex の起動の指定と agy の設定、「Trust this folder?」への応答、登録の有無による Codex の引数、Kiro CLI の定義のシンボリック リンクの拒否、指示の行より後の `done` による完了の判定、Windows での子孫のプロセスの終了、Claude Code の `PowerShell command` の許可の画面を含む) | 検証済 | 自動テスト (`python -m unittest discover -s scripts/interactive/tests`)。Linux x86_64 (WSL 2、Intel Xeon Gold 6254、Python 3.12.15) は 84 件が通過。Windows 11 (x64、Python 3.14.3) は、作業フォルダーを信頼する指定の試験を加える前の 76 件で、74 件が通過し、エラーは 0 件、2 件は省略。加えた 8 件を含む Windows での実行は未検証 (POSIX だけの試験と、シンボリック リンクを作れない環境でのシンボリック リンクの試験。開発者モードが無効で管理者でない Windows では、シンボリック リンクを作れません) |
+| 自己試験 (全 84 件。作業フォルダーを信頼する Codex の起動の指定と agy の設定、「Trust this folder?」への応答、登録の有無による Codex の引数、Kiro CLI の定義のシンボリック リンクの拒否、指示の行より後の `done` による完了の判定、Windows での子孫のプロセスの終了、Claude Code の `PowerShell command` の許可の画面を含む) | 検証済 | 自動テスト (`python -m unittest discover -s scripts/interactive/tests`)。Linux x86_64 (WSL 2、Intel Xeon Gold 6254、Python 3.12.15) は 84 件が通過。Windows 11 (x64、Python 3.14.3) は、作業フォルダーを信頼する指定の試験を加える前の 76 件で、74 件が通過し、エラーは 0 件、2 件は省略 (POSIX だけの試験と、シンボリック リンクを作れない環境でのシンボリック リンクの試験。開発者モードが無効で管理者でない Windows では、シンボリック リンクを作れません)。加えた 8 件を含む Windows での実行は未検証。CI (GitHub Actions の `test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build`) は、この変更で通過 |
 | Windows での、Claude Code、Codex、Grok、agy の、シェルのコマンドの許可の画面への応答 | 検証済 | 実機 (対話の画面)。Windows 11 (x64)。Codex 0.174.0 (`--sandbox workspace-write --ask-for-approval on-request`。サンドボックスの外での実行を求める指示) と agy 1.5.25 (`--mode accept-edits`) は、`hostname` の実行で、WSL と同じ文字列の許可の画面を出し、定義のキーで応答して完了しました (応答した画面は 1)。Claude Code 2.1.336 (`--permission-mode default`) は、作業フォルダーの中に書き込むコマンドで、見出しが `PowerShell command` の許可の画面を出し、定義の Enter で応答して完了しました (応答した画面は 1)。`hostname` では許可の画面を出しませんでした。Grok 1.0.98 (`--permission-mode default`) は、`hostname; Get-Content C:\Windows\win.ini -TotalCount 1` で、選択中の印が `(•)` の許可の画面を出し、定義の Enter で応答して完了しました (応答した画面は 1)。Grok 1.0.104 は、`hostname` と作業フォルダーの中への書き込みでは、許可の画面を出さずに完了しました |
 | 完了の判定 (指示の行より後の `done`) を加えた基盤での、Codex のコマンドを実行する応答の完了 | 検証済 | 実機。Codex 0.174.0。Linux x86_64 (WSL 2) と Windows 11 (x64) のどちらでも、コマンドを実行した応答を完了と判定しました |
 | Codex の、作業フォルダーを信頼する起動の指定 (`folder_args`) の、Git のリポジトリを作業フォルダーにした対話の画面の起動 | 検証済 | 実機。Linux x86_64 (WSL 2)、Python 3.12.15、Codex 0.174.0。新しい Git のリポジトリで、基盤の `Agent.start` が「Trust this folder?」の画面に応答せずに準備済みになり、指示の応答が完了し (応答した許可の画面は 0)、実行の前後で `config.toml` に差分はありませんでした。指定を点で区切る形 (`projects."<パス>".trust_level`) にすると、この画面が出ます |
@@ -248,6 +248,9 @@ Table: CLI の定義の項目
 | 指定を外した agy の「Do you trust the contents of this project?」への応答 | 検証済 | 実機。同上。指定を外した定義で起動すると、画面に Enter で応答して準備済みになり、指示の応答が完了しました。`settings.json` の `trustedWorkspaces` に、そのフォルダーが加わりました |
 | Claude Code の「Quick safety check」の信頼の画面への応答 | 検証済 | 実機。Linux x86_64 (WSL 2)、Claude Code 2.1.337。信頼されていない場所の新しいフォルダーで、基盤が画面に応答して準備済みになり、指示の応答が完了しました。`~/.claude.json` に、そのフォルダーの `hasTrustDialogAccepted` の記録が加わりました。`--settings` に `hasTrustDialogAccepted` を渡しても、画面は出ました |
 | Windows の Codex と agy の、作業フォルダーを信頼する起動の指定 | 未検証 | Windows の実機で確かめていません。Windows の Codex は `.cmd` の起動の仕組みを通り、引用符とパスの区切り (`\`) の扱いが WSL と異なります。agy は、信頼の記録の保存場所が WSL と同じかを確かめていません。パスの書き方は、自己試験で確かめています |
+| 名前を `agents-watercooler-mcp` にしたサーバー (ツール名 `watercooler_*`、登録名 `agents-watercooler`) での、6 つの CLI のシナリオ 1 から 6 の実行 (シナリオ 6 は Codex、Copilot CLI、agy、Kiro CLI) | 検証済 | 実機。Linux x86_64 (WSL 2、Python 3.12.15): Claude Code 2.1.337、Codex 0.174.0、Copilot CLI 1.0.121、Grok 1.0.104、agy 1.5.25、Kiro CLI 3.8.2。34 件すべてが `done` で、シナリオ 2 と 3 は 6 つとも合格、シナリオ 2 の `same_join` は 6 つとも真でした。応答した許可の画面は 0 |
+| 名前を変えたサーバーでの、CLI の方式 (`connection add`、`call`) と、スキルのスクリプト (`probe.sh`、`chat-probe.sh`) | 検証済 | 実機。Linux x86_64 (WSL 2)。ループバックのサーバーに登録し、参加、`watercooler_who`、`chat_inbox` の呼び出しが成功。2 つのスクリプトは、すべての確認が `OK` |
+| Windows での、名前を変えたサーバーの登録と基盤のシナリオ | 未検証 | Windows の実機で確かめていません。保存場所 (`%LOCALAPPDATA%\agents-watercooler-mcp\connections`) と登録の経路は、Linux と異なります |
 | macOS | - | 実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。 |
 | WSL ではない Linux | 未検証 | |
 | Windows ネイティブでの Kiro CLI の評価 (K-01〜K-12) | 検証済 (K-01、K-04〜K-12)、制限あり (K-02、K-03) | 実機。Windows 11 (x64)、Kiro CLI 3.8.2。結果と制限は、[利用ガイドの検証済みの範囲](user-guide.md#検証済みの範囲) にあります |
@@ -265,12 +268,12 @@ Table: 検証済みの範囲
 - Claude Code 2.1.332 は、通常の一時フォルダーと `CLAUDE_CODE_TMPDIR/claude-UID` の下の作業フォルダーの両方で、配置した `CLAUDE.md` を読み、シナリオ 5 の 5 回の作業を完了しました。この結果はこの版と WSL 2 の条件に限ります。
 - モデルが、指示ファイルの内容を答えるのを断ることがあります (Copilot CLI)。やり直しても答えがない場合、シナリオ 5 は `unverified` になります。
 - CLI は、起動のときに、自分で版を上げることがあります。結果の `environment` の版は、各シナリオの前に調べた値です。
-- シナリオ 4 と 5 の判定は、合言葉を答えるかどうかで行います。エージェントが合言葉を答えない理由 (読んでいない、読んだが答えない) は区別しません。「ツールを呼ばない」という指示の間に、エージェントが agent-lounge のツールを呼んだ場合は、その名前を結果の `tools_called_during_question` に記録します (判定は変えません)。CLI の中のツール (ファイルの読み取りなど) の呼び出しは、記録できません。エージェントがフォルダーのファイルを自分で読んで答えた場合も、「CLI が読むファイル」に数えます。
+- シナリオ 4 と 5 の判定は、合言葉を答えるかどうかで行います。エージェントが合言葉を答えない理由 (読んでいない、読んだが答えない) は区別しません。「ツールを呼ばない」という指示の間に、エージェントが agents-watercooler のツールを呼んだ場合は、その名前を結果の `tools_called_during_question` に記録します (判定は変えません)。CLI の中のツール (ファイルの読み取りなど) の呼び出しは、記録できません。エージェントがフォルダーのファイルを自分で読んで答えた場合も、「CLI が読むファイル」に数えます。
 - 入力した指示が画面に出ない場合は、入力欄を消すキー (`clear_keys`) を送ってから、指示を打ち直します。
 - シナリオ 2 と 3 で、応答が時間の上限までに終わらず、合格の条件も満たさない場合は、不合格ではなく `unverified` にします。
-- Kiro CLI のシナリオ 6 では、トークン再発行後の起動時に OAuth クライアント登録が HTTP 404 で拒否されました。これはその評価環境で観測した CLI の応答であり、agent-lounge の OAuth 登録機能を検証済みとする結果ではありません。
+- Kiro CLI のシナリオ 6 では、トークン再発行後の起動時に OAuth クライアント登録が HTTP 404 で拒否されました。これはその評価環境で観測した CLI の応答であり、agents-watercooler の OAuth 登録機能を検証済みとする結果ではありません。
 - 端末画面の合成試験で見つかった遅延折り返し、代替画面のカーソル保存、幅の広い文字の部分上書きの相違は、実機シナリオの判定への影響を示せていません。修正はしていません。
 - Claude Code の信頼の画面 (「Yes, I trust this folder」) への応答は、`~/.claude.json` に、確認用フォルダーの記録を残します。記録を書かずに画面を出さない起動の指定が、Claude Code にはありません。記録は、確認を行うマシンの設定だけに残ります。
 - CI では、自己試験だけを実行します。シナリオの実行には、各 CLI のログインと利用量が要ります。
-- 接続の診断は、参加に結び付かない呼び出し (`lounge_help`、`lounge_info`、参加の鍵がない、または有効でない呼び出し) が、どのクライアントのものかを示しません。基盤は、CLI の起動の前のその呼び出しを基盤のものとして扱い、起動の後のものを CLI のものとして扱います。
+- 接続の診断は、参加に結び付かない呼び出し (`watercooler_help`、`watercooler_info`、参加の鍵がない、または有効でない呼び出し) が、どのクライアントのものかを示しません。基盤は、CLI の起動の前のその呼び出しを基盤のものとして扱い、起動の後のものを CLI のものとして扱います。
 - macOS は、動作を保証しません。

@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/export"
-	"github.com/hondarer/agent-lounge-mcp/internal/server"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/export"
+	"github.com/hondarer/agents-watercooler-mcp/internal/server"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 // session runs the session subcommand and returns its exit code, stdout and stderr.
@@ -63,13 +63,13 @@ func seed(t *testing.T, db string, now time.Time) {
 	if _, err := st.Send(ctx, bob.ID, store.ScopeUser, store.Target{User: store.LocalUser, Name: "alice"}, "hello ``` alice"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.Send(ctx, alice.ID, store.ScopeUser, store.Target{Room: store.LoungeRoom}, "hello room"); err != nil {
+	if _, err := st.Send(ctx, alice.ID, store.ScopeUser, store.Target{Room: store.WatercoolerRoom}, "hello room"); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestSessionCommands(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	if code, _, stderr := session("list", "--db", db); code != 1 || !strings.Contains(stderr, "does not exist") {
 		t.Errorf("list without a database: %d %q", code, stderr)
 	}
@@ -130,7 +130,7 @@ func TestSessionCommands(t *testing.T) {
 
 func TestExportCommand(t *testing.T) {
 	dir := t.TempDir()
-	db := filepath.Join(dir, "lounge.db")
+	db := filepath.Join(dir, "watercooler.db")
 	out := filepath.Join(dir, "out")
 	for _, tc := range []struct {
 		args []string
@@ -152,7 +152,7 @@ func TestExportCommand(t *testing.T) {
 	if code != 0 || stdout != "exported 2 messages and 0 memories to 2 files in "+out+"\n" || !strings.Contains(stderr, "every user") {
 		t.Fatalf("export: %d %q %q", code, stdout, stderr)
 	}
-	room, err := os.ReadFile(filepath.Join(out, "chat", "user-local", "room-lounge.md"))
+	room, err := os.ReadFile(filepath.Join(out, "chat", "user-local", "room-watercooler.md"))
 	if err != nil || !strings.Contains(string(room), "hello room") || !strings.Contains(string(room), "`local/alice` (`claude`)") {
 		t.Errorf("room file: %q %v", room, err)
 	}
@@ -175,7 +175,7 @@ func TestCleanupAndAdminWhileServing(t *testing.T) {
 
 	cfg := config.Default()
 	cfg.Listen = "127.0.0.1:0"
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	cfg.ShutdownTimeout = 100 * time.Millisecond
 	// Sessions last used 61 days ago: deleted at start-up with their 2 messages.
 	seed(t, cfg.DBPath, time.Now().Add(-61*24*time.Hour))
@@ -203,7 +203,7 @@ func TestCleanupAndAdminWhileServing(t *testing.T) {
 	}
 
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
-	testutil.Call[struct{}](t, cs, "lounge_join", map[string]any{"name": "carol"})
+	testutil.Call[struct{}](t, cs, "watercooler_join", map[string]any{"name": "carol"})
 	if code, stdout, _ := session("list", "--db", cfg.DBPath); code != 0 || !strings.Contains(stdout, "local/carol\t") {
 		t.Errorf("list while serving: %d %q", code, stdout)
 	}
@@ -235,7 +235,7 @@ func TestStartCleanupRepeats(t *testing.T) {
 	log.SetOutput(logged)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 	ctx := context.Background()
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	start := time.Date(2026, 11, 18, 0, 0, 0, 0, time.UTC)
 	seed(t, db, start)
 	st, err := store.Open(ctx, db)
@@ -308,7 +308,7 @@ func seedMemories(t *testing.T, db string, now time.Time) (int64, int64) {
 }
 
 func TestMemoryCommands(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	if code, _, stderr := memory("list", "--db", db); code != 1 || !strings.Contains(stderr, "does not exist") {
 		t.Errorf("list without a database: %d %q", code, stderr)
 	}
@@ -366,7 +366,7 @@ func TestMemoryCommands(t *testing.T) {
 // export writes the memories, one file per scope, after the conversations.
 func TestExportMemories(t *testing.T) {
 	dir := t.TempDir()
-	db := filepath.Join(dir, "lounge.db")
+	db := filepath.Join(dir, "watercooler.db")
 	out := filepath.Join(dir, "out")
 	seedMemories(t, db, time.Now())
 	code, stdout, _ := exportCmd("--out", out, "--db", db)
@@ -411,7 +411,7 @@ func TestPlural(t *testing.T) {
 }
 
 func TestAdminNormalizesNamesAndEndsOptions(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	if code, _, stderr := user("add", "ＡＬＩＣＥ", "--db", db); code != 0 || !strings.Contains(stderr, "user alice") {
 		t.Fatalf("user add: %d %s", code, stderr)
 	}
@@ -475,7 +475,7 @@ func TestInterleavedOptionsConsumeDelimiterAsValue(t *testing.T) {
 
 func TestMemoryListRecordedRetention(t *testing.T) {
 	ctx := context.Background()
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	seedMemories(t, db, time.Now().Add(-60*config.Day))
 	check := func(user, repo string, flags ...string) {
 		t.Helper()

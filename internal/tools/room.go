@@ -8,8 +8,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // Room actions of chat_room.
@@ -24,7 +24,7 @@ func registerRoom(r *Registry, d *Deps) {
 	add(r, groupChat, &mcp.Tool{
 		Name:  toolRoom,
 		Title: "Create, join, leave or list rooms",
-		Description: "Manage the rooms of a scope. Every scope has the room lounge, which reaches every session of the scope and cannot be left. " +
+		Description: "Manage the rooms of a scope. Every scope has the room watercooler, which reaches every session of the scope and cannot be left. " +
 			"Other rooms are for topics: a message posted to one reaches only its members. " +
 			"action create makes a room and joins you (an existing room is only joined); join and leave change your membership; " +
 			"list returns the rooms of a scope, or of every scope you can use when scope is omitted, with whether you joined and how many sessions a post would reach. " +
@@ -52,7 +52,7 @@ type RoomRef struct {
 // RoomListEntry is one room in the result of chat_room list.
 type RoomListEntry struct {
 	RoomRef
-	Joined  bool `json:"joined" jsonschema:"true when you are a member (always true for lounge)"`
+	Joined  bool `json:"joined" jsonschema:"true when you are a member (always true for watercooler)"`
 	Members int  `json:"members" jsonschema:"number of other sessions a message posted now would reach"`
 }
 
@@ -63,7 +63,7 @@ type RoomOutput struct {
 	Room    string          `json:"room,omitempty" jsonschema:"room name after normalization; absent for list"`
 	Created *bool           `json:"created,omitempty" jsonschema:"for create: true when the room was made, false when it existed. Absent for other actions"`
 	Joined  *bool           `json:"joined,omitempty" jsonschema:"for create, join and leave: whether you are a member after the action"`
-	Rooms   []RoomListEntry `json:"rooms,omitempty" jsonschema:"for list: the rooms, by scope, lounge first and then by name"`
+	Rooms   []RoomListEntry `json:"rooms,omitempty" jsonschema:"for list: the rooms, by scope, watercooler first and then by name"`
 	unreadField
 }
 
@@ -109,10 +109,10 @@ func (d *Deps) chatRoom(ctx context.Context, req *mcp.CallToolRequest, in RoomIn
 	switch {
 	case errors.Is(err, store.ErrNoSuchRoom):
 		return nil, RoomOutput{}, noRoomError(room, scope)
-	case errors.Is(err, store.ErrLeaveLounge):
-		return nil, RoomOutput{}, fmt.Errorf("%s cannot be left: every session of the scope belongs to it", store.LoungeRoom)
+	case errors.Is(err, store.ErrLeaveWatercooler):
+		return nil, RoomOutput{}, fmt.Errorf("%s cannot be left: every session of the scope belongs to it", store.WatercoolerRoom)
 	case errors.Is(err, store.ErrTooManyRooms):
-		return nil, RoomOutput{}, fmt.Errorf("scope %s already has %d rooms besides %s, the limit of this server: post to an existing room (see action %s)", scope, d.Cfg.MaxRoomsPerScope, store.LoungeRoom, roomList)
+		return nil, RoomOutput{}, fmt.Errorf("scope %s already has %d rooms besides %s, the limit of this server: post to an existing room (see action %s)", scope, d.Cfg.MaxRoomsPerScope, store.WatercoolerRoom, roomList)
 	case err != nil:
 		return nil, RoomOutput{}, scopeError(err, scope)
 	}
@@ -129,7 +129,7 @@ func roomRef(r store.RoomRef) RoomRef {
 	return RoomRef{Scope: r.Scope.Kind, ScopeID: r.Scope.ID, Room: r.Name}
 }
 
-// joinedRooms returns the rooms the session belongs to, for lounge_join and lounge_who.
+// joinedRooms returns the rooms the session belongs to, for watercooler_join and watercooler_who.
 func (d *Deps) joinedRooms(ctx context.Context, sessionID int64) ([]RoomRef, error) {
 	rooms, err := d.Store.Rooms(ctx, sessionID, "", true)
 	if err != nil {

@@ -11,8 +11,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 // rpcResponse is a JSON-RPC response, as the tests read it.
@@ -137,22 +137,22 @@ func TestProtocolVersions(t *testing.T) {
 				t.Errorf("negotiated %+v", r)
 			}
 			name := "sdk-" + strings.ReplaceAll(v, "-", "")
-			testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": name})
-			testutil.Call[sent](t, cs, "chat_send", map[string]any{"room": "lounge", "body": "hello"})
+			testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": name})
+			testutil.Call[sent](t, cs, "chat_send", map[string]any{"room": "watercooler", "body": "hello"})
 			testutil.Call[inbox](t, cs, "chat_inbox", nil)
 
 			raw := "raw-" + strings.ReplaceAll(v, "-", "")
-			res, j := rawCall(t, base, v, "lounge_join", map[string]any{"name": raw})
+			res, j := rawCall(t, base, v, "watercooler_join", map[string]any{"name": raw})
 			key, _ := j.StructuredContent["session_key"].(string)
 			if j.IsError || key == "" || res.Header.Get("Mcp-Session-Id") != "" {
-				t.Fatalf("raw lounge_join: %+v, session %q", j, res.Header.Get("Mcp-Session-Id"))
+				t.Fatalf("raw watercooler_join: %+v, session %q", j, res.Header.Get("Mcp-Session-Id"))
 			}
-			if _, w := rawCall(t, base, v, "lounge_who", map[string]any{"session_key": key}); w.IsError {
-				t.Errorf("raw lounge_who: %+v", w)
+			if _, w := rawCall(t, base, v, "watercooler_who", map[string]any{"session_key": key}); w.IsError {
+				t.Errorf("raw watercooler_who: %+v", w)
 			}
-			_, m := rawCall(t, base, v, "lounge_who", nil)
+			_, m := rawCall(t, base, v, "watercooler_who", nil)
 			if !m.IsError || m.Meta[tools.ReasonMetaKey] != tools.ReasonKeyMissing {
-				t.Errorf("raw lounge_who without a key: %+v", m)
+				t.Errorf("raw watercooler_who without a key: %+v", m)
 			}
 		})
 	}

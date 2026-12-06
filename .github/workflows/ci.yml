@@ -54,6 +54,6 @@ jobs:
         run: make dist
       - uses: actions/upload-artifact@v7
         with:
-          name: agent-lounge-mcp-${{ github.sha }}
+          name: agents-watercooler-mcp-${{ github.sha }}
           path: dist/
           retention-days: 14

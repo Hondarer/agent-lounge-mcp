@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 func TestBranchScopeEndToEnd(t *testing.T) {
@@ -38,27 +38,27 @@ func TestBranchScopeEndToEnd(t *testing.T) {
 	}
 
 	// Invalid branch value is rejected with guidance.
-	if msg := testutil.CallErr(t, alice, "lounge_join", map[string]any{
+	if msg := testutil.CallErr(t, alice, "watercooler_join", map[string]any{
 		"name": "alice", "origin": "github.com/org/repo", "branch": "* main",
 	}); !strings.Contains(msg, "git branch --show-current") {
 		t.Errorf("invalid branch error: %q", msg)
 	}
 
-	j := testutil.Call[branchJoined](t, alice, "lounge_join", map[string]any{
+	j := testutil.Call[branchJoined](t, alice, "watercooler_join", map[string]any{
 		"name": "alice", "origin": "https://github.com/Org/Repo.git", "branch": "Feature/X\n",
 	})
 	if j.Repository != "github.com/org/repo" || j.Branch != "feature/x" || j.Hint != "" {
 		t.Fatalf("alice join = %+v", j)
 	}
-	testutil.Call[branchJoined](t, bob, "lounge_join", map[string]any{
+	testutil.Call[branchJoined](t, bob, "watercooler_join", map[string]any{
 		"name": "bob", "origin": "git@github.com:org/repo.git", "branch": "feature/x",
 	})
-	testutil.Call[branchJoined](t, carol, "lounge_join", map[string]any{
+	testutil.Call[branchJoined](t, carol, "watercooler_join", map[string]any{
 		"name": "carol", "origin": "github.com/org/repo", "branch": "main",
 	})
 
-	// lounge_who reports top-level branch, each session's branch, and shared branch scope.
-	w := testutil.Call[branchWho](t, alice, "lounge_who", nil)
+	// watercooler_who reports top-level branch, each session's branch, and shared branch scope.
+	w := testutil.Call[branchWho](t, alice, "watercooler_who", nil)
 	if w.Branch != "feature/x" || len(w.Scopes) != 4 || w.Scopes[2].Scope != "branch" || w.Scopes[2].ID != "github.com/org/repo:feature/x" {
 		t.Fatalf("who = %+v", w)
 	}
@@ -72,7 +72,7 @@ func TestBranchScopeEndToEnd(t *testing.T) {
 
 	// Branch room reaches bob (same branch) and not carol (other branch).
 	sent := testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{
-		"room": "lounge", "scope": "branch", "body": "only feat",
+		"room": "watercooler", "scope": "branch", "body": "only feat",
 	})
 	if sent.Scope != "branch" || sent.ScopeID != "github.com/org/repo:feature/x" || !slices.Equal(sent.Recipients, []string{"bob"}) {
 		t.Errorf("branch send = %+v", sent)
@@ -97,14 +97,14 @@ func TestBranchScopeEndToEnd(t *testing.T) {
 	}
 
 	// Clearing branch via location-only join disables branch scope with guidance.
-	j = testutil.Call[branchJoined](t, alice, "lounge_join", map[string]any{
+	j = testutil.Call[branchJoined](t, alice, "watercooler_join", map[string]any{
 		"name": "alice", "origin": "github.com/org/repo",
 	})
 	if j.Branch != "" || !strings.Contains(j.Hint, "git branch --show-current") {
 		t.Errorf("location-only join = %+v", j)
 	}
 	if msg := testutil.CallErr(t, alice, "chat_send", map[string]any{
-		"room": "lounge", "scope": "branch", "body": "fail",
+		"room": "watercooler", "scope": "branch", "body": "fail",
 	}); !strings.Contains(msg, "git branch --show-current") || !strings.Contains(msg, "detached HEAD") {
 		t.Errorf("branch send without branch = %q", msg)
 	}

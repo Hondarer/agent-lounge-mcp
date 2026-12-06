@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
-// presence maps session keys to the lounge sessions they joined.
+// presence maps session keys to the watercooler sessions they joined.
 //
-// lounge_join returns a session key (session_key), and every tool that acts as a session
+// watercooler_join returns a session key (session_key), and every tool that acts as a session
 // takes it as an argument: the key, not the MCP connection, tells the server who calls. The Go
 // SDK serves protocol 2026-07-28 only on its stateless HTTP handler, which keeps no state for
 // each connection (see server.Handler), so a join cannot be bound to a connection. An agent
@@ -22,18 +22,18 @@ import (
 // bound to the user of the request that got it: a key passed by another user is unknown.
 //
 // The keys live in memory only, not in the database, so the schema does not change. After a
-// server restart every key is unknown, and the agent calls lounge_join again with the same
+// server restart every key is unknown, and the agent calls watercooler_join again with the same
 // name, which continues the session with its unread messages (they are in the database).
 //
 // One session has at most one live key (its join). A join ends:
 //   - when the same user joins with the session's name again without the key: the later join
 //     takes the session over, and the old key reports that (ReasonTakenOver);
-//   - when the key's holder passes the key to lounge_join: to another name (switching) or to the
+//   - when the key's holder passes the key to watercooler_join: to another name (switching) or to the
 //     same name (a profile update). The old key becomes unknown;
 //   - when the session is deleted from the database: the key reports that (ReasonSessionDeleted);
 //   - after cfg.ConnectionIdle without a call that passes the key (0: never). A call in
 //     progress, such as a waiting chat_inbox, stops the time. The server cannot tell that an
-//     agent's CLI ended, so a join stays (and lounge_who shows the session connected) until
+//     agent's CLI ended, so a join stays (and watercooler_who shows the session connected) until
 //     then.
 type presence struct {
 	mu sync.Mutex
@@ -98,17 +98,17 @@ func newPresence(now func() time.Time, idle time.Duration) *presence {
 }
 
 // Reason codes. A failed call because of its session key has its code in the _meta of the
-// result under ReasonMetaKey. The CLI mode (agent-lounge-mcp call) decides from the code, not
+// result under ReasonMetaKey. The CLI mode (agents-watercooler-mcp call) decides from the code, not
 // from the error text, whether to join again by itself: it does for ReasonKeyUnknown only.
 const (
 	// ReasonMetaKey is the key of the reason code in the _meta of a tool result.
-	ReasonMetaKey = "agent-lounge-mcp/reason"
+	ReasonMetaKey = "agents-watercooler-mcp/reason"
 	// ReasonKeyMissing: the call passed no session_key.
 	ReasonKeyMissing = "key_missing"
 	// ReasonKeyUnknown: the key is not a live key of the user (its join ended after the idle
 	// time, the server restarted, it belongs to another user, or it is wrong).
 	ReasonKeyUnknown = "key_unknown"
-	// ReasonTakenOver: a later lounge_join of the user with the same name took the session over.
+	// ReasonTakenOver: a later watercooler_join of the user with the same name took the session over.
 	ReasonTakenOver = "taken_over"
 	// ReasonSessionDeleted: the session was deleted from the database.
 	ReasonSessionDeleted = "session_deleted"
@@ -249,7 +249,7 @@ func (p *presence) check(j *join) error {
 var errJoinEnded = errors.New("join ended")
 
 // bind joins user as sess with a new key and returns the join. oldKey is the session_key passed
-// to lounge_join, if any: when it is a live key of user, its join ends (switching to another
+// to watercooler_join, if any: when it is a live key of user, its join ends (switching to another
 // name, or a profile update under the same one) and the key becomes unknown. Another key's
 // live join of sess ends as taken over. A key of oldKey that is not live is ignored: the
 // agent joins as it would without one.

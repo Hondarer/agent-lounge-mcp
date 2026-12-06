@@ -9,8 +9,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 // waitInbox is the result of chat_inbox with the waiting field.
@@ -74,7 +74,7 @@ func waitServer(t *testing.T, waitMax time.Duration, names ...string) (*Server, 
 	var cs []*mcp.ClientSession
 	for _, name := range names {
 		c := testutil.Connect(t, s.MCP, nil)
-		testutil.Call[joined](t, c, "lounge_join", map[string]any{"name": name})
+		testutil.Call[joined](t, c, "watercooler_join", map[string]any{"name": name})
 		cs = append(cs, c)
 	}
 	return s, cs
@@ -89,7 +89,7 @@ func TestInboxWaitReceivesMessage(t *testing.T) {
 	s, cs := waitServer(t, 10*time.Second, "alice", "bob")
 	alice, bob := cs[0], cs[1]
 
-	for _, args := range []map[string]any{{"to": "bob", "body": "direct"}, {"room": "lounge", "body": "to the room"}} {
+	for _, args := range []map[string]any{{"to": "bob", "body": "direct"}, {"room": "watercooler", "body": "to the room"}} {
 		ch := callAsync(context.Background(), bob, "chat_inbox", map[string]any{"wait_seconds": 10})
 		waitingCalls(t, s, 1)
 		testutil.Call[sent](t, alice, "chat_send", args)
@@ -178,7 +178,7 @@ func TestInboxWaitTakenOver(t *testing.T) {
 	waitingCalls(t, s, 1)
 
 	second := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, second, "lounge_join", map[string]any{"name": "worker"})
+	testutil.Call[joined](t, second, "watercooler_join", map[string]any{"name": "worker"})
 	res := receive(t, ch)
 	if !res.IsError || !strings.Contains(testutil.Text(res), "took the session over") {
 		t.Errorf("waiting call after takeover: %s", testutil.Text(res))

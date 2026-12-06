@@ -1,4 +1,4 @@
-// Package connection keeps the servers registered for the CLI mode (agent-lounge-mcp tools and
+// Package connection keeps the servers registered for the CLI mode (agents-watercooler-mcp tools and
 // call, for agents that cannot use MCP) and sends their MCP requests.
 //
 // There is no background process: every command reads the registration, sends its requests
@@ -8,7 +8,7 @@
 //	<dir>/registrations/NAME/registration.json      URL, token and time of registration
 //	<dir>/registrations/NAME/p-<hex>.json           one participant (--as): its session key,
 //	                                                and the arguments and name of its last
-//	                                                successful lounge_join
+//	                                                successful watercooler_join
 //	<dir>/registrations/NAME/p-<hex>.lock           lock of that participant
 //
 // <hex> is the participant name in hexadecimal UTF-8, so that names differing only in case stay
@@ -32,18 +32,18 @@ import (
 	"slices"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/ownerdir"
+	"github.com/hondarer/agents-watercooler-mcp/internal/ownerdir"
 )
 
 // EnvName selects the registration when --connection is not given.
-const EnvName = "AGENT_LOUNGE_CONNECTION"
+const EnvName = "AGENTS_WATERCOOLER_CONNECTION"
 
 // EnvDir replaces the default folder of the registrations.
-const EnvDir = "AGENT_LOUNGE_CONNECTION_DIR"
+const EnvDir = "AGENTS_WATERCOOLER_CONNECTION_DIR"
 
 const (
-	registrationFormat = "agent-lounge-mcp registration 1"
-	participantFormat  = "agent-lounge-mcp participant 1"
+	registrationFormat = "agents-watercooler-mcp registration 1"
+	participantFormat  = "agents-watercooler-mcp participant 1"
 	registrationFile   = "registration.json"
 	registrationsDir   = "registrations"
 )
@@ -56,7 +56,7 @@ var ErrNotRegistered = errors.New("not registered")
 // ErrExists is returned when adding a registration whose name is taken.
 var ErrExists = errors.New("already registered")
 
-// Name returns the registration name to use when none is given: AGENT_LOUNGE_CONNECTION, or
+// Name returns the registration name to use when none is given: AGENTS_WATERCOOLER_CONNECTION, or
 // "default".
 func Name() string {
 	if name := os.Getenv(EnvName); name != "" {
@@ -112,12 +112,12 @@ type Participant struct {
 	As string `json:"as"`
 	// Key is the session key of the participant's join, or "".
 	Key string `json:"session_key,omitempty"`
-	// Name is the session name of the last successful lounge_join.
+	// Name is the session name of the last successful watercooler_join.
 	Name string `json:"name,omitempty"`
-	// Join holds the arguments of the last successful lounge_join, without session_key: the
+	// Join holds the arguments of the last successful watercooler_join, without session_key: the
 	// CLI joins again with them when the server no longer knows the key.
 	Join json.RawMessage `json:"join,omitempty"`
-	// Joined is the time of the last successful lounge_join.
+	// Joined is the time of the last successful watercooler_join.
 	Joined time.Time `json:"joined,omitzero"`
 }
 
@@ -157,7 +157,7 @@ func Add(r *Registration) error {
 	}
 	if exists, err := Exists(r.Name); err != nil || exists {
 		if err == nil {
-			err = fmt.Errorf("connection %q is %w; remove it first with agent-lounge-mcp connection remove --name %s", r.Name, ErrExists, r.Name)
+			err = fmt.Errorf("connection %q is %w; remove it first with agents-watercooler-mcp connection remove --name %s", r.Name, ErrExists, r.Name)
 		}
 		return err
 	}

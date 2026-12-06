@@ -630,7 +630,7 @@ func TestMemoryAdminAndExport(t *testing.T) {
 // work.
 func TestMigrateVersion4(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 	s, err := openUnmigrated(path)
 	if err != nil {
 		t.Fatal(err)
@@ -647,7 +647,7 @@ func TestMigrateVersion4(t *testing.T) {
 	}
 	_, err = s.db.ExecContext(ctx, `
 		INSERT INTO users (id, name, token_hash, created_at) VALUES (1, 'local', 'none:local', 10);
-		INSERT INTO rooms (id, scope, user_id, repository, name, created_at) VALUES (2, 'user', 1, '', 'lounge', 11);
+		INSERT INTO rooms (id, scope, user_id, repository, name, created_at) VALUES (2, 'user', 1, '', 'watercooler', 11);
 		INSERT INTO sessions (id, user_id, name, agent, created_at, last_seen_at) VALUES (1, 1, 'alice', 'claude', 12, 20), (2, 1, 'bob', '', 13, 21);
 		INSERT INTO messages (id, scope, scope_id, sender_session_id, to_session_id, room_id, body, sent_at, sender_agent) VALUES
 			(1, 'user', 'local', 1, 2, NULL, 'direct', 30, 'claude');

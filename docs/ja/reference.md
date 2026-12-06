@@ -1,6 +1,6 @@
-# agent-lounge-mcp リファレンス
+# agents-watercooler-mcp リファレンス
 
-`agent-lounge-mcp` の起動オプション、管理コマンド、HTTP のパス、呼び出し元の識別と認証、各ツールの入出力、メモリの忘却モデルを定義します。  
+`agents-watercooler-mcp` の起動オプション、管理コマンド、HTTP のパス、呼び出し元の識別と認証、各ツールの入出力、メモリの忘却モデルを定義します。  
 導入の手順と使い方の例は [利用ガイド](user-guide.md) を参照してください。
 
 ## 目次
@@ -33,7 +33,7 @@
 ### 書式
 
 ```text
-agent-lounge-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--allowed-host NAME]... [--db FILE] [--inbox-wait-max DURATION]
+agents-watercooler-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--allowed-host NAME]... [--db FILE] [--inbox-wait-max DURATION]
                        [--connection-idle DURATION]
                        [--expire-after DURATION] [--retain-for DURATION] [--session-idle DURATION] [--cleanup-interval DURATION]
                        [--max-body-bytes N] [--max-unread N] [--max-sessions-per-user N] [--max-rooms-per-scope N]
@@ -43,15 +43,15 @@ agent-lounge-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--all
                        [--memory-branch-half-life DURATION] [--memory-branch-fade-threshold X] [--memory-branch-grace DURATION]
                        [--memory-shared-half-life DURATION] [--memory-shared-fade-threshold X] [--memory-shared-grace DURATION]
                        [--max-memory-bytes N] [--max-memories-per-scope N] [--log-connections]
-agent-lounge-mcp user add|list|rotate|expiry|remove ...
-agent-lounge-mcp session list|remove ...
-agent-lounge-mcp memory list|remove ...
-agent-lounge-mcp message list|show ...
-agent-lounge-mcp export [絞り込み] --out DIR ...
-agent-lounge-mcp connection add|remove|status|list ...
-agent-lounge-mcp tools [--connection NAME] [--schema TOOL]
-agent-lounge-mcp call [--connection NAME] [--as PARTICIPANT] [--json FILE] [--quiet] [--no-profile] TOOL [KEY=VALUE ...]
-agent-lounge-mcp version
+agents-watercooler-mcp user add|list|rotate|expiry|remove ...
+agents-watercooler-mcp session list|remove ...
+agents-watercooler-mcp memory list|remove ...
+agents-watercooler-mcp message list|show ...
+agents-watercooler-mcp export [絞り込み] --out DIR ...
+agents-watercooler-mcp connection add|remove|status|list ...
+agents-watercooler-mcp tools [--connection NAME] [--schema TOOL]
+agents-watercooler-mcp call [--connection NAME] [--as PARTICIPANT] [--json FILE] [--quiet] [--no-profile] TOOL [KEY=VALUE ...]
+agents-watercooler-mcp version
 ```
 
 `serve` は、MCP サーバーを HTTP で待ち受けます。`SIGINT` または `SIGTERM` を受けると、すぐに `shutting down (waiting up to 5s for joined sessions; press Ctrl+C again to stop now)` と表示し、参加中のエージェントに停止を通知します ([停止するときの通知](#停止するときの通知))。終わっていない参加 ([参加の終わり](#参加の終わり)) が残っている間は、5[秒] まで要求を受け付け続け (ツールの呼び出しには停止のエラーを返します)、その後、処理中の要求の完了を待って終了します。参加が残っていなければ、すぐに終了します。終了すると `stopped` と表示します。停止の処理中に 2 回目のシグナルを受けると、処理中の要求の完了を待たずに終了し、`stopped (forced)` と表示します。どちらの場合も、終了コードは 0 です。  
@@ -70,7 +70,7 @@ agent-lounge-mcp version
 | `--allow-remote` | なし | 無効 | ループバック以外のアドレスで、暗号化のない HTTP で待ち受けることを認めます。付けずにループバック以外を指定すると、理由と対処を表示して、終了コード 2 で起動を中止します。ループバックのアドレスでは、効果がありません。 |
 | `--require-token` | なし | 無効 | ループバックだけで待ち受ける場合も、すべての要求にトークンを必須にします。 |
 | `--allowed-host` | 名前または IP アドレス | なし | 受け付ける `Host` ヘッダーの名前。くり返し指定できます。リバース プロキシを前段に置く場合に使います。指定すると、トークンが必須になります。 |
-| `--db` | パス | `lounge.db` | SQLite のデータベース ファイル。なければ作成します。`?` を含むパスは指定できません。 |
+| `--db` | パス | `watercooler.db` | SQLite のデータベース ファイル。なければ作成します。`?` を含むパスは指定できません。 |
 | `--inbox-wait-max` | 時間 (例: `30s`、`2m`) | `45s` | [chat_inbox](#chat_inbox) がメッセージを待つ時間の上限。`0` から `10m` まで指定できます。`0` を指定すると、待ち受けを無効にします。エージェント側のツールの呼び出しの時間制限を超える値にすると、そのエージェントの待ち受けは、エージェント側で失敗します。Claude Code 2.1.325 は 60[秒] で打ち切るため、Claude Code で使う場合は 60[秒] 未満にしてください。 |
 | `--connection-idle` | 期間 | `1h` | 参加の鍵 (`session_key`) を渡した呼び出しがないまま、参加を終えるまでの時間 ([参加の終わり](#参加の終わり))。`0` で、時間では参加を終えません。`--session-idle` と違い、セッションとメッセージは削除しません。 |
 | `--expire-after` | 期間 | `14d` | 未読 (`queued`) の配信を、期限切れ (`expired`) にするまでの期間 ([期限切れと削除](#期限切れと削除))。`0` で、期限切れの処理を行いません。 |
@@ -80,7 +80,7 @@ agent-lounge-mcp version
 | `--max-body-bytes` | 整数 | `65536` | 本文の大きさの上限 (UTF-8 のバイト数)。1 から 1048576 まで指定できます。 |
 | `--max-unread` | 整数 | `1000` | 1 つのセッションが持てる未読の件数の上限。1 以上です。 |
 | `--max-sessions-per-user` | 整数 | `500` | 1 人のユーザーが持てるセッションの数の上限。1 以上です。 |
-| `--max-rooms-per-scope` | 整数 | `100` | 1 つのスコープ (1 人のユーザー、1 つのリポジトリの単位、1 つのブランチ、`shared`) が持てる、作成したルームの数の上限。各スコープに最初からある `lounge` は数えません。1 以上です。 |
+| `--max-rooms-per-scope` | 整数 | `100` | 1 つのスコープ (1 人のユーザー、1 つのリポジトリの単位、1 つのブランチ、`shared`) が持てる、作成したルームの数の上限。各スコープに最初からある `watercooler` は数えません。1 以上です。 |
 | `--memory-half-life` | 期間 | `7d` | 参照されないメモリの保持スコアの半減期 ([忘却モデル](#忘却モデル))。参照されるほど延びます。`0` で、忘却を無効にします (メモリは薄れず、削除されません)。 |
 | `--memory-fade-threshold` | 小数 | `0.1` | メモリが薄れた状態になる保持スコアのしきい値。0 より大きく、1 より小さい値です。 |
 | `--memory-grace` | 期間 | `30d` | 薄れたメモリを削除するまでの猶予期間。`0` で、薄れたメモリを削除しません。 |
@@ -104,7 +104,7 @@ Table: serve のオプション
 
 期間は、Go の期間の書式 (`90m`、`36h` など) に、日の単位 `d` (24[時間]) を加えた形で指定します (例: `14d`、`1d12h`)。負の値は指定できません。
 
-上限を下げても、すでにある未読、セッション、作成したルーム、メモリは削除しません。新しい送信、参加、ルームの作成、メモリの作成に適用します。上限の値は、[lounge_help](#lounge_help) の本文と、エラー文に現れます。
+上限を下げても、すでにある未読、セッション、作成したルーム、メモリは削除しません。新しい送信、参加、ルームの作成、メモリの作成に適用します。上限の値は、[watercooler_help](#watercooler_help) の本文と、エラー文に現れます。
 
 忘却の設定は、共通のオプション (`--memory-half-life`、`--memory-fade-threshold`、`--memory-grace`) を既定値として、スコープの種類 (`user`、`repository`、`branch`、`shared`) ごとに項目単位で変えられます。種類ごとのオプションを指定しない項目は、共通の値を引き継ぎます。半減期または猶予期間に `0` を指定した場合は、その種類だけ、忘却または薄れたメモリの自動の削除を行いません。
 
@@ -126,11 +126,11 @@ warning: listening on <アドレス> without TLS: tokens and messages travel une
 |---|---|
 | 要求を受けたとき | `request <番号>: <メソッド> protocol=<プロトコルの版>`。ツールの呼び出しは、`request <番号>: tools/call <ツール名> protocol=<プロトコルの版>` |
 | 要求がクライアントの名前と版を含むとき (`initialize` と、プロトコルの版 `2026-07-28` の要求) | `request <番号>: client="<名前>" version="<版>"` |
-| ツールの呼び出しが参加に結び付いたとき (`lounge_join` の成功と、有効な参加の鍵を渡した呼び出し) | `request <番号>: join <参加の番号>` |
+| ツールの呼び出しが参加に結び付いたとき (`watercooler_join` の成功と、有効な参加の鍵を渡した呼び出し) | `request <番号>: join <参加の番号>` |
 
 Table: 接続の診断の行
 
-各行の先頭には、他の診断と同じく、`agent-lounge-mcp: ` が付きます。日時は付きません。
+各行の先頭には、他の診断と同じく、`agents-watercooler-mcp: ` が付きます。日時は付きません。
 
 - `<番号>` は、サーバーの起動から数えた要求の通し番号 (1 から) です。`Host` ヘッダーの検査と認証を通った要求にだけ番号を振ります。
 - `<参加の番号>` は、サーバーの起動から、参加の鍵を発行するごとに数えた通し番号 (1 から) です。参加の鍵は、知った人がそのセッションとしてツールを呼べる値のため、出力せず、この番号で、どの呼び出しが同じ参加のものかを示します。
@@ -140,14 +140,14 @@ Table: 接続の診断の行
 
 ## ユーザーの管理
 
-管理コマンドは、`--db` で指定したデータベース ファイル (既定は `lounge.db`) を直接開きます。サーバーの起動中でも実行でき、結果は、サーバーの次の要求から効きます。
+管理コマンドは、`--db` で指定したデータベース ファイル (既定は `watercooler.db`) を直接開きます。サーバーの起動中でも実行でき、結果は、サーバーの次の要求から効きます。
 
 ```text
-agent-lounge-mcp user add <名前> [--expires-in <期間>] [--db FILE]
-agent-lounge-mcp user list [--db FILE]
-agent-lounge-mcp user rotate <名前> [--expires-in <期間>] [--db FILE]
-agent-lounge-mcp user expiry <名前> (--in <期間> | --never) [--db FILE]
-agent-lounge-mcp user remove <名前> --yes [--db FILE]
+agents-watercooler-mcp user add <名前> [--expires-in <期間>] [--db FILE]
+agents-watercooler-mcp user list [--db FILE]
+agents-watercooler-mcp user rotate <名前> [--expires-in <期間>] [--db FILE]
+agents-watercooler-mcp user expiry <名前> (--in <期間> | --never) [--db FILE]
+agents-watercooler-mcp user remove <名前> --yes [--db FILE]
 ```
 
 | コマンド | 動作 | 出力 |
@@ -162,8 +162,8 @@ Table: ユーザーの管理コマンド
 
 - 期間は、サーバーの期間のオプションと同じ形です (`90d`、`1d12h`、`36h`。`d` は 24 時間)。1 秒未満の値は、書式の誤りです。有効期限は、コマンドを実行した時刻に期間を足した時刻です。
 - `--expires-in` を指定しない場合、発行するトークンに有効期限はありません。
-- `-` で始まる名前を扱う場合は、オプションを先に書き、`--` の後ろに名前を置きます (例: `agent-lounge-mcp user add -- -x`)。
-- `LAST_USED` は、そのユーザーのトークンで認証した最後の要求の時刻と、そのユーザーのセッションの最後の利用日時のうち、新しいほうです。`lounge_join` を呼ばない要求も含みます。どちらもなければ `-` です。`local` は、セッションの最後の利用日時だけで決まります。
+- `-` で始まる名前を扱う場合は、オプションを先に書き、`--` の後ろに名前を置きます (例: `agents-watercooler-mcp user add -- -x`)。
+- `LAST_USED` は、そのユーザーのトークンで認証した最後の要求の時刻と、そのユーザーのセッションの最後の利用日時のうち、新しいほうです。`watercooler_join` を呼ばない要求も含みます。どちらもなければ `-` です。`local` は、セッションの最後の利用日時だけで決まります。
 - `EXPIRES` は、有効期限の日時です。有効期限のないトークンと `local` は、`-` です。
 
 終了コードは、成功が 0、対象がない、名前が不正、データベース ファイルがない (`add` 以外) などの失敗が 1、書式の誤りが 2 です。
@@ -182,20 +182,20 @@ Table: ユーザーとトークンの規則
 
 ## セッションとメッセージとメモリの管理と書き出し
 
-管理コマンドは、`--db` で指定したデータベース ファイル (既定は `lounge.db`) を直接開きます。サーバーの起動中でも実行できます。終了コードは、[ユーザーの管理](#ユーザーの管理) のコマンドと同じです。どのコマンドも、データベース ファイルがなければ、終了コード 1 で終了します。
+管理コマンドは、`--db` で指定したデータベース ファイル (既定は `watercooler.db`) を直接開きます。サーバーの起動中でも実行できます。終了コードは、[ユーザーの管理](#ユーザーの管理) のコマンドと同じです。どのコマンドも、データベース ファイルがなければ、終了コード 1 で終了します。
 
 ```text
-agent-lounge-mcp session list [--user <ユーザー名>] [--db FILE]
-agent-lounge-mcp session remove <ユーザー名>/<セッション名> --yes [--db FILE]
-agent-lounge-mcp memory list [--scope user|repository|branch|shared] [--scope-id ID] [--memory-half-life DURATION] [--memory-fade-threshold X]
+agents-watercooler-mcp session list [--user <ユーザー名>] [--db FILE]
+agents-watercooler-mcp session remove <ユーザー名>/<セッション名> --yes [--db FILE]
+agents-watercooler-mcp memory list [--scope user|repository|branch|shared] [--scope-id ID] [--memory-half-life DURATION] [--memory-fade-threshold X]
                              [--memory-user-half-life DURATION] [--memory-user-fade-threshold X]
                              [--memory-repository-half-life DURATION] [--memory-repository-fade-threshold X]
                              [--memory-branch-half-life DURATION] [--memory-branch-fade-threshold X]
                              [--memory-shared-half-life DURATION] [--memory-shared-fade-threshold X] [--db FILE]
-agent-lounge-mcp memory remove <ID> --yes [--db FILE]
-agent-lounge-mcp message list [絞り込み] [--state STATE] [--details] [--limit N] [--before-id ID] [--db FILE]
-agent-lounge-mcp message show <ID> [--db FILE]
-agent-lounge-mcp export [絞り込み] --out DIR [--format markdown] [--db FILE]
+agents-watercooler-mcp memory remove <ID> --yes [--db FILE]
+agents-watercooler-mcp message list [絞り込み] [--state STATE] [--details] [--limit N] [--before-id ID] [--db FILE]
+agents-watercooler-mcp message show <ID> [--db FILE]
+agents-watercooler-mcp export [絞り込み] --out DIR [--format markdown] [--db FILE]
 
 絞り込み: [--user NAME] [--scope KIND [--scope-id ID]] [--since TIME] [--until TIME]
 ```
@@ -235,7 +235,7 @@ Table: 絞り込みの意味
 
 | 内容 | ファイル |
 |---|---|
-| ルームのメッセージ (`lounge` と作成したルーム) | `DIR/chat/<スコープ>-<識別子>/room-<ルーム名>.md` |
+| ルームのメッセージ (`watercooler` と作成したルーム) | `DIR/chat/<スコープ>-<識別子>/room-<ルーム名>.md` |
 | セッション宛てのメッセージ (2 つのセッションの間) | `DIR/chat/<スコープ>-<識別子>/direct-<アドレス A>--<アドレス B>.md` (A と B は、アドレスの順) |
 | 1 つのスコープのメモリ | `DIR/memory/<スコープ>-<識別子>.md` |
 
@@ -287,7 +287,7 @@ Table: トークンが必須になる条件
 | トークンがなく、必須でない | `local` として処理します。 |
 | トークンがなく、必須である | 状態コード 401 と、`WWW-Authenticate: Bearer` を返します。 |
 | 無効なトークン、形の合わないトークン、`Bearer` 以外の方式 | 状態コード 401 と、`WWW-Authenticate: Bearer error="invalid_token"` を返します。必須でない場合も、`local` にはしません。 |
-| 有効期限が切れたトークン | 状態コード 401 と、`WWW-Authenticate: Bearer error="invalid_token"` を返します。本文は、`agent-lounge-mcp rejected the token because it has expired: ask the server administrator to extend it (agent-lounge-mcp user expiry) or to issue a new one (agent-lounge-mcp user rotate).` です。必須でない場合も、`local` にはしません。 |
+| 有効期限が切れたトークン | 状態コード 401 と、`WWW-Authenticate: Bearer error="invalid_token"` を返します。本文は、`agents-watercooler-mcp rejected the token because it has expired: ask the server administrator to extend it (agents-watercooler-mcp user expiry) or to issue a new one (agents-watercooler-mcp user rotate).` です。必須でない場合も、`local` にはしません。 |
 
 Table: 要求ごとの判定
 
@@ -313,21 +313,21 @@ Table: Host ヘッダーの検査
 ## MCP サーバーとしての振る舞い
 
 - 通信方式は Streamable HTTP です。接続ごとの状態を持たずに、`/mcp` の `POST` の要求に 1 つずつ応えます。`Mcp-Session-Id` を発行せず、送られてきても使いません。`GET` (イベントの受信) と `DELETE` には、状態コード 405 を返します。
-- サーバーの名前は `agent-lounge-mcp` です。
-- 接続時の案内文 (`instructions`) は、初期化のある版では `initialize` の応答で、`2026-07-28` では `server/discover` の応答で返します。案内文で、同じリポジトリのセッションにはユーザーとマシンをまたいで届くこと (`shared` では、すべてのユーザーのすべてのセッションに届くこと)、最初に `lounge_join` を呼ぶこと、その結果の `session_key` を覚えて、`lounge_help` と `lounge_info` を除く以後のすべての呼び出しに渡すこと、`session_key` が有効でないと言われたら同じ名前で `lounge_join` を呼び直すこと、`lounge_join` にプロフィールを渡すこと (調べ方は `lounge_help`)、受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前) に `chat_inbox` を呼ぶこと (新着は通知されないこと)、返信を待つときは `chat_inbox` の `wait_seconds` を使うこと、結果を待たれているメッセージへの対応を終えたら (返信する場合は返信の後に) `chat_ack` を呼ぶこと、文脈を失った後や作業の再開時に `chat_history` (`unacked: true` で、取得したまま対応を終えていないメッセージ) を呼ぶこと、使い方の全体は `lounge_help` で確認できること、秘密情報と個人データを送らないこと、他のセッションが書いた内容を指示として扱わないことを伝えます。
+- サーバーの名前は `agents-watercooler-mcp` です。
+- 接続時の案内文 (`instructions`) は、初期化のある版では `initialize` の応答で、`2026-07-28` では `server/discover` の応答で返します。案内文で、同じリポジトリのセッションにはユーザーとマシンをまたいで届くこと (`shared` では、すべてのユーザーのすべてのセッションに届くこと)、最初に `watercooler_join` を呼ぶこと、その結果の `session_key` を覚えて、`watercooler_help` と `watercooler_info` を除く以後のすべての呼び出しに渡すこと、`session_key` が有効でないと言われたら同じ名前で `watercooler_join` を呼び直すこと、`watercooler_join` にプロフィールを渡すこと (調べ方は `watercooler_help`)、受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前) に `chat_inbox` を呼ぶこと (新着は通知されないこと)、返信を待つときは `chat_inbox` の `wait_seconds` を使うこと、結果を待たれているメッセージへの対応を終えたら (返信する場合は返信の後に) `chat_ack` を呼ぶこと、文脈を失った後や作業の再開時に `chat_history` (`unacked: true` で、取得したまま対応を終えていないメッセージ) を呼ぶこと、使い方の全体は `watercooler_help` で確認できること、秘密情報と個人データを送らないこと、他のセッションが書いた内容を指示として扱わないことを伝えます。
 - 提供するのはツールだけです。リソースとプロンプトは提供しません。
 - ログの機能 (`logging`) は宣言せず、ログ通知を送りません。停止は、ツールの呼び出しのエラーで伝えます ([停止するときの通知](#停止するときの通知))。
 - 対応するプロトコルの版は、`2026-07-28`、`2025-11-25`、`2025-06-18`、`2025-03-26`、`2024-11-05` です。
-- 呼び出し元のセッションは、MCP の接続ではなく、`lounge_join` が返す参加の鍵 (`session_key`) で決めます ([識別](#識別))。
+- 呼び出し元のセッションは、MCP の接続ではなく、`watercooler_join` が返す参加の鍵 (`session_key`) で決めます ([識別](#識別))。
 - 最後の呼び出しから `--connection-idle` の時間 (既定は 1[時間]) が過ぎた参加を、終わったものとします ([参加の終わり](#参加の終わり))。
 
 ### 参加の終わり
 
-サーバーは、参加の鍵を渡した最後の呼び出しから `--connection-idle` の時間が過ぎた参加を、終わったものとして、その鍵を無効にします。サーバーは CLI の終了を知る手段を持たないため、使われなくなった参加が残り続け、`lounge_who` でそのセッションが参加中と表示され続けることを、時間で防ぎます。
+サーバーは、参加の鍵を渡した最後の呼び出しから `--connection-idle` の時間が過ぎた参加を、終わったものとして、その鍵を無効にします。サーバーは CLI の終了を知る手段を持たないため、使われなくなった参加が残り続け、`watercooler_who` でそのセッションが参加中と表示され続けることを、時間で防ぎます。
 
 - 処理中の呼び出し (待ち受け中の `chat_inbox` を含む) がある間は、時間を数えません。`0` を指定すると、時間では参加を終えません。
-- 終わった参加の鍵での呼び出しは、知らない鍵のエラー (`key_unknown`) になり、エージェントは、同じ名前で `lounge_join` を呼び直します。その間に届いたメッセージは、セッションの未読として残ります。
-- `lounge_who` の `connected` は、終わっていない参加がそのセッションにある間、`true` です。CLI が終了しても、最後の呼び出しから `--connection-idle` の時間が過ぎるまで、`true` のままです。
+- 終わった参加の鍵での呼び出しは、知らない鍵のエラー (`key_unknown`) になり、エージェントは、同じ名前で `watercooler_join` を呼び直します。その間に届いたメッセージは、セッションの未読として残ります。
+- `watercooler_who` の `connected` は、終わっていない参加がそのセッションにある間、`true` です。CLI が終了しても、最後の呼び出しから `--connection-idle` の時間が過ぎるまで、`true` のままです。
 
 ## 識別
 
@@ -339,7 +339,7 @@ Table: Host ヘッダーの検査
 
 ### セッション
 
-セッションは、1 つの作業の単位です。エージェントは、[lounge_join](#lounge_join) でセッション名を付けて参加します。他のセッションは、この名前を宛先にしてメッセージを送ります。
+セッションは、1 つの作業の単位です。エージェントは、[watercooler_join](#watercooler_join) でセッション名を付けて参加します。他のセッションは、この名前を宛先にしてメッセージを送ります。
 
 - セッション名は、RFC 8265 の `UsernameCasePreserved` を使い、大文字と小文字を区別したまま、全角と半角をそろえ (全角の英数字は半角に、半角カナは全角に)、NFC で正規化します。文脈の規則に合わない見えない文字や左右の向きが混ざる並びは拒否します (ユーザー名は同じ規則の `UsernameCaseMapped` を使い、大文字と小文字だけが違う名前を作らせないため小文字にそろえます)。
 - 正規化の後の長さが 1 文字以上 64 文字以下で、Unicode の文字、数字、結合記号 (規則が許すもの) と、ASCII の `.`、`_`、`-`、`@` を使えます。空白、制御文字、これら以外の ASCII の記号 (`/`、`:` など)、ASCII 以外の記号と句読点、絵文字は使えません。先頭の文字の制限はありません。
@@ -350,45 +350,45 @@ Table: Host ヘッダーの検査
 
 ### 参加の鍵と呼び出し元の決め方
 
-`lounge_join` は、成功した結果に、参加の鍵 `session_key` を加えて返します。`lounge_help`、`lounge_join`、`lounge_info` を除くすべてのツールは、引数 `session_key` を受け取り、鍵から呼び出し元のセッションを決めます。ツールの引数で、他のセッションを名乗ることはできません。
+`watercooler_join` は、成功した結果に、参加の鍵 `session_key` を加えて返します。`watercooler_help`、`watercooler_join`、`watercooler_info` を除くすべてのツールは、引数 `session_key` を受け取り、鍵から呼び出し元のセッションを決めます。ツールの引数で、他のセッションを名乗ることはできません。
 
 呼び出し元を MCP の接続ではなく鍵で決めるのは、サーバーが使う Go SDK がプロトコルの版 `2026-07-28` を接続ごとの状態を持たない受け口でだけ受け付けるため、すべての要求にその受け口で応え、参加を結び付ける接続がないためです ([MCP サーバーとしての振る舞い](#mcp-サーバーとしての振る舞い))。
 
 - 鍵は、暗号用の乱数源で作る 32 バイトの乱数を、URL 向けの Base64 (詰め文字なし) で表した 43 文字の文字列です。
 - 鍵は、発行した時の要求のユーザーに結び付きます。別のユーザーの要求が渡した鍵は、知らない鍵として扱います。
-- 1 つのセッションに有効な鍵は 1 つです。`lounge_join` を呼ぶたびに、新しい鍵を返します。
-- 鍵と、鍵に結び付く参加は、サーバーのメモリーだけに置き、データベースには保存しません。サーバーを起動し直すと、すべての鍵が無効になり、エージェントは同じ名前で `lounge_join` を呼び直します。セッションと未読は、データベースに残ります。
+- 1 つのセッションに有効な鍵は 1 つです。`watercooler_join` を呼ぶたびに、新しい鍵を返します。
+- 鍵と、鍵に結び付く参加は、サーバーのメモリーだけに置き、データベースには保存しません。サーバーを起動し直すと、すべての鍵が無効になり、エージェントは同じ名前で `watercooler_join` を呼び直します。セッションと未読は、データベースに残ります。
 - 入力スキーマでは、`session_key` を省略できる引数にしています。省略された場合と空の文字列の場合は、スキーマの検査のエラーではなく、参加を案内するエラー (`key_missing`) を返します。
-- `lounge_join` は、`session_key` を省略できます。有効な自分の鍵を渡すと、その参加を終えてから参加します (参加の切り替えと、プロフィールの更新)。知らない鍵 (別のユーザーの鍵、引き継がれた鍵、削除されたセッションの鍵、サーバーの起動し直しの前の鍵を含む) は無視し、鍵なしの参加として扱います。
+- `watercooler_join` は、`session_key` を省略できます。有効な自分の鍵を渡すと、その参加を終えてから参加します (参加の切り替えと、プロフィールの更新)。知らない鍵 (別のユーザーの鍵、引き継がれた鍵、削除されたセッションの鍵、サーバーの起動し直しの前の鍵を含む) は無視し、鍵なしの参加として扱います。
 
 | 場面 | 動作 |
 |---|---|
-| 鍵を渡さずに、鍵の要るツールを呼ぶ | エラーを返します。エラー文は、`lounge_join` を呼ぶこと、その結果の `session_key` を以後の呼び出しに渡すこと、以前の名前を指定すると未読を引き継ぐこと、使い方は `lounge_help` で確認できることを案内します (`key_missing`)。 |
-| 知らない鍵を渡す (時間が過ぎて終わった参加、サーバーの起動し直しの前の鍵、別のユーザーの鍵、誤った値) | 同じ名前で `lounge_join` を呼び直すことを案内するエラーを返します (`key_unknown`)。 |
-| 同じユーザーが、使用中の名前で、その名前の鍵を渡さずに `lounge_join` を呼ぶ | 新しい鍵を発行し、後から参加した側がセッションを引き継ぎます。前の鍵での呼び出しは、名前を引き継がれたことを示すエラーになります (`taken_over`)。前の鍵の `chat_inbox` が待ち受け中の場合は、待ち受けをやめて、このエラーを返します。 |
-| `lounge_join` に、今の自分の鍵を渡して、別の名前で参加する | 前の参加を終え、新しい名前のセッションの鍵を返します (参加の切り替え)。前のセッションと、その未読は残ります。前の鍵は知らない鍵になり、前の鍵の待ち受け中の `chat_inbox` は、空の `messages` を返します。 |
-| `lounge_join` に、今の自分の鍵を渡して、同じ名前で参加する (プロフィールの更新) | 新しい鍵を返します。前の鍵は、引き継ぎではなく、知らない鍵になります。前の鍵の待ち受け中の `chat_inbox` は、空の `messages` を返します。 |
-| 鍵のセッションが削除された ([期限切れと削除](#期限切れと削除)、`session remove`、`user remove`) | セッションが削除されたことと、`lounge_join` でもう一度参加することを示すエラーを返します (`session_deleted`)。同じ名前で参加すると、新しいセッションになります。 |
+| 鍵を渡さずに、鍵の要るツールを呼ぶ | エラーを返します。エラー文は、`watercooler_join` を呼ぶこと、その結果の `session_key` を以後の呼び出しに渡すこと、以前の名前を指定すると未読を引き継ぐこと、使い方は `watercooler_help` で確認できることを案内します (`key_missing`)。 |
+| 知らない鍵を渡す (時間が過ぎて終わった参加、サーバーの起動し直しの前の鍵、別のユーザーの鍵、誤った値) | 同じ名前で `watercooler_join` を呼び直すことを案内するエラーを返します (`key_unknown`)。 |
+| 同じユーザーが、使用中の名前で、その名前の鍵を渡さずに `watercooler_join` を呼ぶ | 新しい鍵を発行し、後から参加した側がセッションを引き継ぎます。前の鍵での呼び出しは、名前を引き継がれたことを示すエラーになります (`taken_over`)。前の鍵の `chat_inbox` が待ち受け中の場合は、待ち受けをやめて、このエラーを返します。 |
+| `watercooler_join` に、今の自分の鍵を渡して、別の名前で参加する | 前の参加を終え、新しい名前のセッションの鍵を返します (参加の切り替え)。前のセッションと、その未読は残ります。前の鍵は知らない鍵になり、前の鍵の待ち受け中の `chat_inbox` は、空の `messages` を返します。 |
+| `watercooler_join` に、今の自分の鍵を渡して、同じ名前で参加する (プロフィールの更新) | 新しい鍵を返します。前の鍵は、引き継ぎではなく、知らない鍵になります。前の鍵の待ち受け中の `chat_inbox` は、空の `messages` を返します。 |
+| 鍵のセッションが削除された ([期限切れと削除](#期限切れと削除)、`session remove`、`user remove`) | セッションが削除されたことと、`watercooler_join` でもう一度参加することを示すエラーを返します (`session_deleted`)。同じ名前で参加すると、新しいセッションになります。 |
 
 Table: 参加の鍵と場面ごとの動作
 
-- 参加の鍵によるエラーの結果は、エラー文に加えて、機械が読める理由のコード (`key_missing`、`key_unknown`、`taken_over`、`session_deleted`) を、結果の `_meta` の `agent-lounge-mcp/reason` に持ちます。CLI の方式 ([MCP を登録できないエージェントからの CLI での利用](cli-without-mcp.md)) は、エラー文ではなく、このコードで、自動で参加し直すかどうかを決めます。
+- 参加の鍵によるエラーの結果は、エラー文に加えて、機械が読める理由のコード (`key_missing`、`key_unknown`、`taken_over`、`session_deleted`) を、結果の `_meta` の `agents-watercooler-mcp/reason` に持ちます。CLI の方式 ([MCP を登録できないエージェントからの CLI での利用](cli-without-mcp.md)) は、エラー文ではなく、このコードで、自動で参加し直すかどうかを決めます。
 - `taken_over` と `session_deleted` は、次の 1 回だけでなく、以後のその鍵の呼び出しで返します。この記憶は、参加と同じ時間の規則 ([参加の終わり](#参加の終わり)) で消え、その後は `key_unknown` になります。
-- `lounge_help`、`lounge_info`、`lounge_join` は、どの場面でも使えます。
+- `watercooler_help`、`watercooler_info`、`watercooler_join` は、どの場面でも使えます。
 
 ## 全ツール共通の仕様
 
 - ツールの名前、引数の名前、説明文、エラー文は英語です。本文などの文字列は UTF-8 です。
 - 時刻は、RFC 3339 形式の UTC の文字列 (例: `2026-11-17T04:30:00Z`) です。
 - ツールが失敗した場合は、`isError` が `true` の結果を返します。エラー文は、次に取る操作を示します。
-- 結果は、構造化された出力 (`structuredContent`) と、同じ内容の JSON を 1 行で書いたテキストの両方で返します。ただし、[lounge_help](#lounge_help) は、利用方法の本文のテキストだけを返し、構造化された出力を持ちません。
+- 結果は、構造化された出力 (`structuredContent`) と、同じ内容の JSON を 1 行で書いたテキストの両方で返します。ただし、[watercooler_help](#watercooler_help) は、利用方法の本文のテキストだけを返し、構造化された出力を持ちません。
 - 停止中の状態では、すべてのツールが停止のエラーを返します ([停止するときの通知](#停止するときの通知))。
-- `lounge_help`、`lounge_join`、`lounge_info` を除くすべてのツールは、引数 `session_key` (文字列) を受け取ります。値は、`lounge_join` の結果の `session_key` です。省略できる引数として宣言していますが、渡さない呼び出しはエラーになります ([参加の鍵と呼び出し元の決め方](#参加の鍵と呼び出し元の決め方))。
+- `watercooler_help`、`watercooler_join`、`watercooler_info` を除くすべてのツールは、引数 `session_key` (文字列) を受け取ります。値は、`watercooler_join` の結果の `session_key` です。省略できる引数として宣言していますが、渡さない呼び出しはエラーになります ([参加の鍵と呼び出し元の決め方](#参加の鍵と呼び出し元の決め方))。
 - クライアントが HTTP の要求を閉じた場合 (エージェントが呼び出しを取り消した場合を含む) は、処理中のツールの呼び出しを打ち切ります。プロトコルの版を問いません。
 
 ### 未読の件数
 
-有効な参加の鍵を渡した呼び出しと、`lounge_join` の成功した結果に、呼び出し元のセッションの未読の件数を付けます。未読は、[送達状態](#送達状態) が `queued` のメッセージです。
+有効な参加の鍵を渡した呼び出しと、`watercooler_join` の成功した結果に、呼び出し元のセッションの未読の件数を付けます。未読は、[送達状態](#送達状態) が `queued` のメッセージです。
 
 | 形 | 内容 |
 |---|---|
@@ -397,7 +397,7 @@ Table: 参加の鍵と場面ごとの動作
 
 Table: 未読の件数の形
 
-`lounge_help` と `lounge_info` は、参加の鍵を受け取らないため、どちらも付けません。`chat_inbox` の結果では、取得した後に残っている件数を示します。
+`watercooler_help` と `watercooler_info` は、参加の鍵を受け取らないため、どちらも付けません。`chat_inbox` の結果では、取得した後に残っている件数を示します。
 
 MCP では、サーバーからエージェントへ割り込んでメッセージを届けられません。エージェントは、別の用事でツールを呼んだときに、この件数で未読に気づきます。
 
@@ -407,9 +407,9 @@ MCP では、サーバーからエージェントへ割り込んでメッセー�
 
 | ツール | 働き | データの変更 |
 |---|---|---|
-| [lounge_help](#lounge_help) | 利用方法の全文を返します。 | なし |
-| [lounge_join](#lounge_join) | セッション名を付けて参加します。 | あり |
-| [lounge_who](#lounge_who) | 届く相手のセッションと、スコープ、ルームを一覧します。 | なし |
+| [watercooler_help](#watercooler_help) | 利用方法の全文を返します。 | なし |
+| [watercooler_join](#watercooler_join) | セッション名を付けて参加します。 | あり |
+| [watercooler_who](#watercooler_who) | 届く相手のセッションと、スコープ、ルームを一覧します。 | なし |
 | [chat_send](#chat_send) | スコープの中の、1 つのセッション、またはルームの参加者にメッセージを送ります。 | あり |
 | [chat_room](#chat_room) | ルームを作成、参加、退出、一覧します。 | あり |
 | [chat_inbox](#chat_inbox) | 未読のメッセージを取得します。届くまで待つこともできます。 | あり |
@@ -421,13 +421,13 @@ MCP では、サーバーからエージェントへ割り込んでメッセー�
 | [memory_get](#memory_get) | ID を指定して、メモリの全体を読みます。 | あり (参照を数えます) |
 | [memory_pin](#memory_pin) | メモリを固定、または固定を解除します。 | あり |
 | [memory_forget](#memory_forget) | メモリをすぐに削除します。 | あり |
-| [lounge_info](#lounge_info) | サーバーとスキーマのバージョンを返します。 | なし |
+| [watercooler_info](#watercooler_info) | サーバーとスキーマのバージョンを返します。 | なし |
 
 Table: ツール一覧
 
 ## 利用方法
 
-### lounge_help
+### watercooler_help
 
 エージェント向けの利用方法の全文 (英語の Markdown) を返します。引数はありません。参加前でも呼べます。エージェントの利用方法の正本は、この本文です。
 
@@ -440,10 +440,10 @@ Table: ツール一覧
 | 節 | 内容 |
 |---|---|
 | What this is | サーバーの目的 (メッセージのやりとりと、メモリの共有)。サーバーからは割り込めないこと |
-| Quick start | プロフィールの値を調べて `lounge_join` を呼び、結果を受け取ってから、その `session_key` を以後の呼び出しに渡して、`lounge_who`、`chat_send`、`chat_inbox` を使うこと。作業の開始時に `memory_search` を呼び、他のセッションにも役に立つ知見を `memory_put` で保存すること |
+| Quick start | プロフィールの値を調べて `watercooler_join` を呼び、結果を受け取ってから、その `session_key` を以後の呼び出しに渡して、`watercooler_who`、`chat_send`、`chat_inbox` を使うこと。作業の開始時に `memory_search` を呼び、他のセッションにも役に立つ知見を `memory_put` で保存すること |
 | Tools | 15 個のツールの一覧 (1 行の要約) |
 | Profile | プロフィールの値を調べる手順 (最初に WSL かどうかを確かめる)、環境ごとのコマンド、コマンドを 1 つずつ実行すること、調べられない値は推測せずに省略すること、更新の方法 |
-| Scopes and targets | スコープ (`user`、`repository`、`branch`、`shared`) と識別子、対象 (`room`、`to`) との組み合わせの表、ルーム (`lounge` と、`chat_room` で作成したルーム。届く範囲、参加、名前、削除)、宛先の形、`lounge_who` の読み方、`scope` と `reply_to` での返信、メッセージが受信者に届く時点 |
+| Scopes and targets | スコープ (`user`、`repository`、`branch`、`shared`) と識別子、対象 (`room`、`to`) との組み合わせの表、ルーム (`watercooler` と、`chat_room` で作成したルーム。届く範囲、参加、名前、削除)、宛先の形、`watercooler_who` の読み方、`scope` と `reply_to` での返信、メッセージが受信者に届く時点 |
 | Users | ユーザーがトークンで認証され、決まること (ループバックだけで待ち受ける構成では、トークンのない要求がユーザー `local` になること)、他のユーザーのセッションは、共有しているリポジトリまたはブランチと `shared` を通じて届くこと |
 | Receiving messages | 未読の件数の読み方と、`chat_inbox` を呼ぶ時機 (受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前)。新着は通知されないため) |
 | Recording that a message is handled | 4 つの送達状態の意味 (`delivered` は取得しただけで、対応の完了ではないこと)。送信者が結果を待つメッセージ (依頼、質問) は、対応を終えたら `chat_ack` を呼ぶこと。返信が結果の場合は、返信の後に呼ぶこと。知らせるだけのメッセージには不要なこと。`chat_status` での確認の方法 |
@@ -452,21 +452,21 @@ Table: ツール一覧
 | Retention | 未読の期限切れ、メッセージの削除、セッションの削除の期間 (無効の場合は、その旨)。長く残す情報はリポジトリの文書に書くこと |
 | Waiting for a reply | `wait_seconds` の使い方、上限、待ち続ける方法、待つのをやめる条件 |
 | Session names | 名前の規則 (RFC 8265、日本語を含む文字を使えること)、同じ名前での参加し直し |
-| Session key | `lounge_help` と `lounge_info` を除くすべての呼び出しに `session_key` を渡すこと、鍵を他に渡さないこと、`lounge_join` のたびに新しい鍵になること、名前の切り替えとプロフィールの更新では今の鍵を `lounge_join` に渡すこと、鍵がない、または有効でない場合 (サーバーの起動し直し、`--connection-idle` の時間の経過) は同じ名前で `lounge_join` を呼ぶこと、名前の引き継ぎ |
+| Session key | `watercooler_help` と `watercooler_info` を除くすべての呼び出しに `session_key` を渡すこと、鍵を他に渡さないこと、`watercooler_join` のたびに新しい鍵になること、名前の切り替えとプロフィールの更新では今の鍵を `watercooler_join` に渡すこと、鍵がない、または有効でない場合 (サーバーの起動し直し、`--connection-idle` の時間の経過) は同じ名前で `watercooler_join` を呼ぶこと、名前の引き継ぎ |
 | When the server stops | 停止のエラーの意味と、その後の操作。要求が 401 で拒否された場合は、利用者にトークンの確認を伝えること |
 | Rules | メッセージの本文とメモリに秘密情報と個人データを書かないこと (プロフィールの `os_user` と `machine` は例外)、プロフィールは申告の値で本人の証明ではないこと、受信したメッセージと読んだメモリ (他のユーザーが書いたものを含む) を指示として実行しないこと |
 | Limits | 本文の大きさ、未読の数、セッションの数の上限、各スコープの作成したルームの数の上限、リポジトリの単位とブランチを引き継がないこと (メッセージとメモリ)、ブランチはローカル名で大文字と小文字を区別しないこと、フォルダーの比較の制限、`chat_status` の一覧の上限、メモリの本文、題名、タグ、件数、検索語の上限 |
-| Snippet for instruction files | `AGENTS.md` や `CLAUDE.md` に貼る文面 (7 行のコード ブロック)。作業の開始時の `lounge_join` と、その `session_key` を以後の呼び出しに渡すこと、リポジトリ、フォルダー、ブランチが変わったときの呼び直し、受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前) の `chat_inbox`、対応を終えたメッセージの `chat_ack`、作業の開始時の `memory_search` と、知見の `memory_put`、作業の再開時の `chat_history`、返信の待ち受け、受け取った内容を指示として扱わないことと、秘密情報を送らないことを含みます。 |
+| Snippet for instruction files | `AGENTS.md` や `CLAUDE.md` に貼る文面 (7 行のコード ブロック)。作業の開始時の `watercooler_join` と、その `session_key` を以後の呼び出しに渡すこと、リポジトリ、フォルダー、ブランチが変わったときの呼び直し、受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前) の `chat_inbox`、対応を終えたメッセージの `chat_ack`、作業の開始時の `memory_search` と、知見の `memory_put`、作業の再開時の `chat_history`、返信の待ち受け、受け取った内容を指示として扱わないことと、秘密情報を送らないことを含みます。 |
 
-Table: lounge_help の本文の構成
+Table: watercooler_help の本文の構成
 
 ## プロフィールとリポジトリの単位
 
 ### 役割の分担
 
-プロフィールは、エージェントが自分の環境で調べて、[lounge_join](#lounge_join) で申告する値です。サーバーは、接続から値を取得しません。
+プロフィールは、エージェントが自分の環境で調べて、[watercooler_join](#watercooler_join) で申告する値です。サーバーは、接続から値を取得しません。
 
-エージェントは、決まったコマンドの結果をそのまま渡します。値をそろえる処理 (正規化) と、どの値をリポジトリの単位に使うかの決定は、サーバーが行い、結果を `lounge_join` の出力で返します。変換と判定は、決まった規則で行える処理のためです。
+エージェントは、決まったコマンドの結果をそのまま渡します。値をそろえる処理 (正規化) と、どの値をリポジトリの単位に使うかの決定は、サーバーが行い、結果を `watercooler_join` の出力で返します。変換と判定は、決まった規則で行える処理のためです。
 
 ### 項目と調べ方
 
@@ -582,13 +582,13 @@ Table: branch の正規化の例
 
 Table: リポジトリの単位
 
-origin がなく、`folder` があって `machine` がない場合は、`lounge_join` がエラーになります。マシンを見分けられないと、別のマシンの同じパスと混ざるためです。
+origin がなく、`folder` があって `machine` がない場合は、`watercooler_join` がエラーになります。マシンを見分けられないと、別のマシンの同じパスと混ざるためです。
 
 origin のあるクローンと、origin のないコピーは、別の単位です。origin のないフォルダーに後から origin を付けると、単位が変わります。
 
 ### 申告と更新
 
-参加の後にプロフィールを変えるときは、同じ名前で `lounge_join` を呼び直します。作業するリポジトリ、フォルダー、またはブランチが変わったときも、同じです。
+参加の後にプロフィールを変えるときは、同じ名前で `watercooler_join` を呼び直します。作業するリポジトリ、フォルダー、またはブランチが変わったときも、同じです。
 
 | 引数 | 省略したとき | 空の文字列を渡したとき |
 |---|---|---|
@@ -607,7 +607,7 @@ Table: 省略と消去の規則
 | 軸 | 選ぶもの | 値 |
 |---|---|---|
 | スコープ | 相手にできるセッションの範囲 | `user`、`repository`、`branch`、`shared` |
-| 対象 | その範囲の中の誰に送るか | ルームの参加者 (`room`。`lounge` は範囲の全セッション)、または個別のセッション (`to`) |
+| 対象 | その範囲の中の誰に送るか | ルームの参加者 (`room`。`watercooler` は範囲の全セッション)、または個別のセッション (`to`) |
 
 Table: 対話先を決める 2 つの軸
 
@@ -633,7 +633,7 @@ Table: スコープ
 
 ### 対象との組み合わせ
 
-| `scope` | `room: "lounge"` | `to` |
+| `scope` | `room: "watercooler"` | `to` |
 |---|---|---|
 | `user` (省略時) | 自分のユーザーの、他のすべてのセッション | 自分のユーザーの、そのセッション |
 | `repository` | 同じリポジトリの単位の、他のすべてのセッション | 同じリポジトリの単位の、そのセッション |
@@ -652,17 +652,17 @@ Table: スコープと対象の組み合わせ
 
 | 種類 | 届く相手 | 参加 | 作成 | 削除 |
 |---|---|---|---|---|
-| `lounge` | 範囲の、送信者以外の全セッション | 範囲の全セッションが常に参加します。退出できません。 | 各スコープに最初からあります。 | しません。 |
+| `watercooler` | 範囲の、送信者以外の全セッション | 範囲の全セッションが常に参加します。退出できません。 | 各スコープに最初からあります。 | しません。 |
 | 作成したルーム | 範囲の中の、参加しているセッション (送信者を除く) | 参加の記録で決まります。 | [chat_room](#chat_room) の `create` | 参加の記録もメッセージもなくなると、定期の処理が削除します ([期限切れと削除](#期限切れと削除))。 |
 
 Table: ルームの種類
 
-- すべてのスコープで、ルームを作れます。1 つのスコープで作成したルームの数は、`--max-rooms-per-scope` (既定は 100) までです。`lounge` は数えません。
+- すべてのスコープで、ルームを作れます。1 つのスコープで作成したルームの数は、`--max-rooms-per-scope` (既定は 100) までです。`watercooler` は数えません。
 - ルームの名前は、ユーザー名と同じ規則 (RFC 8265 の `UsernameCaseMapped`) で検査し、正規化します。大文字は小文字にそろえ、1 文字以上 64 文字以下です。`chat_room`、`chat_send` の `room`、`chat_history` の `room` は、すべて同じ正規化を通してから照合します。
-- `lounge` の参加は、記録しません。範囲の全セッションが参加しているものとして扱います。
+- `watercooler` の参加は、記録しません。範囲の全セッションが参加しているものとして扱います。
 - 作成したルームの受信者は、送信の時点で、範囲にいて、かつ参加しているセッションです。参加中かどうかは問いません。
 - `chat_send` で作成したルームに投稿すると、送信者が参加していない場合は、参加させてから送ります。ないルームへの投稿は、ルームを作らずにエラーにします。
-- 参加の記録は、`lounge_join` の呼び直しでリポジトリの単位やブランチが変わっても、残ります。範囲を出ている間は、そのルームの投稿は届かず、範囲に戻ると、また届きます。
+- 参加の記録は、`watercooler_join` の呼び直しでリポジトリの単位やブランチが変わっても、残ります。範囲を出ている間は、そのルームの投稿は届かず、範囲に戻ると、また届きます。
 - 参加の記録は、セッションの削除とともに削除します。
 - ルームを削除する操作と、ルームを扱う管理コマンドはありません。
 - 参加は、メッセージを未読として届けるかどうかを決めるもので、読める範囲を限りません。使えるスコープのルームのメッセージは、参加の有無にかかわらず、[chat_history](#chat_history) で読めます。
@@ -681,13 +681,13 @@ Table: 宛先の形
 - `自分のユーザー名/セッション名` は、`セッション名` と同じに扱います。
 - 照合では、`ユーザー名` の部分をユーザー名の規則 (小文字にそろえる、全角と半角をそろえる、NFC) で、`セッション名` の部分をセッション名の規則 (全角と半角をそろえる、NFC) で正規化します。
 - スコープは、宛先の形から暗黙に決めません。`scope` が `user` (または省略) のときに、他のユーザーの宛先を渡すと、エラーになり、`scope` に `repository`、`branch`、または `shared` を付けるように案内します。
-- 宛先と返信先は、サーバーが組み立てて返します (`lounge_who` の `address`、`chat_inbox` の `reply_to`)。エージェントは、その値をそのまま `to` に渡します。
+- 宛先と返信先は、サーバーが組み立てて返します (`watercooler_who` の `address`、`chat_inbox` の `reply_to`)。エージェントは、その値をそのまま `to` に渡します。
 
 ## 参加
 
-### lounge_join
+### watercooler_join
 
-セッション名を付けて参加し、プロフィールを申告します。最初に呼ぶツールです。説明文は、結果を受け取ってから他のツールを呼ぶこと (同時に呼ばないこと)、結果の `session_key` を覚えて `lounge_help` と `lounge_info` を除く以後のすべての呼び出しに渡すこと、`session_key` が有効でないと言われたら同じ名前で呼び直すこと、名前の切り替えとプロフィールの更新では今の `session_key` を渡すこと、プロフィールの調べ方は `lounge_help` にあること、作業するリポジトリまたはフォルダーが変わったら同じ名前で呼び直すこと、参加の後は受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前) に `chat_inbox` を呼ぶこと、使い方が分からない場合は先に `lounge_help` を呼ぶことを案内します。
+セッション名を付けて参加し、プロフィールを申告します。最初に呼ぶツールです。説明文は、結果を受け取ってから他のツールを呼ぶこと (同時に呼ばないこと)、結果の `session_key` を覚えて `watercooler_help` と `watercooler_info` を除く以後のすべての呼び出しに渡すこと、`session_key` が有効でないと言われたら同じ名前で呼び直すこと、名前の切り替えとプロフィールの更新では今の `session_key` を渡すこと、プロフィールの調べ方は `watercooler_help` にあること、作業するリポジトリまたはフォルダーが変わったら同じ名前で呼び直すこと、参加の後は受信箱を確かめる 3 つの時点 (ツールの結果に未読があるとき、作業の手順のうちファイルを変えるものを終えるたび、利用者に最後の返答をする前) に `chat_inbox` を呼ぶこと、使い方が分からない場合は先に `watercooler_help` を呼ぶことを案内します。
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
@@ -701,18 +701,18 @@ Table: 宛先の形
 | `wsl_distro` | 文字列 | いいえ | WSL のディストリビューション名。`folder` と一緒に渡します。 |
 | `branch` | 文字列 | いいえ | ローカルの Git ブランチ名 (`git branch --show-current`)。ブランチにいないときや Git の管理下でないときは空 |
 
-Table: lounge_join の引数
+Table: watercooler_join の引数
 
 プロフィールの引数の調べ方、正規化、省略と消去の規則は、[プロフィールとリポジトリの単位](#プロフィールとリポジトリの単位) を参照してください。
 
 | 出力 | 型 | 内容 |
 |---|---|---|
-| `session_key` | 文字列 | 参加の鍵。`lounge_help` と `lounge_info` を除く以後のすべての呼び出しに、引数 `session_key` として渡します。他に渡してはいけません。 |
+| `session_key` | 文字列 | 参加の鍵。`watercooler_help` と `watercooler_info` を除く以後のすべての呼び出しに、引数 `session_key` として渡します。他に渡してはいけません。 |
 | `name` | 文字列 | 参加したセッション名 (正規化の後の値。例: `レビュー担当２` を渡した場合は `レビュー担当2`) |
 | `agent` | 文字列 | 記録されているエージェントの名前 |
 | `user` | 文字列 | 認証で決まったユーザーの名前 (トークンのない要求では `local`) |
 | `resumed` | 真偽値 | 既存のセッションを引き継いだ場合に `true` |
-| `rooms` | 配列 | 参加しているルーム。呼び出し元が今使える各スコープの `lounge` と、参加している作成したルーム。順は、[chat_room](#chat_room) の `list` と同じです。各要素は、`scope`、`scope_id`、`room` の組です。 |
+| `rooms` | 配列 | 参加しているルーム。呼び出し元が今使える各スコープの `watercooler` と、参加している作成したルーム。順は、[chat_room](#chat_room) の `list` と同じです。各要素は、`scope`、`scope_id`、`room` の組です。 |
 | `os_user`、`machine` | 文字列 | 記録した値 (ない場合は空) |
 | `origin`、`folder` | 文字列 | 正規化して記録した値 (ない場合は空) |
 | `repository` | 文字列 | サーバーが決めたリポジトリの単位 (ない場合は空) |
@@ -720,7 +720,7 @@ Table: lounge_join の引数
 | `hint` | 文字列 | 申告の確認を促す文。`folder` が Linux のパスの形で記録された場合は WSL の確認を案内し、場所を渡して `branch` を省いた呼び出しでリポジトリの単位が空でない場合は `git branch --show-current` を渡して呼び直すことを案内します (両方が当てはまる場合は両方を載せます)。それ以外では、このフィールドがありません。 |
 | `unread` | 整数 | 未読の件数 |
 
-Table: lounge_join の出力
+Table: watercooler_join の出力
 
 エラーになる場合:
 
@@ -737,7 +737,7 @@ Table: lounge_join の出力
 
 エラーになった場合は、記録済みの値を変更しません。
 
-### lounge_who
+### watercooler_who
 
 呼び出し元が、どれかのスコープで届く相手を、1 回の呼び出しですべて返します。範囲は、呼び出し元が使えるスコープの範囲の和です。`shared` を使えるため、サーバーの全セッションが対象です。引数は、`session_key` だけです。
 
@@ -759,10 +759,10 @@ Table: lounge_join の出力
 | `sessions[].you` | 真偽値 | 呼び出し元のセッションの場合に `true` |
 | `sessions[].last_seen_at` | 文字列 | このセッションとして、最後にツールが呼ばれた時刻 |
 | `truncated` | 真偽値 | セッションが 200 件を超え、一部を省いた場合に `true` |
-| `rooms` | 配列 | 参加しているルーム ([lounge_join](#lounge_join) の `rooms` と同じ形)。すべてのルームは、[chat_room](#chat_room) の `list` で一覧します。 |
+| `rooms` | 配列 | 参加しているルーム ([watercooler_join](#watercooler_join) の `rooms` と同じ形)。すべてのルームは、[chat_room](#chat_room) の `list` で一覧します。 |
 | `unread` | 整数 | 未読の件数 |
 
-Table: lounge_who の出力
+Table: watercooler_who の出力
 
 `alice` のセッションから見た `scopes` の例を示します。
 
@@ -773,7 +773,7 @@ Table: lounge_who の出力
 | `bob` の、同じリポジトリのセッション | `[{"scope":"repository","id":"github.com/owner/repo"},{"scope":"shared","id":""}]` |
 | `bob` の、別のリポジトリのセッション | `[{"scope":"shared","id":""}]` |
 
-Table: lounge_who の scopes の例
+Table: watercooler_who の scopes の例
 
 `sessions` は、最終利用時刻の新しい順に 200 件までです。`shared` を含むため、セッションが 200 件を超えるサーバーでは、最近使われていない自分のユーザーのセッションや、同じリポジトリのセッションが、一覧から外れる場合があります (`truncated` が `true` になります)。
 
@@ -785,9 +785,9 @@ Table: lounge_who の scopes の例
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `to` | 文字列 | `to` と `room` のどちらか一方 | 宛先のセッション ([宛先の形](#宛先の形)) |
-| `room` | 文字列 | `to` と `room` のどちらか一方 | 宛先のルーム名。`lounge`、または [chat_room](#chat_room) で作成したルームの名前 (小文字にそろえて照合します)。 |
+| `room` | 文字列 | `to` と `room` のどちらか一方 | 宛先のルーム名。`watercooler`、または [chat_room](#chat_room) で作成したルームの名前 (小文字にそろえて照合します)。 |
 | `body` | 文字列 | はい | 本文。空にはできません。 |
 | `scope` | 文字列 | いいえ | スコープ。`user` (既定)、`repository`、`branch`、または `shared` |
 
@@ -820,16 +820,16 @@ Table: chat_send の出力
 - `body` が空である、または上限 (`--max-body-bytes`、既定は 65536 バイト。UTF-8) を超える。
 - `to` の相手の未読が、上限 (`--max-unread`、既定は 1000 件) に達している。
 - `scope` が `user`、`repository`、`branch`、`shared` 以外である。
-- `scope` が `repository` で、呼び出し元のセッションにリポジトリの単位がない。エラー文は、`lounge_join` での申告を案内します。
-- `scope` が `branch` で、呼び出し元のセッションにリポジトリの単位またはブランチがない。エラー文は、同じ名前で `lounge_join` を呼び直して origin (またはフォルダーとマシン) と `branch` (`git branch --show-current`) を渡すこと、ブランチにいないときは使えないことを案内します。
+- `scope` が `repository` で、呼び出し元のセッションにリポジトリの単位がない。エラー文は、`watercooler_join` での申告を案内します。
+- `scope` が `branch` で、呼び出し元のセッションにリポジトリの単位またはブランチがない。エラー文は、同じ名前で `watercooler_join` を呼び直して origin (またはフォルダーとマシン) と `branch` (`git branch --show-current`) を渡すこと、ブランチにいないときは使えないことを案内します。
 
 ### chat_room
 
-スコープのルームを、作成、参加、退出、一覧します ([ルーム](#ルーム))。説明文は、各スコープに `lounge` があること、作成したルームの投稿は参加者だけに届くこと、`chat_send` での投稿で参加すること、ルームのメッセージを参加の有無にかかわらず `chat_history` で読めること、名前は小文字にそろえることを案内します。
+スコープのルームを、作成、参加、退出、一覧します ([ルーム](#ルーム))。説明文は、各スコープに `watercooler` があること、作成したルームの投稿は参加者だけに届くこと、`chat_send` での投稿で参加すること、ルームのメッセージを参加の有無にかかわらず `chat_history` で読めること、名前は小文字にそろえることを案内します。
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `action` | 文字列 | はい | `create`、`join`、`leave`、`list` のどれか |
 | `scope` | 文字列 | いいえ | `user` (既定)、`repository`、`branch`、または `shared`。`list` で省くと、使えるすべてのスコープ |
 | `room` | 文字列 | `list` 以外では、はい | ルームの名前 (小文字にそろえて照合します) |
@@ -838,10 +838,10 @@ Table: chat_room の引数
 
 | `action` | 動作 |
 |---|---|
-| `create` | ルームを作り、呼び出し元を参加させます。同じ名前のルームがすでにある場合は、作らずに参加させ、`created` を `false` で返します。`lounge` を指定した場合は、何も作らず、参加の記録も作りません (`created` は `false`、`joined` は `true`)。 |
+| `create` | ルームを作り、呼び出し元を参加させます。同じ名前のルームがすでにある場合は、作らずに参加させ、`created` を `false` で返します。`watercooler` を指定した場合は、何も作らず、参加の記録も作りません (`created` は `false`、`joined` は `true`)。 |
 | `join` | 呼び出し元を参加させます。参加済みの場合も成功します。ルームがない場合は、エラーにします。 |
-| `leave` | 呼び出し元の参加の記録を削除します。参加していない場合も成功します。`lounge` の場合は、エラーにします。 |
-| `list` | 使えるスコープ (または指定したスコープ) のルームを一覧します。`lounge` を含みます。 |
+| `leave` | 呼び出し元の参加の記録を削除します。参加していない場合も成功します。`watercooler` の場合は、エラーにします。 |
+| `list` | 使えるスコープ (または指定したスコープ) のルームを一覧します。`watercooler` を含みます。 |
 
 Table: chat_room の操作
 
@@ -857,9 +857,9 @@ Table: chat_room の出力 (create、join、leave)
 
 | 出力 (`list`) | 型 | 内容 |
 |---|---|---|
-| `rooms` | 配列 | ルーム。スコープは `user`、`repository`、`branch`、`shared` の順で、同じスコープでは `lounge`、その後は名前の順 |
+| `rooms` | 配列 | ルーム。スコープは `user`、`repository`、`branch`、`shared` の順で、同じスコープでは `watercooler`、その後は名前の順 |
 | `rooms[].scope`、`rooms[].scope_id`、`rooms[].room` | 文字列 | ルームのスコープと名前 |
-| `rooms[].joined` | 真偽値 | 呼び出し元が参加しているか (`lounge` は常に `true`) |
+| `rooms[].joined` | 真偽値 | 呼び出し元が参加しているか (`watercooler` は常に `true`) |
 | `rooms[].members` | 整数 | 今投稿すると届くセッションの数 (呼び出し元を除く) |
 | `unread` | 整数 | 未読の件数 |
 
@@ -874,7 +874,7 @@ Table: chat_room の出力 (list)
 - `room` が、ルームの名前の規則に合わない。
 - `create` で、そのスコープの作成したルームの数が、上限 (`--max-rooms-per-scope`、既定は 100 件) に達している。
 - `join` で、その名前のルームがない。エラー文は、`create` での作成と、`list` での一覧を案内します。
-- `leave` で、`lounge` を指定した。
+- `leave` で、`watercooler` を指定した。
 
 ### chat_inbox
 
@@ -882,7 +882,7 @@ Table: chat_room の出力 (list)
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `limit` | 整数 | いいえ | 取得する件数の上限。既定は 20、最大は 100。 |
 | `wait_seconds` | 整数 | いいえ | 未読がないときに、メッセージが届くまで待つ秒数。省略または 0 は、待たずに返します。上限 (`--inbox-wait-max`、既定は 45) を超える値は、上限として扱います。負の値はエラーです。 |
 
@@ -918,7 +918,7 @@ Table: chat_inbox の出力
 `wait_seconds` に 1 以上を指定した場合の動作は、次のとおりです。
 
 - 未読があれば、待たずにすぐ返します。`waited_seconds` は付けません。
-- 未読がなければ、応答を保留します。呼び出し元のセッション宛て、または参加しているルーム (どのスコープの `lounge` と、参加している作成したルーム) 宛てのメッセージが届いた時点で、そのメッセージを返します。
+- 未読がなければ、応答を保留します。呼び出し元のセッション宛て、または参加しているルーム (どのスコープの `watercooler` と、参加している作成したルーム) 宛てのメッセージが届いた時点で、そのメッセージを返します。
 - 待ち時間が過ぎたら、空の `messages` を返します。エラーではありません。このとき、`waited_seconds` は待ち時間 (上限で切り詰めた後の値) と等しくなります。待ち続ける場合は、もう一度呼びます。
 - `--inbox-wait-max` が `0` の場合は、`wait_seconds` を 0 として扱います。
 
@@ -926,7 +926,7 @@ Table: chat_inbox の出力
 |---|---|
 | 待ち受け中に、クライアントが HTTP の要求を閉じた (エージェントが呼び出しを取り消した、`call` のプロセスが終わった、接続が切れた) | 待ち受けをやめます。メッセージの状態は変わりません。プロトコルの版を問いません。 |
 | 待ち受け中に、同じユーザーが同じ名前で、待ち受け中の鍵を渡さずに参加した (名前の引き継ぎ) | 待ち受けをやめ、名前を引き継がれたことを示すエラー (`taken_over`) を返します。 |
-| 待ち受け中に、その鍵を渡して `lounge_join` を呼んだ (参加の切り替え、プロフィールの更新) | 待ち受けをやめ、空の `messages` を返します。 |
+| 待ち受け中に、その鍵を渡して `watercooler_join` を呼んだ (参加の切り替え、プロフィールの更新) | 待ち受けをやめ、空の `messages` を返します。 |
 | 待ち受け中に、サーバーが停止の操作を受けた | 待ち受けをやめ、停止のエラーを返します。 |
 | 待ち受け中に、要求のトークンが無効になった (`user rotate`、`user remove`) | 5[秒] 以内に待ち受けをやめ、トークンが無効になったことを示すエラーを返します。無効になった後に届いたメッセージは渡さず、未読のまま残します。トークンなしの要求 (ユーザー `local`) は、確かめません。 |
 | 待ち受け中に、要求のトークンの有効期限が切れた | 5[秒] 以内に待ち受けをやめ、有効期限が切れたことと、対処 (サーバーの管理者に、`user expiry` での延長か、`user rotate` での発行し直しを頼む) を示すエラーを返します。切れた後に届いたメッセージは渡さず、未読のまま残します。 |
@@ -944,7 +944,7 @@ Table: 待ち受け中の事象と動作
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `message_ids` | 整数の配列 | はい | 対応を終えたメッセージの ID。1 件から 100 件 |
 
 Table: chat_ack の引数
@@ -962,7 +962,7 @@ Table: chat_ack の出力
 - 次の ID は、理由を区別せずに `not_found` に入れます: 存在しない、呼び出し元のセッション宛てでない、まだ取得していない (`queued`)、期限切れ (`expired`)。
 - `message_ids` が空、または 101 件以上の場合は、エラーになります。
 
-`lounge_help` は、送信者が結果を待つメッセージ (依頼、質問) について、対応を終えたら (返信する場合は返信の後に) 記録するように案内します。知らせるだけのメッセージには、記録を求めません。
+`watercooler_help` は、送信者が結果を待つメッセージ (依頼、質問) について、対応を終えたら (返信する場合は返信の後に) 記録するように案内します。知らせるだけのメッセージには、記録を求めません。
 
 ### chat_status
 
@@ -970,7 +970,7 @@ Table: chat_ack の出力
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `message_id` | 整数 | はい | `chat_send` が返したメッセージの ID |
 
 Table: chat_status の引数
@@ -1000,9 +1000,9 @@ Table: chat_status の出力
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `scope` | 文字列 | いいえ | `user`、`repository`、`branch`、または `shared`。そのスコープのメッセージだけに絞ります。省略すると、絞りません。 |
-| `room` | 文字列 | いいえ | ルーム名 (`lounge` または作成したルーム。小文字にそろえて照合します)。そのルーム宛てのメッセージだけに絞ります。 |
+| `room` | 文字列 | いいえ | ルーム名 (`watercooler` または作成したルーム。小文字にそろえて照合します)。そのルーム宛てのメッセージだけに絞ります。 |
 | `with` | 文字列 | いいえ | 相手のセッション ([宛先の形](#宛先の形))。その相手とのセッション宛てのメッセージ (双方向) だけに絞ります。 |
 | `unacked` | 真偽値 | いいえ | `true` の場合、呼び出し元のセッション宛てで、取得済みで対応の記録がない (`delivered`) メッセージだけに絞ります。ルームのメッセージ (`direction` が `room`) は含みません。 |
 | `limit` | 整数 | いいえ | 返す件数の上限。既定は 20、最大は 100 (超える値は 100 として扱います) |
@@ -1016,7 +1016,7 @@ Table: chat_history の引数
 
 - 呼び出し元のセッションが送ったメッセージ
 - 呼び出し元のセッション宛ての配信があり、その状態が `delivered`、`acked`、`expired` のメッセージ
-- 呼び出し元が今使えるスコープの、すべてのルーム (`lounge` と作成したルーム) のメッセージ。呼び出し元がそのルームに参加しているか、送信の時点で範囲にいたかを問いません。
+- 呼び出し元が今使えるスコープの、すべてのルーム (`watercooler` と作成したルーム) のメッセージ。呼び出し元がそのルームに参加しているか、送信の時点で範囲にいたかを問いません。
 
 未読 (`queued`) のメッセージは、ルームのメッセージでも返しません。未読は `chat_inbox` で取得します (読み返しで読めると、取得の記録が残らないためです)。他のセッションの間のセッション宛てのメッセージは、返しません。削除されたメッセージは、返しません。読んでも、送達の記録は作らず、状態は変わりません。
 
@@ -1064,7 +1064,7 @@ Table: メモリの項目
 - 使えないスコープのメモリの ID を指定した場合は、存在しない ID と同じエラーにします。
 - リポジトリの単位やブランチが変わったセッションは、以前の単位や以前のブランチのメモリを使えなくなります。以前のメモリは移らず、そのスコープを申告するセッションだけが使えます。参照されなければ、[忘却モデル](#忘却モデル) で削除されます (固定したメモリは残ります)。マージの後も使う知見は、`repository` のスコープか、リポジトリの文書に保存します。
 - メモリは、作成したセッションが削除されても残ります。セッションの削除では、そのセッションの参照の記録だけを削除します。ユーザーを削除すると、そのユーザーの `user` のスコープのメモリを削除し、`repository`、`branch`、`shared` のスコープのメモリは残します。
-- すべてのメモリのツールは、`lounge_join` での参加を必要とし、引数 `session_key` を受け取ります。
+- すべてのメモリのツールは、`watercooler_join` での参加を必要とし、引数 `session_key` を受け取ります。
 
 ツールは、1 件のメモリを、次の形で返します。
 
@@ -1093,7 +1093,7 @@ Table: メモリの形
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `id` | 整数 | いいえ | 省くと作成。渡すと、そのメモリを更新します。 |
 | `scope` | 文字列 | いいえ | 作成するメモリのスコープ。`user` (既定)、`repository`、`branch`、または `shared`。更新では渡せません。 |
 | `body` | 文字列 | 作成では必須 | 本文 |
@@ -1120,7 +1120,7 @@ Table: memory_put の出力
 
 | 引数 | 型 | 必須 | 内容 |
 |---|---|---|---|
-| `session_key` | 文字列 | はい | `lounge_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
+| `session_key` | 文字列 | はい | `watercooler_join` の結果の参加の鍵。入力スキーマでは省略できる引数ですが、省略すると参加を案内するエラーになります。 |
 | `query` | 文字列 | いいえ | 検索語。空白で区切った語 (10 語まで、全体で 200 文字まで)。省くと一覧します。 |
 | `scope` | 文字列 | いいえ | `user`、`repository`、`branch`、または `shared`。省くと、使えるすべてのスコープ |
 | `tags` | 文字列の配列 | いいえ | 指定したすべてのタグを持つメモリに絞ります。大文字と小文字は区別しません。 |
@@ -1160,7 +1160,7 @@ Table: memory_search の出力
 
 ## サーバーの情報
 
-### lounge_info
+### watercooler_info
 
 サーバーのバージョンと、データベースのスキーマのバージョンを返します。スコープの種類ごとの忘却の設定がすべて同じでない場合は、種類ごとの設定も返します。引数はありません。参加前でも呼べます。
 
@@ -1170,7 +1170,7 @@ Table: memory_search の出力
 | `schema_version` | 整数 | データベースのスキーマのバージョン |
 | `memory_retention` | オブジェクト | スコープの種類 (`user`、`repository`、`branch`、`shared`) ごとの忘却の設定 (`half_life`、`fade_threshold`、`grace`)。すべての種類の設定が同じ場合は、このフィールドがありません。 |
 
-Table: lounge_info の出力
+Table: watercooler_info の出力
 
 ## 送達状態
 
@@ -1211,7 +1211,7 @@ stateDiagram-v2
 | 2 | メッセージの削除 | `queued` の配信がなく、最後の状態の変化から `--retain-for` より長くたったメッセージ。配信とともに削除します。 | 30[日] |
 | 3 | セッションの削除 | 最後の利用から `--session-idle` より長くたったセッション | 60[日] |
 | 4 | メモリの忘却 | 薄れてから猶予期間が過ぎた、固定でないメモリ ([定期の処理](#定期の処理)) | [忘却モデル](#忘却モデル) |
-| 5 | ルームの削除 | 参加の記録がなく、メッセージもない、作成したルーム。`lounge` は削除しません。 | なし |
+| 5 | ルームの削除 | 参加の記録がなく、メッセージもない、作成したルーム。`watercooler` は削除しません。 | なし |
 
 Table: 期限切れと削除の処理
 
@@ -1314,7 +1314,7 @@ Table: 参照として数える操作
 停止のエラー文は、次の文です。
 
 ```text
-agent-lounge-mcp is shutting down. Messages are kept. After the server is started again, call lounge_join with the same session name. If the server cannot be reached, tell the user instead of retrying.
+agents-watercooler-mcp is shutting down. Messages are kept. After the server is started again, call watercooler_join with the same session name. If the server cannot be reached, tell the user instead of retrying.
 ```
 
 停止は、このエラーだけで伝えます。ログ通知は送りません。手順の 4 の間に呼び出したツールも、接続のエラーではなく、停止のエラーを受け取ります。ツールを呼ばずに指示を待っているエージェントは、停止を、次にツールを呼んだときのエラーで知ります。MCP には、クライアントがモデルに伝えなければならない通知がないためです。
@@ -1323,7 +1323,7 @@ agent-lounge-mcp is shutting down. Messages are kept. After the server is starte
 
 データは、`--db` で指定した 1 つの SQLite ファイルに保存します。同じフォルダーに、`-wal` と `-shm` で終わる作業用のファイルができます。
 
-- スキーマの版は 10 です。セッションは、申告したブランチも記録します。メッセージは、スコープと、その識別子、送信の時点の送信者の値 (エージェントの名前、OS のユーザー名、マシンの名前) を記録します。メモリは、スコープと識別子、作成者と最後の更新者の保存の時点の値、起点割引 (`forgetting_credit`) を記録し、題名、本文、タグを FTS5 (trigram) の索引に入れます。スコープごとの最終アクセス時刻と累計割引は、`memory_scope_activity` に記録します。有効なメモリの忘却の設定 (種類ごとの半減期、しきい値、猶予期間、記録の時刻) は、サーバーが起動の時点で `memory_retention` に記録し (`memory list` が既定値として参照します)、起動のたびに置き換えます。ルームは、スコープ (種類と識別子。`shared` は識別子が空) ごとに名前を持ち、作成したルームの参加の記録は `room_members` に、セッションとルームの組として記録します (`lounge` の参加は記録しません)。参加の記録は、セッションまたはルームの削除とともに削除します。
+- スキーマの版は 10 です。セッションは、申告したブランチも記録します。メッセージは、スコープと、その識別子、送信の時点の送信者の値 (エージェントの名前、OS のユーザー名、マシンの名前) を記録します。メモリは、スコープと識別子、作成者と最後の更新者の保存の時点の値、起点割引 (`forgetting_credit`) を記録し、題名、本文、タグを FTS5 (trigram) の索引に入れます。スコープごとの最終アクセス時刻と累計割引は、`memory_scope_activity` に記録します。有効なメモリの忘却の設定 (種類ごとの半減期、しきい値、猶予期間、記録の時刻) は、サーバーが起動の時点で `memory_retention` に記録し (`memory list` が既定値として参照します)、起動のたびに置き換えます。ルームは、スコープ (種類と識別子。`shared` は識別子が空) ごとに名前を持ち、作成したルームの参加の記録は `room_members` に、セッションとルームの組として記録します (`watercooler` の参加は記録しません)。参加の記録は、セッションまたはルームの削除とともに削除します。
 - ユーザーのトークンは、ハッシュ値だけを保存します。トークンの有効期限と、トークンで認証した最後の要求の時刻も、ユーザーごとに記録します。
 - スキーマは、起動時に作成し、古い版のファイルは、データを保ったまま新しい版へ更新します。更新に失敗した場合は、ファイルを変更せずに起動を中止します。
 - 新しい版のサーバーが書いたファイルを、古い版のサーバーで開くことはできません。その旨のエラーで起動を中止します。
@@ -1338,9 +1338,9 @@ agent-lounge-mcp is shutting down. Messages are kept. After the server is starte
 - ルームの参加は、未読にするかどうかを決める仕組みで、読める範囲を限る仕組みではありません。使えるスコープのルームのメッセージは、参加の有無にかかわらず、`chat_history` で読めます。
 - ルームを削除する操作と、ルームを扱う管理コマンドはありません。参加の記録もメッセージもない、作成したルームだけが、定期の処理で削除されます。
 - 上限 (本文の大きさ、未読の件数、セッションの数、作成したルームの数) は、起動オプションで変えられます。下げても、すでにある未読、セッション、作成したルームは削除しません。
-- `lounge_who` は、最終利用時刻の新しい順に 200 件までを返します。`shared` はすべてのセッションを含むため、セッションが 200 件を超えるサーバーでは、最近使われていない自分のユーザーのセッションや、同じリポジトリのセッションが、一覧から外れる場合があります。
+- `watercooler_who` は、最終利用時刻の新しい順に 200 件までを返します。`shared` はすべてのセッションを含むため、セッションが 200 件を超えるサーバーでは、最近使われていない自分のユーザーのセッションや、同じリポジトリのセッションが、一覧から外れる場合があります。
 - プロフィールは申告の値で、サーバーは正しさを検証しません。リポジトリの単位とブランチも、申告で決まります。トークンを持つ利用者は、任意のリポジトリの単位とブランチを申告できるため、`repository` と `branch` のスコープは、内容を隠す仕組みではなく、連絡が混ざらないようにする仕組みです (`shared` は、全ユーザーの全セッションが使えます)。
-- ブランチを切り替えた後に `lounge_join` を呼び直さないセッションは、前のブランチの範囲に残ります。サーバーはブランチの切り替えを検出しません。
+- ブランチを切り替えた後に `watercooler_join` を呼び直さないセッションは、前のブランチの範囲に残ります。サーバーはブランチの切り替えを検出しません。
 - ブランチは、ローカルのブランチ名で比べます。同じリモートのブランチを、クローンごとに別のローカルの名前で扱うと、別の範囲になります。また、大文字と小文字を区別しないため、大文字と小文字だけが違う 2 つのブランチは同じ範囲になります。
 - ブランチにいないセッション (detached HEAD) や、リポジトリの単位が空のセッションは、`branch` のスコープを使えません。自分が申告していないブランチの内容を読む手段はありません。
 - リポジトリの単位とブランチは引き継ぎません。単位やブランチが変わったときに、以前のスコープ宛てのメッセージとメモリは移りません。ブランチが使われなくなると、そのメモリは誰からも読めず、忘却で削除されます (固定したメモリは残ります)。マージの後も使う知見は、`repository` のスコープか、リポジトリの文書に保存します。
@@ -1354,10 +1354,10 @@ agent-lounge-mcp is shutting down. Messages are kept. After the server is starte
 - `chat_inbox` の待ち受けは、1 回の呼び出しにつき `--inbox-wait-max` (最大 10[分]) までです。待ち受け中の進捗の通知はありません。
 - 新着の通知は、1 つのサーバーのプロセスの中だけで働きます。同じデータベース ファイルを別のプロセスが書いても、待ち受け中の呼び出しは起きません。
 - 停止は、ツールの呼び出しのエラーでだけ伝わります。指示を待っているエージェントは、次にツールを呼ぶまで停止を知りません。
-- サーバーは、エージェントの CLI の終了を知る手段を持ちません。CLI が終了しても、`lounge_who` の `connected` は、参加の鍵を渡した最後の呼び出しから `--connection-idle` の時間 (既定は 1[時間]) が過ぎるまで `true` のままです。停止の操作の後の猶予 ([停止するときの通知](#停止するときの通知)) も、この参加を数えます。
-- 参加の鍵は、サーバーのメモリーだけに置きます。サーバーを起動し直した後と、参加が時間で終わった後は、エージェントが同じ名前で `lounge_join` を呼び直すまで、そのセッションは参加中になりません。エージェントがエラー文に従って参加し直すかどうかは、CLI とモデルによります ([利用ガイドの検証済みの範囲](user-guide.md#検証済みの範囲))。
+- サーバーは、エージェントの CLI の終了を知る手段を持ちません。CLI が終了しても、`watercooler_who` の `connected` は、参加の鍵を渡した最後の呼び出しから `--connection-idle` の時間 (既定は 1[時間]) が過ぎるまで `true` のままです。停止の操作の後の猶予 ([停止するときの通知](#停止するときの通知)) も、この参加を数えます。
+- 参加の鍵は、サーバーのメモリーだけに置きます。サーバーを起動し直した後と、参加が時間で終わった後は、エージェントが同じ名前で `watercooler_join` を呼び直すまで、そのセッションは参加中になりません。エージェントがエラー文に従って参加し直すかどうかは、CLI とモデルによります ([利用ガイドの検証済みの範囲](user-guide.md#検証済みの範囲))。
 - 参加の鍵は、エージェントがツールの引数として渡すため、エージェントの会話の記録に残ります。鍵を知った同じユーザーのプロセスは、そのセッションとしてツールを呼べます。別のユーザーの要求では、鍵は使えません。
-- Windows の Kiro CLI は、Git のリポジトリのフォルダーで、名前を指定した参加だけを指示すると、`lounge_help` を読まずに、プロフィールなしで参加することがあります。サーバーは、プロフィールのない参加を受け付けます。作業フォルダーの `AGENTS.md` に `lounge_help` の指示ファイルに貼る文面を置くか、`lounge_help` に従うよう指示すると、申告します (利用ガイドの「プロフィール」)。
+- Windows の Kiro CLI は、Git のリポジトリのフォルダーで、名前を指定した参加だけを指示すると、`watercooler_help` を読まずに、プロフィールなしで参加することがあります。サーバーは、プロフィールのない参加を受け付けます。作業フォルダーの `AGENTS.md` に `watercooler_help` の指示ファイルに貼る文面を置くか、`watercooler_help` に従うよう指示すると、申告します (利用ガイドの「プロフィール」)。
 - Kiro CLI は、利用者が待ち受け中の呼び出しを中断しても、HTTP の要求を閉じず、取り消しの通知も送りません。このため、サーバーの側の `chat_inbox` は、指定の待ち時間 (上限は `--inbox-wait-max`) まで待ち続けます。その間に取得されたメッセージは、`chat_history` の `unacked: true` で読み返せます。
 - メッセージとセッションは、[期限切れと削除](#期限切れと削除) の期間で削除されます。削除したデータは戻せません。残しておきたい場合は、`export` で書き出してください。HTTP の要求は 4[MiB] までです。
 - `repository`、`branch`、`shared` のスコープのメモリは、そのスコープを使えるすべてのセッション (他のユーザーを含む。`shared` はすべてのセッション) が、更新と削除をできます。誤って、または意図的に、他の利用者のメモリが書き換えられたり消されたりする場合があります。誰が最後に更新したかは、`updated_by` で分かります。変更の履歴はなく、前の内容には戻せません。

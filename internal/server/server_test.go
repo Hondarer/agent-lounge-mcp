@@ -10,10 +10,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/version"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/version"
 )
 
 // newServer creates a server backed by a database in a temporary directory.
@@ -25,7 +25,7 @@ func newServer(t *testing.T) (*Server, Session) {
 // newServerWith is newServer with a given configuration (its DBPath is replaced).
 func newServerWith(t *testing.T, cfg config.Config) (*Server, Session) {
 	t.Helper()
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	st, err := store.Open(context.Background(), cfg.DBPath)
 	if err != nil {
 		t.Fatal(err)
@@ -80,9 +80,9 @@ func TestInstructions(t *testing.T) {
 	}
 }
 
-func TestLoungeInfo(t *testing.T) {
+func TestWatercoolerInfo(t *testing.T) {
 	cs := connect(t)
-	out := testutil.Call[info](t, cs, "lounge_info", nil)
+	out := testutil.Call[info](t, cs, "watercooler_info", nil)
 	if out.Version != version.Version || out.SchemaVersion < 1 {
 		t.Fatalf("got %+v", out)
 	}
@@ -94,7 +94,7 @@ func TestStreamableHTTP(t *testing.T) {
 	// Two sessions share the one server and database.
 	for range 2 {
 		cs := testutil.ConnectHTTP(t, base+MCPPath)
-		out := testutil.Call[info](t, cs, "lounge_info", nil)
+		out := testutil.Call[info](t, cs, "watercooler_info", nil)
 		if out.Version != version.Version || out.SchemaVersion < 1 {
 			t.Fatalf("got %+v", out)
 		}

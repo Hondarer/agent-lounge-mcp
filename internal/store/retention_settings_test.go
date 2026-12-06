@@ -97,7 +97,7 @@ func TestRetentionByKind(t *testing.T) {
 
 func TestRetentionMigrationAndRestart(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 	s, err := openUnmigrated(path)
 	if err != nil {
 		t.Fatal(err)

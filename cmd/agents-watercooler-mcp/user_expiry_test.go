@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/auth"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/auth"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 var expiresLine = regexp.MustCompile(`expires at (\S+)\.\n`)
@@ -49,7 +49,7 @@ func listLine(t *testing.T, db, name string) []string {
 }
 
 func TestUserExpiryCommands(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 
 	// add without --expires-in: no expiry.
 	code, stdout, stderr := user("add", "bob", "--db", db)
@@ -122,7 +122,7 @@ func TestUserExpiryCommands(t *testing.T) {
 // user expiry changes only the expiry; user rotate does not keep it.
 func TestUserExpiryKeepsToken(t *testing.T) {
 	ctx := context.Background()
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 	_, stdout, _ := user("add", "alice", "--expires-in", "1h", "--db", db)
 	token := strings.TrimSpace(stdout)
 

@@ -95,7 +95,7 @@ func TestSendToRepositoryRoom(t *testing.T) {
 		t.Fatalf("repository rooms before sending = %d", rooms)
 	}
 
-	sent, err := sendRoom(s, alice, ScopeRepository, LoungeRoom, "repo hello")
+	sent, err := sendRoom(s, alice, ScopeRepository, WatercoolerRoom, "repo hello")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,13 +118,13 @@ func TestSendToRepositoryRoom(t *testing.T) {
 		t.Fatalf("carol got %+v", msgs)
 	}
 	m := msgs[0]
-	if m.Scope != (Scope{ScopeRepository, "github.com/org/a"}) || m.Room != LoungeRoom || m.From != "alice" || m.FromUser != LocalUser ||
+	if m.Scope != (Scope{ScopeRepository, "github.com/org/a"}) || m.Room != WatercoolerRoom || m.From != "alice" || m.FromUser != LocalUser ||
 		m.FromOSUser != "honda" || m.FromMachine != "host-a" || m.Body != "repo hello" {
 		t.Errorf("carol's message = %+v", m)
 	}
 
 	// The room is created once per unit.
-	if _, err := sendRoom(s, bob, ScopeRepository, LoungeRoom, "again"); err != nil {
+	if _, err := sendRoom(s, bob, ScopeRepository, WatercoolerRoom, "again"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM rooms WHERE scope = 'repository'").Scan(&rooms); err != nil {
@@ -136,7 +136,7 @@ func TestSendToRepositoryRoom(t *testing.T) {
 
 	// The sender's unit is read at sending: after bob moves to b, his message reaches dave only.
 	joinWith(t, s, JoinParams{UserID: user, Name: "bob", Location: &Location{Origin: "github.com/org/b"}})
-	sent, err = sendRoom(s, bob, ScopeRepository, LoungeRoom, "now in b")
+	sent, err = sendRoom(s, bob, ScopeRepository, WatercoolerRoom, "now in b")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,15 +148,15 @@ func TestSendToRepositoryRoom(t *testing.T) {
 		t.Errorf("bob unread = %d, want 1 (received before moving)", n)
 	}
 
-	if _, err := sendRoom(s, erin, ScopeRepository, LoungeRoom, "x"); !errors.Is(err, ErrNoRepository) {
+	if _, err := sendRoom(s, erin, ScopeRepository, WatercoolerRoom, "x"); !errors.Is(err, ErrNoRepository) {
 		t.Errorf("sender without repository: err = %v", err)
 	}
 	if _, err := sendRoom(s, alice, ScopeRepository, "other", "x"); !errors.Is(err, ErrNoSuchRoom) {
 		t.Errorf("unknown room: err = %v", err)
 	}
 
-	// The user space is unchanged: the lounge of the user reaches the user's sessions only.
-	sent, err = sendRoom(s, alice, ScopeUser, LoungeRoom, "user hello")
+	// The user space is unchanged: the watercooler of the user reaches the user's sessions only.
+	sent, err = sendRoom(s, alice, ScopeUser, WatercoolerRoom, "user hello")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ func TestSendToRepositoryRoom(t *testing.T) {
 // rooms, messages and delivery states kept, and with its constraints and foreign keys working.
 func TestMigrateVersion1KeepsData(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 
 	// Build a version 1 database with the first script only.
 	s, err := openUnmigrated(path)
@@ -191,7 +191,7 @@ func TestMigrateVersion1KeepsData(t *testing.T) {
 	}
 	_, err = s.db.ExecContext(ctx, `
 		INSERT INTO users (id, name, token_hash, created_at) VALUES (1, 'local', 'none:local', 10);
-		INSERT INTO rooms (id, scope, user_id, name, created_at) VALUES (2, 'user', 1, 'lounge', 11);
+		INSERT INTO rooms (id, scope, user_id, name, created_at) VALUES (2, 'user', 1, 'watercooler', 11);
 		INSERT INTO sessions (id, user_id, name, agent, created_at, last_seen_at) VALUES
 			(1, 1, 'alice', 'claude', 12, 20), (2, 1, 'bob', 'codex', 13, 21);
 		INSERT INTO messages (id, scope, sender_session_id, to_session_id, room_id, body, sent_at) VALUES
@@ -289,7 +289,7 @@ func TestMigrateVersion1KeepsData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(msgs) != 1 || msgs[0].Body != "room" || msgs[0].Room != LoungeRoom || msgs[0].Scope != (Scope{ScopeUser, LocalUser}) {
+	if len(msgs) != 1 || msgs[0].Body != "room" || msgs[0].Room != WatercoolerRoom || msgs[0].Scope != (Scope{ScopeUser, LocalUser}) {
 		t.Errorf("alice's inbox after migration = %+v", msgs)
 	}
 	sessions, _, err := s.ListSessions(ctx, 1, 10)
@@ -301,7 +301,7 @@ func TestMigrateVersion1KeepsData(t *testing.T) {
 			t.Errorf("session %s has profile %+v after migration", sess.Name, sess.Profile)
 		}
 	}
-	if _, err := s.db.ExecContext(ctx, "INSERT INTO rooms (scope, user_id, repository, name, created_at) VALUES ('repository', NULL, '', 'lounge', 1)"); err == nil {
+	if _, err := s.db.ExecContext(ctx, "INSERT INTO rooms (scope, user_id, repository, name, created_at) VALUES ('repository', NULL, '', 'watercooler', 1)"); err == nil {
 		t.Error("a repository room without a repository was accepted")
 	}
 	// Foreign keys are enforced again after the migration, and cascades reach the rebuilt tables.

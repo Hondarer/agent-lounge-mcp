@@ -13,7 +13,7 @@ import (
 // openLocal opens a store with the local user created and returns the user's ID.
 func openLocal(t *testing.T) (*Store, int64) {
 	t.Helper()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 	u, err := s.EnsureLocalUser(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -125,8 +125,8 @@ func TestEnsureLocalUserIsIdempotent(t *testing.T) {
 		t.Errorf("second call returned user %+v, want %d", again, id)
 	}
 	rooms := userRooms(t, s, id)
-	if !slices.Equal(rooms, []string{LoungeRoom}) {
-		t.Errorf("rooms of the user = %v, want [lounge]", rooms)
+	if !slices.Equal(rooms, []string{WatercoolerRoom}) {
+		t.Errorf("rooms of the user = %v, want [watercooler]", rooms)
 	}
 }
 
@@ -280,7 +280,7 @@ func TestSendToRoom(t *testing.T) {
 	alice := join(t, s, user, "alice")
 
 	// Alone in the room: accepted with no recipients.
-	sent, err := sendRoom(s, alice, ScopeUser, LoungeRoom, "anyone?")
+	sent, err := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "anyone?")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +289,7 @@ func TestSendToRoom(t *testing.T) {
 	}
 
 	bob, carol := join(t, s, user, "bob"), join(t, s, user, "carol")
-	sent, err = sendRoom(s, alice, ScopeUser, LoungeRoom, "hello all")
+	sent, err = sendRoom(s, alice, ScopeUser, WatercoolerRoom, "hello all")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +312,7 @@ func TestSendToRoom(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(msgs) != 1 || msgs[0].Body != "hello all" || msgs[0].Room != LoungeRoom || msgs[0].From != "alice" {
+		if len(msgs) != 1 || msgs[0].Body != "hello all" || msgs[0].Room != WatercoolerRoom || msgs[0].From != "alice" {
 			t.Errorf("%s got %+v", sess.Name, msgs)
 		}
 	}

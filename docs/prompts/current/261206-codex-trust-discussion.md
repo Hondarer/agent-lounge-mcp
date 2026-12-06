@@ -77,7 +77,7 @@ Codex の信頼の記録を、確認の後に利用者の設定に残さない�
 - **経緯と背景**: 画面に応答すると、Codex は `~/.codex/config.toml` に、次の形の記録を書きます。この設定ファイルは、Codex の利用者の設定であり、`mcp_servers` の登録や、ほかのフォルダーの信頼 (現在 6 件) も入っています。基盤は、今のシナリオでは Git のリポジトリを作業フォルダーにしないため、この画面を出していません。
 
 ```toml
-[projects."/home/user/agent-lounge-mcp"]
+[projects."/home/user/agents-watercooler-mcp"]
 trust_level = "trusted"
 ```
 

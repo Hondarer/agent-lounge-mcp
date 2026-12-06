@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/export"
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/export"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // The session, memory, message and export subcommands open the database file directly, as the user
@@ -24,8 +24,8 @@ import (
 // Each read is one transaction, so the rows are the database at one moment.
 
 func sessionUsage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agent-lounge-mcp session list [--user NAME] [--db FILE]          list the sessions")
-	fmt.Fprintln(w, "       agent-lounge-mcp session remove <user>/<name> --yes [--db FILE]  delete the session, its messages and deliveries")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp session list [--user NAME] [--db FILE]          list the sessions")
+	fmt.Fprintln(w, "       agents-watercooler-mcp session remove <user>/<name> --yes [--db FILE]  delete the session, its messages and deliveries")
 	fmt.Fprintln(w, "The commands open the database file directly and work while a server uses it.")
 	fmt.Fprintln(w, "Put options before -- to pass an address starting with a hyphen.")
 	fmt.Fprintln(w, "An agent joined as a removed session gets an error at its next tool call and can join again.")
@@ -35,16 +35,16 @@ func sessionUsage(w io.Writer) {
 // exit code to use when it fails.
 func openExisting(ctx context.Context, db string, stderr io.Writer) (*store.Store, int) {
 	if db == "" {
-		fmt.Fprintln(stderr, "agent-lounge-mcp: --db must not be empty")
+		fmt.Fprintln(stderr, "agents-watercooler-mcp: --db must not be empty")
 		return nil, exitUsage
 	}
 	if _, err := os.Stat(db); errors.Is(err, fs.ErrNotExist) {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: the database file %s does not exist: check --db\n", db)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: the database file %s does not exist: check --db\n", db)
 		return nil, exitFail
 	}
 	st, err := store.Open(ctx, db)
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return nil, exitFail
 	}
 	return st, exitOK
@@ -64,11 +64,11 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		return exitOK
 	case "list", "remove":
 	default:
-		fmt.Fprintf(stderr, "agent-lounge-mcp: unknown session command %q\n", cmd)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown session command %q\n", cmd)
 		sessionUsage(stderr)
 		return exitUsage
 	}
-	flags := flag.NewFlagSet("agent-lounge-mcp session "+cmd, flag.ContinueOnError)
+	flags := flag.NewFlagSet("agents-watercooler-mcp session "+cmd, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	db := flags.String("db", config.Default().DBPath, "SQLite database file")
 	var user *string
@@ -88,7 +88,7 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	var owner, name string
 	if cmd == "list" {
 		if len(pos) != 0 {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: session list takes no argument")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: session list takes no argument")
 			sessionUsage(stderr)
 			return exitUsage
 		}
@@ -98,7 +98,7 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			owner, name, ok = strings.Cut(pos[0], "/")
 		}
 		if !ok || owner == "" || name == "" || strings.Contains(name, "/") {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: session remove takes one session address: <user>/<name> (local/<name> for a session without a token)")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: session remove takes one session address: <user>/<name> (local/<name> for a session without a token)")
 			sessionUsage(stderr)
 			return exitUsage
 		}
@@ -116,7 +116,7 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		}
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	st, code := openExisting(ctx, *db, stderr)
@@ -131,10 +131,10 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		if !*yes {
 			data, err := st.CountSessionData(ctx, owner, name)
 			if err != nil {
-				fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+				fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 				return exitFail
 			}
-			fmt.Fprintf(stderr, "agent-lounge-mcp: removing session %s/%s would delete %s; nothing was removed: run again with --yes to remove it\n",
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: removing session %s/%s would delete %s; nothing was removed: run again with --yes to remove it\n",
 				owner, name, describeSessionData(data))
 			return exitFail
 		}
@@ -144,7 +144,7 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		}
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	return exitOK
@@ -176,7 +176,7 @@ func describeSessionData(d store.SessionData) string {
 }
 
 func exportUsage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agent-lounge-mcp export [--user NAME] [--scope KIND [--scope-id ID]] [--since TIME] [--until TIME] --out DIR [--format markdown] [--db FILE]")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp export [--user NAME] [--scope KIND [--scope-id ID]] [--since TIME] [--until TIME] --out DIR [--format markdown] [--db FILE]")
 	fmt.Fprintf(w, "Writes messages and memories of the database as Markdown files: under DIR/%s one file per conversation,\n", export.ChatDir)
 	fmt.Fprintf(w, "under DIR/%s one file per scope of memories. Without a filter, every message and memory is written.\n", export.MemoryDir)
 	fmt.Fprintln(w, "With a filter, only the files that contain a selected record are written.")
@@ -189,7 +189,7 @@ func exportUsage(w io.Writer) {
 // runExport runs the export subcommand with its arguments (after "export") and returns the
 // exit code.
 func runExport(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet("agent-lounge-mcp export", flag.ContinueOnError)
+	flags := flag.NewFlagSet("agents-watercooler-mcp export", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
 		exportUsage(stderr)
@@ -206,15 +206,15 @@ func runExport(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	case err != nil:
 		return exitUsage
 	case len(pos) > 0:
-		fmt.Fprintf(stderr, "agent-lounge-mcp: export takes no argument (got %q)\n", pos[0])
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: export takes no argument (got %q)\n", pos[0])
 		exportUsage(stderr)
 		return exitUsage
 	case *out == "":
-		fmt.Fprintln(stderr, "agent-lounge-mcp: export needs --out DIR")
+		fmt.Fprintln(stderr, "agents-watercooler-mcp: export needs --out DIR")
 		exportUsage(stderr)
 		return exitUsage
 	case *format != "markdown":
-		fmt.Fprintf(stderr, "agent-lounge-mcp: unknown --format %q: the only format is markdown\n", *format)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown --format %q: the only format is markdown\n", *format)
 		return exitUsage
 	}
 	filter, err := filterFromFlags(flags, *user, *scope, *scopeID, *since, *until)
@@ -237,7 +237,7 @@ func runExport(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	}
 	sum, err := export.WriteMarkdown(*out, read)
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	fmt.Fprintf(stdout, "exported %s and %s to %s in %s\n", plural(sum.Messages, "message", "messages"),
@@ -251,11 +251,11 @@ func runExport(ctx context.Context, args []string, stdout, stderr io.Writer) int
 }
 
 func memoryUsage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agent-lounge-mcp memory list [--scope user|repository|branch|shared] [--scope-id ID] [--memory-half-life DURATION] [--memory-fade-threshold X] [--db FILE]")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp memory list [--scope user|repository|branch|shared] [--scope-id ID] [--memory-half-life DURATION] [--memory-fade-threshold X] [--db FILE]")
 	for _, kind := range store.ScopeKinds() {
 		fmt.Fprintf(w, "           [--memory-%[1]s-half-life DURATION] [--memory-%[1]s-fade-threshold X]\n", kind)
 	}
-	fmt.Fprintln(w, "       agent-lounge-mcp memory remove <ID> --yes [--db FILE]  delete the memory")
+	fmt.Fprintln(w, "       agents-watercooler-mcp memory remove <ID> --yes [--db FILE]  delete the memory")
 	fmt.Fprintln(w, "The commands open the database file directly and work while a server uses it.")
 	fmt.Fprintln(w, "memory list uses the last recorded server settings, or built-in defaults when none are recorded. Common options override those defaults. Per-kind options take precedence.")
 	fmt.Fprintln(w, "--scope-id needs --scope.")
@@ -275,11 +275,11 @@ func runMemory(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		return exitOK
 	case "list", "remove":
 	default:
-		fmt.Fprintf(stderr, "agent-lounge-mcp: unknown memory command %q\n", cmd)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown memory command %q\n", cmd)
 		memoryUsage(stderr)
 		return exitUsage
 	}
-	flags := flag.NewFlagSet("agent-lounge-mcp memory "+cmd, flag.ContinueOnError)
+	flags := flag.NewFlagSet("agents-watercooler-mcp memory "+cmd, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	db := flags.String("db", config.Default().DBPath, "SQLite database file")
 	cfg := config.Default()
@@ -316,24 +316,24 @@ func runMemory(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		})
 		switch {
 		case len(pos) != 0:
-			fmt.Fprintln(stderr, "agent-lounge-mcp: memory list takes no argument")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: memory list takes no argument")
 			memoryUsage(stderr)
 			return exitUsage
 		case *scope != "" && !store.ValidScope(*scope):
-			fmt.Fprintf(stderr, "agent-lounge-mcp: unknown --scope %q: use user, repository, branch or shared\n", *scope)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown --scope %q: use user, repository, branch or shared\n", *scope)
 			return exitUsage
 		case scopeIDSet && *scope == "":
-			fmt.Fprintln(stderr, "agent-lounge-mcp: --scope-id needs --scope")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: --scope-id needs --scope")
 			memoryUsage(stderr)
 			return exitUsage
 		}
 		if err := config.ValidateFadeThreshold(cfg.MemoryFadeThreshold); err != nil {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 			return exitUsage
 		}
 		applyRetentionFlags()
 		if err := cfg.ValidateRetentionOverrides(); err != nil {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 			return exitUsage
 		}
 	} else {
@@ -341,7 +341,7 @@ func runMemory(ctx context.Context, args []string, stdout, stderr io.Writer) int
 			id, err = strconv.ParseInt(pos[0], 10, 64)
 		}
 		if len(pos) != 1 || err != nil || id < 1 {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: memory remove takes one memory ID (a positive number, as memory list shows it)")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: memory remove takes one memory ID (a positive number, as memory list shows it)")
 			memoryUsage(stderr)
 			return exitUsage
 		}
@@ -355,7 +355,7 @@ func runMemory(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	if cmd == "list" {
 		policies, readErr := st.RecordedRetention(ctx)
 		if readErr != nil {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", readErr)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", readErr)
 			return exitFail
 		}
 		for _, kind := range store.ScopeKinds() {
@@ -372,10 +372,10 @@ func runMemory(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		if !*yes {
 			m, err := st.MemoryByID(ctx, id)
 			if err != nil {
-				fmt.Fprintf(stderr, "agent-lounge-mcp: memory %d: %v\n", id, err)
+				fmt.Fprintf(stderr, "agents-watercooler-mcp: memory %d: %v\n", id, err)
 				return exitFail
 			}
-			fmt.Fprintf(stderr, "agent-lounge-mcp: removing memory %d (scope %s %s: %s) would delete it; nothing was removed: run again with --yes to remove it\n",
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: removing memory %d (scope %s %s: %s) would delete it; nothing was removed: run again with --yes to remove it\n",
 				id, m.Scope.Kind, m.Scope.ID, memoryLabel(m))
 			return exitFail
 		}
@@ -387,7 +387,7 @@ func runMemory(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		}
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	return exitOK
@@ -432,9 +432,9 @@ func memoryList(ctx context.Context, st *store.Store, scope string, scopeID *str
 }
 
 func messageUsage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agent-lounge-mcp message list [--user NAME] [--scope KIND [--scope-id ID]] [--since TIME] [--until TIME]")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp message list [--user NAME] [--scope KIND [--scope-id ID]] [--since TIME] [--until TIME]")
 	fmt.Fprintln(w, "                                     [--state queued|delivered|acked|expired] [--details] [--limit N] [--before-id ID] [--db FILE]")
-	fmt.Fprintln(w, "       agent-lounge-mcp message show <ID> [--db FILE]")
+	fmt.Fprintln(w, "       agents-watercooler-mcp message show <ID> [--db FILE]")
 	fmt.Fprintln(w, "The commands open the database file directly and work while a server uses it.")
 	fmt.Fprintln(w, "message list prints one message per line, newest first (ID descending), without the body. --limit defaults to 100.")
 	fmt.Fprintln(w, "--before-id keeps the messages whose ID is smaller. --details adds one indented line per recipient")
@@ -516,7 +516,7 @@ func parseFilterTime(flagName, value string) (time.Time, error) {
 }
 
 func reportFilter(stderr io.Writer, usage func(io.Writer), err error) int {
-	fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+	fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 	var u usageErr
 	if errors.As(err, &u) {
 		usage(stderr)
@@ -539,11 +539,11 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		return exitOK
 	case "list", "show":
 	default:
-		fmt.Fprintf(stderr, "agent-lounge-mcp: unknown message command %q\n", cmd)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown message command %q\n", cmd)
 		messageUsage(stderr)
 		return exitUsage
 	}
-	flags := flag.NewFlagSet("agent-lounge-mcp message "+cmd, flag.ContinueOnError)
+	flags := flag.NewFlagSet("agents-watercooler-mcp message "+cmd, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
 		messageUsage(stderr)
@@ -573,7 +573,7 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	var beforeID int64
 	if cmd == "list" {
 		if len(pos) != 0 {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: message list takes no argument")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: message list takes no argument")
 			messageUsage(stderr)
 			return exitUsage
 		}
@@ -591,17 +591,17 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			}
 		})
 		if stateSet && !slices.Contains(store.DeliveryStates, *state) {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: unknown --state %q: use queued, delivered, acked or expired\n", *state)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown --state %q: use queued, delivered, acked or expired\n", *state)
 			messageUsage(stderr)
 			return exitUsage
 		}
 		if *limit < 1 {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: --limit must be at least 1")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: --limit must be at least 1")
 			messageUsage(stderr)
 			return exitUsage
 		}
 		if beforeSet && *before < 1 {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: --before-id must be a positive message ID")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: --before-id must be a positive message ID")
 			messageUsage(stderr)
 			return exitUsage
 		}
@@ -613,7 +613,7 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			id, err = strconv.ParseInt(pos[0], 10, 64)
 		}
 		if len(pos) != 1 || err != nil || id < 1 {
-			fmt.Fprintln(stderr, "agent-lounge-mcp: message show takes one message ID (a positive number, as message list shows it)")
+			fmt.Fprintln(stderr, "agents-watercooler-mcp: message show takes one message ID (a positive number, as message list shows it)")
 			messageUsage(stderr)
 			return exitUsage
 		}
@@ -630,7 +630,7 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		}
 		msgs, err := st.ListMessages(ctx, q)
 		if err != nil {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 			return exitFail
 		}
 		writeMessageList(stdout, msgs, *details)
@@ -638,7 +638,7 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	m, err := st.MessageAdmin(ctx, id)
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	writeMessageShow(stdout, m)

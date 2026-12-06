@@ -31,7 +31,7 @@ from . import screen
 from .kiro import KiroAdapter
 from .terminal import Terminal, TerminalClosed, open_terminal
 
-SERVER = "agent-lounge"  # the name the CLIs register the server under
+SERVER = "agents-watercooler"  # the name the CLIs register the server under
 
 DOWN, ENTER, ESC, CTRL_C, CTRL_D, CTRL_U = "\x1b[B", "\r", "\x1b", "\x03", "\x04", "\x15"
 
@@ -84,7 +84,7 @@ class Definition:
     # Keys that empty the input field, sent before an instruction is typed again.
     clear_keys: Sequence[str] = (CTRL_U,)
     # Start-up arguments that name the server and are valid only while it is registered. Codex
-    # refuses to start ("invalid transport in mcp_servers.agent-lounge") when its approval
+    # refuses to start ("invalid transport in mcp_servers.agents-watercooler") when its approval
     # setting for the server is given but no such server exists.
     registered_args: Sequence[str] = ()
     quit_keys: Sequence[str] = (CTRL_C, CTRL_C, CTRL_D)
@@ -136,7 +136,7 @@ def _claude_register(url: str, token: str) -> list[str]:
 
 def _codex_register(url: str, token: str) -> list[str]:
     args = ["mcp", "add", SERVER, "--url", url]
-    return args + (["--bearer-token-env-var", "AGENT_LOUNGE_TOKEN"] if token else [])
+    return args + (["--bearer-token-env-var", "AGENTS_WATERCOOLER_TOKEN"] if token else [])
 
 
 def _copilot_register(url: str, token: str) -> list[str]:

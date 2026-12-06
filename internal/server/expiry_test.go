@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/auth"
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/auth"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 const expiredText = "your token has expired"
@@ -108,7 +108,7 @@ func TestExpiredToken(t *testing.T) {
 			if status, _, body := post(t, base, header); status != http.StatusOK {
 				t.Errorf("after the extension: %d %q", status, body)
 			}
-			if j := testutil.Call[joined](t, joinAs(t, base, token, map[string]any{"name": "a2"}), "lounge_join", map[string]any{"name": "a"}); j.User != "alice" {
+			if j := testutil.Call[joined](t, joinAs(t, base, token, map[string]any{"name": "a2"}), "watercooler_join", map[string]any{"name": "a"}); j.User != "alice" {
 				t.Errorf("join after the extension: %+v", j)
 			}
 			// Without an expiry, it does not expire.
@@ -155,7 +155,7 @@ func TestExpiredTokenReceivesNoMessage(t *testing.T) {
 	origin := "https://github.com/owner/repo.git"
 	a := joinAs(t, base, token, map[string]any{"name": "a", "origin": origin})
 	l := testutil.ConnectHTTP(t, base+MCPPath) // local, in the same repository
-	testutil.Call[joined](t, l, "lounge_join", map[string]any{"name": "l", "origin": origin})
+	testutil.Call[joined](t, l, "watercooler_join", map[string]any{"name": "l", "origin": origin})
 
 	ch := callAsync(context.Background(), a, "chat_inbox", map[string]any{"wait_seconds": 10})
 	waitingCalls(t, s, 1)

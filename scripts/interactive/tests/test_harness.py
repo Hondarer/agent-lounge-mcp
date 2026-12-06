@@ -32,7 +32,7 @@ from harness.agents import CTRL_U, DEFINITIONS, ENTER, Agent, AgentNotReady, Def
 from harness.agents import _Prompts  # noqa: E402
 from harness.scenarios import unauthorized  # noqa: E402
 from harness.scenarios.common import answer, diagnostics, joins_of, new_lines, tools_called  # noqa: E402
-from harness.lounge import Client  # noqa: E402
+from harness.watercooler import Client  # noqa: E402
 from harness.server import Server  # noqa: E402
 
 
@@ -155,7 +155,7 @@ class JudgingTest(unittest.TestCase):
         self.assertEqual(new_lines("a\nb", "a\nb\nc\nd"), "c\nd")
 
 
-P = "agent-lounge-mcp: "
+P = "agents-watercooler-mcp: "
 
 
 class ServerEventsTest(unittest.TestCase):
@@ -164,7 +164,7 @@ class ServerEventsTest(unittest.TestCase):
         s._lines = [(1.0, P + "version x"),
                     (1.5, P + "request 1: initialize protocol=2025-06-18"),
                     (1.5, P + 'request 1: client="claude-code" version="2.1"'),
-                    (2.0, P + "request 2: tools/call lounge_join protocol=2025-06-18"),
+                    (2.0, P + "request 2: tools/call watercooler_join protocol=2025-06-18"),
                     (2.1, P + "request 2: join 1"),
                     (3.0, P + "request 3: tools/list protocol=2026-07-28"),
                     (3.0, P + 'request 3: client="test" version="1"')]
@@ -173,18 +173,18 @@ class ServerEventsTest(unittest.TestCase):
         r = s.requests()
         self.assertEqual([(x.number, x.method, x.tool, x.protocol, x.client, x.join) for x in r],
                          [(1, "initialize", "", "2025-06-18", "claude-code/2.1", None),
-                          (2, "tools/call", "lounge_join", "2025-06-18", "", 1),
+                          (2, "tools/call", "watercooler_join", "2025-06-18", "", 1),
                           (3, "tools/list", "", "2026-07-28", "test/1", None)])
-        self.assertEqual([x.join for x in s.tool_calls("lounge_join", since=1.8)], [1])
-        self.assertEqual(s.tool_calls("lounge_join", since=2.05), [])  # the join line belongs to request 2
-        self.assertEqual(s.tool_calls("lounge_who"), [])
+        self.assertEqual([x.join for x in s.tool_calls("watercooler_join", since=1.8)], [1])
+        self.assertEqual(s.tool_calls("watercooler_join", since=2.05), [])  # the join line belongs to request 2
+        self.assertEqual(s.tool_calls("watercooler_who"), [])
 
     def test_diagnostics(self):
         s = Server("unused", "unused.db")
         s._lines = [(1.0, P + "request 1: initialize protocol=2025-06-18"),
                     (1.0, P + 'request 1: client="claude-code" version="2"'),
-                    (2.0, P + "request 2: tools/call lounge_help protocol=2025-06-18"),
-                    (3.0, P + "request 3: tools/call lounge_join protocol=2025-06-18"),
+                    (2.0, P + "request 2: tools/call watercooler_help protocol=2025-06-18"),
+                    (3.0, P + "request 3: tools/call watercooler_join protocol=2025-06-18"),
                     (3.1, P + "request 3: join 1"),
                     (4.0, P + "request 4: initialize protocol=2025-06-18"),
                     (4.0, P + 'request 4: client="claude-code" version="2"'),
@@ -192,28 +192,28 @@ class ServerEventsTest(unittest.TestCase):
                     (5.5, P + "request 6: logging/setLevel protocol=2025-06-18"),
                     (6.0, P + "request 5: join 1")]
         self.assertEqual(diagnostics(s), {"clients": ["claude-code/2"],
-                                          "joins": {1: ["lounge_join", "chat_inbox"]},
-                                          "tools_without_join": ["lounge_help"]})
+                                          "joins": {1: ["watercooler_join", "chat_inbox"]},
+                                          "tools_without_join": ["watercooler_help"]})
         self.assertEqual(joins_of(s), {1})
         self.assertEqual(joins_of(s, 4.0), {1})  # request 5 of join 1
         self.assertEqual(joins_of(s, 5.2), set())
 
     def test_tools_called_skips_own_joins_and_earlier_calls(self):
         s = Server("unused", "unused.db")
-        s._lines = [(1.0, P + "request 1: tools/call lounge_join protocol=2025-06-18"),
+        s._lines = [(1.0, P + "request 1: tools/call watercooler_join protocol=2025-06-18"),
                     (1.1, P + "request 1: join 1"),
                     (2.0, P + "request 2: tools/call chat_send protocol=2025-06-18"),
                     (2.1, P + "request 2: join 2"),
                     (3.0, P + "request 3: tools/list protocol=2025-06-18"),
                     (3.5, P + "request 4: initialize protocol=2025-06-18"),
                     (3.5, P + 'request 4: client="test" version="1"'),
-                    (4.0, P + "request 5: tools/call lounge_help protocol=2025-06-18"),
+                    (4.0, P + "request 5: tools/call watercooler_help protocol=2025-06-18"),
                     (5.0, P + "request 6: tools/call chat_inbox protocol=2025-06-18"),
                     (5.1, P + "request 6: join 2")]
-        self.assertEqual(tools_called(s, 0), ["lounge_join", "chat_send", "lounge_help", "chat_inbox"])
-        self.assertEqual(tools_called(s, 0, own={1}), ["chat_send", "lounge_help", "chat_inbox"])
-        self.assertEqual(tools_called(s, 2.5), ["lounge_help", "chat_inbox"])  # not tools/list or initialize
-        self.assertEqual(tools_called(s, 2.5, own={2}), ["lounge_help"])  # a call without a join is kept
+        self.assertEqual(tools_called(s, 0), ["watercooler_join", "chat_send", "watercooler_help", "chat_inbox"])
+        self.assertEqual(tools_called(s, 0, own={1}), ["chat_send", "watercooler_help", "chat_inbox"])
+        self.assertEqual(tools_called(s, 2.5), ["watercooler_help", "chat_inbox"])  # not tools/list or initialize
+        self.assertEqual(tools_called(s, 2.5, own={2}), ["watercooler_help"])  # a call without a join is kept
         self.assertEqual(tools_called(s, 6), [])
 
 
@@ -446,8 +446,8 @@ class WaitForTest(unittest.TestCase):
         self.assertEqual(called, [])
 
 
-class LoungeClientTest(unittest.TestCase):
-    def test_session_key_of_lounge_join_is_passed_on_later_calls(self):
+class WatercoolerClientTest(unittest.TestCase):
+    def test_session_key_of_watercooler_join_is_passed_on_later_calls(self):
         seen = []
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -463,7 +463,7 @@ class LoungeClientTest(unittest.TestCase):
                 if message["method"] == "tools/call":
                     name = message["params"]["name"]
                     result = {"content": [{"type": "text", "text": name}],
-                              "structuredContent": {"session_key": "k1"} if name == "lounge_join" else {"ok": True}}
+                              "structuredContent": {"session_key": "k1"} if name == "watercooler_join" else {"ok": True}}
                 body = json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -485,16 +485,16 @@ class LoungeClientTest(unittest.TestCase):
         thread.start()
         try:
             c = Client(f"http://127.0.0.1:{httpd.server_address[1]}/mcp", timeout=5).connect()
-            c.call_text("lounge_help", {})
-            c.call("lounge_join", {"name": "peer"})
+            c.call_text("watercooler_help", {})
+            c.call("watercooler_join", {"name": "peer"})
             c.call("chat_send", {"to": "x", "body": "y"})
-            c.call("lounge_info", {})
+            c.call("watercooler_info", {})
             c.close()
             self.assertEqual(c.key, "")
             args = [(m["params"]["name"], m["params"]["arguments"]) for _, _, m in seen if m and m["method"] == "tools/call"]
-            self.assertEqual(args, [("lounge_help", {}), ("lounge_join", {"name": "peer"}),
+            self.assertEqual(args, [("watercooler_help", {}), ("watercooler_join", {"name": "peer"}),
                                     ("chat_send", {"to": "x", "body": "y", "session_key": "k1"}),
-                                    ("lounge_info", {})])
+                                    ("watercooler_info", {})])
             self.assertTrue(all(sid is None for sid, _, _ in seen))  # no Mcp-Session-Id, no DELETE
             self.assertEqual([v for _, v, m in seen if m["method"] != "initialize"], ["2025-06-18"] * 5)
         finally:
@@ -741,7 +741,7 @@ class ApprovalDefinitionTest(unittest.TestCase):
                 self.assertIsNone(self.prompts(name).new(before))
 
     def test_claude_asks_the_same_question_for_other_tools_and_is_not_answered(self):
-        other = "Tool use\n  lounge_join()\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n"
+        other = "Tool use\n  watercooler_join()\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n"
         self.assertIsNone(self.prompts("claude").new(other))
 
 
@@ -785,7 +785,7 @@ class DefinitionTest(unittest.TestCase):
         one_shot = codex.one_shot("hello")
         self.assertFalse(any(one_shot[i:i + 2] == pair for i in range(len(one_shot) - 1)), one_shot)
 
-    APPROVE = ["-c", "mcp_servers.agent-lounge.default_tools_approval_mode=approve"]
+    APPROVE = ["-c", "mcp_servers.agents-watercooler.default_tools_approval_mode=approve"]
 
     @staticmethod
     def _has(args, pair):

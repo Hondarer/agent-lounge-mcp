@@ -7,8 +7,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 type memoryView struct {
@@ -129,11 +129,11 @@ func TestMemoryToolsNeedJoinAndLimits(t *testing.T) {
 	fresh := testutil.Connect(t, s.MCP, nil)
 	args := map[string]map[string]any{"memory_put": {"body": "x"}, "memory_search": {}, "memory_get": {"id": 1}, "memory_pin": {"id": 1}, "memory_forget": {"id": 1}}
 	for tool, a := range args {
-		if msg := testutil.CallErr(t, fresh, tool, a); !strings.Contains(msg, "lounge_join") {
+		if msg := testutil.CallErr(t, fresh, tool, a); !strings.Contains(msg, "watercooler_join") {
 			t.Errorf("%s before joining: %q", tool, msg)
 		}
 	}
-	testutil.Call[joined](t, fresh, "lounge_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, fresh, "watercooler_join", map[string]any{"name": "alice"})
 	if msg := testutil.CallErr(t, fresh, "memory_put", map[string]any{"body": "12345678901"}); !strings.Contains(msg, "at most 10") {
 		t.Errorf("large body: %q", msg)
 	}

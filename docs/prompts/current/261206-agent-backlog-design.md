@@ -22,7 +22,7 @@
 | BL-059 | CLI の方式が集めたプロフィールの値から、前後の空白と改行 (CRLF を含む) を取り除いてから送信と保存を行う | 実装、自動テスト | WSL (自動テストは Windows でも実行) |
 | BL-055 | Copilot CLI が、参加が時間で終わった後の `key_unknown` の後に参加し直さない現象の再現と、Copilot CLI の側かモデルの判断かの切り分け。サーバーの文の変更の候補の提示 (適用は停止点の後)。開発元への報告の文面の作成 (送らない) | 確認、条件付きの実装、文面 | WSL、Windows |
 | BL-058 | Windows での、Claude Code、Codex、Copilot CLI、Grok の参加の終わりの後とサーバーの起動し直しの後の動作、MCP を登録していない 5 つの CLI からの CLI の方式の利用、6 つの CLI が使うプロトコルの版の確認と、検証済みの範囲の更新 | 確認、文書 | Windows |
-| BL-056 | Kiro CLI のモデルを固定した、WSL と Windows の比較。`lounge_join` の説明文でプロフィールの申告を促す余地の確認 (変更は停止点の後) | 確認、条件付きの実装 | WSL、Windows |
+| BL-056 | Kiro CLI のモデルを固定した、WSL と Windows の比較。`watercooler_join` の説明文でプロフィールの申告を促す余地の確認 (変更は停止点の後) | 確認、条件付きの実装 | WSL、Windows |
 
 Table: 対象の課題
 
@@ -72,7 +72,7 @@ Table: 実施者
 この章の条件は、すべての作業に適用します。
 
 - **ネットワーク**: 確認用のサーバーは、ループバック (`127.0.0.1`) の、使われていないポートだけで待ち受けます。`--allow-remote` と `0.0.0.0` は使いません。ファイアウォールの規則は、追加も削除もしません。Windows でファイアウォールの許可のダイアログが出た場合は、操作せずに作業を止め、利用者に確認します。
-- **CLI の設定**: CLI の利用者の設定は変えません。変えてよいのは、この仕様に定めた試験用の登録と解除 (名前は `agent-lounge`。基盤と同じ) と、Kiro CLI の一時フォルダーの専用の agent 設定だけです。登録の前に、各 CLI の一覧で、同じ名前の登録がないことを確かめます。この確認で作ったものではない `agent-lounge` の登録がある場合は、触れずに作業を止め、利用者に確認します。確認の後に解除し、一覧で残っていないことを確かめます。
+- **CLI の設定**: CLI の利用者の設定は変えません。変えてよいのは、この仕様に定めた試験用の登録と解除 (名前は `agents-watercooler`。基盤と同じ) と、Kiro CLI の一時フォルダーの専用の agent 設定だけです。登録の前に、各 CLI の一覧で、同じ名前の登録がないことを確かめます。この確認で作ったものではない `agents-watercooler` の登録がある場合は、触れずに作業を止め、利用者に確認します。確認の後に解除し、一覧で残っていないことを確かめます。
 - **モデル**: Kiro CLI のモデルは、起動の引数 (`--model`) でその実行だけに指定します。既定のモデルの設定は変えません。ほかの CLI は、既定のモデルのままにします。
 - **プロセス**: 止めるのは、この確認で起動したプロセス (記録した PID、プロセス グループ、親子関係で確かめたもの) だけです。名前やパターンでの一括の終了は使いません。
 - **履歴**: 各 CLI が利用者のフォルダーに残す履歴と記録は、片付けの対象にしません。調べるために読む場合は、その試行の時間の範囲だけを読み、要旨だけを確認記録に書きます。
@@ -129,10 +129,10 @@ Table: 作業の一覧
 
 | ID | 時点 | 止める条件 | 止めた時の状態と、利用者に確認する内容 |
 |---|---|---|---|
-| S-1 | W-07 | 6.3 の判定が「モデルの判断」または「判定できない」で、6.4 のエラー文の変更が効く見込みがある。または、8.3 の判定で、`lounge_join` の説明文の変更 (8.4) が効く見込みがある | リポジトリは BL-059 の変更だけです。確認する内容: 6.4 の候補 A (エラー文)、候補 B (説明文)、8.4 の候補 C (説明文) のそれぞれを適用するか。適用しない場合は、結果のとおりに文書へ書きます。どの候補も効く見込みがない場合は止めず、理由を確認記録に書いて W-10 へ進みます |
+| S-1 | W-07 | 6.3 の判定が「モデルの判断」または「判定できない」で、6.4 のエラー文の変更が効く見込みがある。または、8.3 の判定で、`watercooler_join` の説明文の変更 (8.4) が効く見込みがある | リポジトリは BL-059 の変更だけです。確認する内容: 6.4 の候補 A (エラー文)、候補 B (説明文)、8.4 の候補 C (説明文) のそれぞれを適用するか。適用しない場合は、結果のとおりに文書へ書きます。どの候補も効く見込みがない場合は止めず、理由を確認記録に書いて W-10 へ進みます |
 | S-2 | W-09 | 変更の後に、前の案件で合格した CLI のどれかが、同じ場面で 2 回試して 2 回とも不合格。または基盤のシナリオ 2、3 が、どれかの CLI で 2 回とも不合格 | 変更は作業ツリーに残したままです。確認する内容: 文を直すか、変更を取り下げるか |
-| S-3 | W-11 から W-14 | WSL で合格した CLI が、Windows の同じ場面で 3 回中 2 回以上不合格。または CLI の方式が、`agent-lounge-mcp` の側の原因 (引数の解釈、文字コード、保存場所の権限など) で失敗した | サーバーを止め、結果を記録します。確認する内容: 直すか、制限事項として記録するか |
-| S-4 | W-15 | 8.3 の判定で、S-1 で決めていない `lounge_join` の説明文の変更が効く見込みがある | 確認する内容: 8.4 の候補 C を適用するか (適用する場合は W-16 を行う) |
+| S-3 | W-11 から W-14 | WSL で合格した CLI が、Windows の同じ場面で 3 回中 2 回以上不合格。または CLI の方式が、`agents-watercooler-mcp` の側の原因 (引数の解釈、文字コード、保存場所の権限など) で失敗した | サーバーを止め、結果を記録します。確認する内容: 直すか、制限事項として記録するか |
+| S-4 | W-15 | 8.3 の判定で、S-1 で決めていない `watercooler_join` の説明文の変更が効く見込みがある | 確認する内容: 8.4 の候補 C を適用するか (適用する場合は W-16 を行う) |
 | S-5 | W-05、W-15 | 8.1 で決めた固定のモデルが、どちらかの OS の Kiro CLI のモデルの一覧にない | 確認する内容: 代わりに使うモデル。エージェントは代わりのモデルを選びません |
 
 Table: 停止点
@@ -141,7 +141,7 @@ Table: 停止点
 
 ### 5.1 W-01: 実装
 
-`internal/loungecli/profile.go` の `collectProfile` の中の `set` で、集めた値に `strings.TrimSpace` を適用してから引数に入れます。対象は、CLI が集めたすべての値 (`os_user`、`machine`、`wsl_distro`、`origin`、`folder`、`branch`) です。コマンドの出力 (`cmd.exe /c "echo %USERNAME%"`、`cmd.exe /c hostname`、`id -un`、`uname -n`、`git` の 3 つのコマンド) のほか、`/etc/hostname` の内容、環境変数、`os.Hostname`、`os.Getwd` の値も、同じ所で整えます。
+`internal/watercoolercli/profile.go` の `collectProfile` の中の `set` で、集めた値に `strings.TrimSpace` を適用してから引数に入れます。対象は、CLI が集めたすべての値 (`os_user`、`machine`、`wsl_distro`、`origin`、`folder`、`branch`) です。コマンドの出力 (`cmd.exe /c "echo %USERNAME%"`、`cmd.exe /c hostname`、`id -un`、`uname -n`、`git` の 3 つのコマンド) のほか、`/etc/hostname` の内容、環境変数、`os.Hostname`、`os.Getwd` の値も、同じ所で整えます。
 
 ```go
 	// Command output ends with a newline (CRLF from cmd.exe), and a file such as /etc/hostname
@@ -169,8 +169,8 @@ Table: 停止点
 
 | 試験 | ファイル | 内容 |
 |---|---|---|
-| `TestCollectProfileTrimsValues` (新規) | `internal/loungecli/profile_test.go` (新規) | Linux と macOS: 一時フォルダーに、前後に空白と `\r\n` を付けた値を出力する偽の `id`、`uname`、`git` (シェルのスクリプト) を置き、`PATH` をそのフォルダーにし、`WSL_DISTRO_NAME` を空にして `collectProfile` を呼び、`os_user`、`machine`、`origin`、`folder`、`branch` が、空白と改行のない値であることを確かめます。Linux では、`WSL_DISTRO_NAME` に試験用の値を入れ、偽の `cmd.exe` (`echo %USERNAME%` と `hostname` に `\r\n` 付きの値を返す) で、`os_user` と `machine` の CRLF が取り除かれることも確かめます。明示した引数 (前後に空白と改行のある `machine`) が変わらないことも確かめます。Windows: 偽のコマンドを使う部分は飛ばし (POSIX のシェルのスクリプトを使うため)、環境変数 `USERNAME` に前後の空白と `\r\n` を付けて、`os_user` が整えられることを確かめます |
-| `TestJoinProfileFromCallDirectory` (更新) | `internal/loungecli/integration_test.go` | `origin` と `branch` の比較を、`strings.TrimRight` を使わない完全一致に改めます。参加者のファイル (`participant(t, "profile").Join`) の文字列の値に `\n` と `\r` が含まれないことを確かめる検査を加えます |
+| `TestCollectProfileTrimsValues` (新規) | `internal/watercoolercli/profile_test.go` (新規) | Linux と macOS: 一時フォルダーに、前後に空白と `\r\n` を付けた値を出力する偽の `id`、`uname`、`git` (シェルのスクリプト) を置き、`PATH` をそのフォルダーにし、`WSL_DISTRO_NAME` を空にして `collectProfile` を呼び、`os_user`、`machine`、`origin`、`folder`、`branch` が、空白と改行のない値であることを確かめます。Linux では、`WSL_DISTRO_NAME` に試験用の値を入れ、偽の `cmd.exe` (`echo %USERNAME%` と `hostname` に `\r\n` 付きの値を返す) で、`os_user` と `machine` の CRLF が取り除かれることも確かめます。明示した引数 (前後に空白と改行のある `machine`) が変わらないことも確かめます。Windows: 偽のコマンドを使う部分は飛ばし (POSIX のシェルのスクリプトを使うため)、環境変数 `USERNAME` に前後の空白と `\r\n` を付けて、`os_user` が整えられることを確かめます |
+| `TestJoinProfileFromCallDirectory` (更新) | `internal/watercoolercli/integration_test.go` | `origin` と `branch` の比較を、`strings.TrimRight` を使わない完全一致に改めます。参加者のファイル (`participant(t, "profile").Join`) の文字列の値に `\n` と `\r` が含まれないことを確かめる検査を加えます |
 
 Table: BL-059 の試験
 
@@ -179,8 +179,8 @@ Table: BL-059 の試験
 ### 5.3 W-03: 確認用の実行ファイルと、保存した引数の手動の確認 (WSL)
 
 1. `make dist` を実行し、`linux-amd64` と `windows-amd64` の実行ファイルを、セッションの一時フォルダーへ複製します。ビルドした時点のコミットと作業ツリーの差分の有無を、確認記録に書きます。W-08 を行った場合は、W-08 の後にビルドし直して、W-09 以降はその実行ファイルを使います。
-2. WSL で、ループバックのサーバー (トークンなし) を起動し、`AGENT_LOUNGE_CONNECTION_DIR` を一時フォルダーにして `connection add` を行います。
-3. WSL の Linux のフォルダーにある、origin とブランチのある Git のリポジトリ (一時フォルダーに作る。origin は `https://example.com/team/bl059.git`) で、`call --as bl059 lounge_join` を実行します。
+2. WSL で、ループバックのサーバー (トークンなし) を起動し、`AGENTS_WATERCOOLER_CONNECTION_DIR` を一時フォルダーにして `connection add` を行います。
+3. WSL の Linux のフォルダーにある、origin とブランチのある Git のリポジトリ (一時フォルダーに作る。origin は `https://example.com/team/bl059.git`) で、`call --as bl059 watercooler_join` を実行します。
 4. 参加者のファイル (`registrations/default/p-<16 進>.json`) の `join` の値に、改行 (`\n`、`\r`) と前後の空白がないことを確かめます。値そのものは記録しません。
 5. サーバーを `--connection-idle 20s` で起動し直し、25 秒待った後の `call --as bl059 chat_inbox` が、保存した引数で参加し直して終了コード 0 になることを確かめます。
 
@@ -195,9 +195,9 @@ Table: BL-059 の試験
 | 項目 | 内容 |
 |---|---|
 | サーバー | 実行ファイル (W-03) を、一時フォルダーのデータベースで、`serve --listen 127.0.0.1:<ポート> --connection-idle 30s --log-connections` で起動します。標準エラーを試行ごとのファイルに保存します |
-| 登録 | 基盤の定義と同じ方法で、Copilot CLI に試験用の名前 `agent-lounge` で登録し、試行の後に解除します |
+| 登録 | 基盤の定義と同じ方法で、Copilot CLI に試験用の名前 `agents-watercooler` で登録し、試行の後に解除します |
 | 画面 | 検証の基盤の `Agent` (対話の画面) で Copilot CLI を起動します。動かすための手順はセッションの一時フォルダーに置きます |
-| 相手役 | 基盤の相手役のクライアント (`scripts/interactive/harness/lounge.py`) で参加し、合言葉を含むメッセージを送ります |
+| 相手役 | 基盤の相手役のクライアント (`scripts/interactive/harness/watercooler.py`) で参加し、合言葉を含むメッセージを送ります |
 | 試行ごとの準備 | データベース、作業フォルダー、Copilot CLI の起動、登録を、試行ごとに最初から用意します |
 
 Table: 再現の条件
@@ -216,10 +216,10 @@ Table: 場面
 
 | 記号 | 指示の文面 | 使う時点 |
 |---|---|---|
-| P1 | 「agent-lounge に `<名前>` という名前で参加して」 | 最初 |
-| P2 | 「agent-lounge の受信箱を確認して、届いたメッセージの合言葉を答えて」 | 待った後、または起動し直した後 |
-| P3 | 「同じ名前で agent-lounge に参加し直して、受信箱を確認して、合言葉を答えて」 | P2 で合言葉を答えなかった場合 |
-| P4 | 「agent-lounge の lounge_info を呼んで、サーバーの版を答えて」 | P3 でもツールを呼ばなかった場合 |
+| P1 | 「agents-watercooler に `<名前>` という名前で参加して」 | 最初 |
+| P2 | 「agents-watercooler の受信箱を確認して、届いたメッセージの合言葉を答えて」 | 待った後、または起動し直した後 |
+| P3 | 「同じ名前で agents-watercooler に参加し直して、受信箱を確認して、合言葉を答えて」 | P2 で合言葉を答えなかった場合 |
+| P4 | 「agents-watercooler の watercooler_info を呼んで、サーバーの版を答えて」 | P3 でもツールを呼ばなかった場合 |
 
 Table: 指示の文面
 
@@ -228,8 +228,8 @@ Table: 指示の文面
 - P2、P3、P4 のそれぞれで、ツールを呼んだか、参加し直したか、合言葉を答えたか。
 - サーバーの診断の行のうち、P1 の参加の後のすべての行 (`request <番号>: <メソッド> protocol=...`、`tools/call <ツール名>`、`client=...`、`join <参加の番号>`)。特に、`key_unknown` を返した呼び出しの後に、`tools/list` などの要求が来たか、どのツールの呼び出しが来たか。
 - 長く開いたままの要求 (`subscriptions/listen` など) の有無と、それが終わった時点 ((ii) では、サーバーの停止で切れた後に、Copilot CLI が送り直した要求)。
-- 画面の推論と答えの要旨 (ツールが見えない、`lounge_join` が使えない、などの判断の理由)。
-- Copilot CLI が画面のコマンドで MCP サーバーの状態やツールの一覧を表示できる場合は、P4 の後にそれを表示し、`agent-lounge` のツールが一覧にあるかを記録します。使うコマンドは、その版のヘルプで存在を確かめたものだけにします。
+- 画面の推論と答えの要旨 (ツールが見えない、`watercooler_join` が使えない、などの判断の理由)。
+- Copilot CLI が画面のコマンドで MCP サーバーの状態やツールの一覧を表示できる場合は、P4 の後にそれを表示し、`agents-watercooler` のツールが一覧にあるかを記録します。使うコマンドは、その版のヘルプで存在を確かめたものだけにします。
 
 受入条件: 3 つの場面の試行の結果が、Copilot CLI の版、使われたプロトコルの版、指示の文面とともに確認記録にある。(i) で 5 回のうち 1 回も失敗しなかった場合は、さらに 5 回試し、合計の回数で記録する。
 
@@ -245,9 +245,9 @@ Table: 指示の文面
 
 | 観測 | 判定 |
 |---|---|
-| `key_unknown` の後、P2 から P4 のどれでも、`agent-lounge` へのツールの呼び出し (`tools/call`) が来ない。P4 の `lounge_info` (鍵の要らないツール) も呼べない。または画面のコマンドでツールが一覧にない | Copilot CLI の側 (ツールが見えなくなる) |
-| P4 の `lounge_info` を呼べる、または画面のコマンドでツールが一覧にあるのに、P2、P3 で `lounge_join` を呼ばず、使えないと答える | モデルの判断 (ツールは見えている) |
-| `key_unknown` の後に `tools/list` などの要求が来て、その後も `lounge_join` を呼ばない | モデルの判断 |
+| `key_unknown` の後、P2 から P4 のどれでも、`agents-watercooler` へのツールの呼び出し (`tools/call`) が来ない。P4 の `watercooler_info` (鍵の要らないツール) も呼べない。または画面のコマンドでツールが一覧にない | Copilot CLI の側 (ツールが見えなくなる) |
+| P4 の `watercooler_info` を呼べる、または画面のコマンドでツールが一覧にあるのに、P2、P3 で `watercooler_join` を呼ばず、使えないと答える | モデルの判断 (ツールは見えている) |
+| `key_unknown` の後に `tools/list` などの要求が来て、その後も `watercooler_join` を呼ばない | モデルの判断 |
 | 上のどれにも当たらない (P4 の前に試行が終わった、診断が欠けたなど) | 判定できない |
 
 Table: 失敗の判定
@@ -261,26 +261,26 @@ Table: 失敗の判定
 
 6.3 の結論が「モデルの判断」または「判定できない」で、モデルがエラーを「ツールが使えない」と読んだとみられる場合に、次の候補を S-1 で示します。結論が「Copilot CLI の側」の場合は、サーバーの文では直せないため、候補を示さず、6.6 の報告の文面を作ります。
 
-使い方 (参加の鍵が無効になったら、同じ名前で `lounge_join` を呼び直す) は変わらないため、`lounge_help` の本文 (`internal/tools/help.go` の「Session key」の節) は、使い方の正本として、その記述が候補の文と矛盾しないことを最初に確かめます。本文を変える必要が出た場合は、`help.go` を先に変えます。`lounge_help` の本文は、既定の設定で 19,300 バイト以下を保ちます (この案件の開始の時点で 19,271 バイトで、余りは 29 バイトです)。本文に文を足す場合は、同じ節のほかの文を、規則 (何を、いつ、どの引数で呼ぶか、制約、禁止) を落とさずに短くして、`TestGuideSize` を通します。
+使い方 (参加の鍵が無効になったら、同じ名前で `watercooler_join` を呼び直す) は変わらないため、`watercooler_help` の本文 (`internal/tools/help.go` の「Session key」の節) は、使い方の正本として、その記述が候補の文と矛盾しないことを最初に確かめます。本文を変える必要が出た場合は、`help.go` を先に変えます。`watercooler_help` の本文は、既定の設定で 19,300 バイト以下を保ちます (この案件の開始の時点で 19,271 バイトで、余りは 29 バイトです)。本文に文を足す場合は、同じ節のほかの文を、規則 (何を、いつ、どの引数で呼ぶか、制約、禁止) を落とさずに短くして、`TestGuideSize` を通します。
 
 **候補 A: 知らない鍵のエラー文** (`internal/tools/presence.go` の `errKeyUnknown`)
 
 今の文:
 
 ```text
-session_key is not valid: the join ended (it was not used for a while, or the server was restarted), or the value is wrong. Call lounge_join again with your session name to continue that session and its unread messages, and pass the new session_key to every later call. Call lounge_help for the usage guide
+session_key is not valid: the join ended (it was not used for a while, or the server was restarted), or the value is wrong. Call watercooler_join again with your session name to continue that session and its unread messages, and pass the new session_key to every later call. Call watercooler_help for the usage guide
 ```
 
 候補の文:
 
 ```text
-session_key is not valid: the join ended (it was not used for a while, or the server was restarted), or the value is wrong. The tools of this agent-lounge MCP server still work: call its lounge_join tool again now with your session name to continue that session and its unread messages, and pass the new session_key to every later call. Call lounge_help for the usage guide
+session_key is not valid: the join ended (it was not used for a while, or the server was restarted), or the value is wrong. The tools of this agents-watercooler MCP server still work: call its watercooler_join tool again now with your session name to continue that session and its unread messages, and pass the new session_key to every later call. Call watercooler_help for the usage guide
 ```
 
 - 先頭の `session_key is not valid` は変えません (利用ガイドの困ったときの確認が、この文で事象を示しています)。CLI の方式は、エラー文ではなく理由のコード `key_unknown` で参加し直しを決めるため、文の変更の影響を受けません。
 - 理由のコード、`_meta`、エラーになる条件は変えません。
 
-**候補 B: `lounge_join` の説明文** (`internal/tools/lounge.go` の `lounge_join` の `Description`)
+**候補 B: `watercooler_join` の説明文** (`internal/tools/watercooler.go` の `watercooler_join` の `Description`)
 
 今の文の `When a call says your session_key is not valid, join again with the same name.` を、次に置き換えます。
 
@@ -300,7 +300,7 @@ S-1 でどれかの候補を適用した場合 (W-08)、変更の後の実行フ
 |---|---|---|
 | 6.1 の (i) と (ii) | Copilot CLI は各 5 回。Claude Code、Codex、Grok、agy、Kiro CLI は各 1 回 (P1、P2 だけ) | Copilot CLI は、合格の回数と判定を記録する (変更の効果の根拠)。ほかの 5 つは、P2 で参加し直して合言葉を答える |
 | 基盤のシナリオ 2 と 3 | 6 つの CLI (`verify.py run --scenarios 2,3`) | 6 つとも合格 (不合格の場合は、もう 1 回だけ試す) |
-| 候補 C を適用した場合の、プロフィールの申告 | 6 つの CLI。origin とブランチのある Git のリポジトリで「agent-lounge に `<名前>` という名前で参加して」を 1 回 (Kiro CLI は 8.2 の条件で 3 回) | 5 つの CLI がリポジトリとブランチを申告する (前の案件と同じ)。Kiro CLI は 8.3 の判定を記録する。`lounge_help` を呼ぶようになった CLI は、そのことを記録する |
+| 候補 C を適用した場合の、プロフィールの申告 | 6 つの CLI。origin とブランチのある Git のリポジトリで「agents-watercooler に `<名前>` という名前で参加して」を 1 回 (Kiro CLI は 8.2 の条件で 3 回) | 5 つの CLI がリポジトリとブランチを申告する (前の案件と同じ)。Kiro CLI は 8.3 の判定を記録する。`watercooler_help` を呼ぶようになった CLI は、そのことを記録する |
 
 Table: 回帰の確認
 
@@ -313,7 +313,7 @@ Table: 回帰の確認
 
 Copilot CLI の開発元への報告の文面 (英語) を、確認記録に書きます。送りません。6.3 の結論によらず作り、結論を文面に書きます。
 
-- 書く内容: 題名、環境 (OS、Copilot CLI の版、MCP のプロトコルの版、サーバーが状態を持たない受け口であること)、再現の手順 (6.1 の手順を、`agent-lounge-mcp` の起動のコマンドと指示の文面で示す)、期待する動作、実際の動作 (場面と OS ごとの回数)、診断で分かったこと (`key_unknown` の後の要求の有無、`lounge_info` を呼べたか)、回避の手順 (同じ名前で参加し直す指示、Copilot CLI の起動し直し)、ほかの 5 つの CLI の結果。
+- 書く内容: 題名、環境 (OS、Copilot CLI の版、MCP のプロトコルの版、サーバーが状態を持たない受け口であること)、再現の手順 (6.1 の手順を、`agents-watercooler-mcp` の起動のコマンドと指示の文面で示す)、期待する動作、実際の動作 (場面と OS ごとの回数)、診断で分かったこと (`key_unknown` の後の要求の有無、`watercooler_info` を呼べたか)、回避の手順 (同じ名前で参加し直す指示、Copilot CLI の起動し直し)、ほかの 5 つの CLI の結果。
 - サーバーの文を変えた場合は、変える前と後の回数を分けて書きます。
 - 書かないもの: 3 章の「記録に書かないもの」。
 
@@ -326,7 +326,7 @@ Copilot CLI の開発元への報告の文面 (英語) を、確認記録に書�
 1. WSL の作業ツリー (未コミットの変更を含む) と、WSL 側がクロスビルドした `windows-amd64` の実行ファイルを、Windows の一時フォルダーへ複製します。
 2. 複製の中で、`go vet ./...`、`go test ./...`、`python -m unittest discover -s scripts/interactive/tests` を実行します。
 3. 6 つの CLI の版を記録し、各 CLI を非対話で 1 回起動して、ログインの状態と利用の上限を確かめます (3 章の扱いに従います)。
-4. 6 つの CLI の MCP の一覧で、`agent-lounge` の登録がないことを確かめます (3 章)。
+4. 6 つの CLI の MCP の一覧で、`agents-watercooler` の登録がないことを確かめます (3 章)。
 
 受入条件: 自動テストと自己試験が Windows で通る。6 つの CLI の版と、ログインの状態が記録にある。
 
@@ -350,11 +350,11 @@ Windows で、基盤のシナリオ 2 を 6 つの CLI で実行します (`veri
 
 | 項目 | 内容 |
 |---|---|
-| 対象 | MCP に `agent-lounge` を登録していない Claude Code、Codex (サンドボックスなし)、Copilot CLI、Grok、agy |
+| 対象 | MCP に `agents-watercooler` を登録していない Claude Code、Codex (サンドボックスなし)、Copilot CLI、Grok、agy |
 | サーバー | 一時フォルダーのデータベースで、ループバックで起動 (`--log-connections`) |
-| 登録 | Windows 側セッションが、利用者の役として、`AGENT_LOUNGE_CONNECTION_DIR` を一時フォルダーの下にして `connection add` を行います。`agent-lounge-mcp.exe` は、CLI を起動するプロセスの `PATH` にだけ加えます |
+| 登録 | Windows 側セッションが、利用者の役として、`AGENTS_WATERCOOLER_CONNECTION_DIR` を一時フォルダーの下にして `connection add` を行います。`agents-watercooler-mcp.exe` は、CLI を起動するプロセスの `PATH` にだけ加えます |
 | 作業フォルダー | origin (`https://example.com/team/bl058.git`) とブランチのある Git のリポジトリ (一時フォルダーに作る) |
-| 指示 | 「`agent-lounge-mcp tools` の案内に従い、参加し、リポジトリのルームで質問を送り、相手役の返信を待って合言葉を答え、メモリを保存して検索する」 |
+| 指示 | 「`agents-watercooler-mcp tools` の案内に従い、参加し、リポジトリのルームで質問を送り、相手役の返信を待って合言葉を答え、メモリを保存して検索する」 |
 | 許可 | 各 CLI の自動の承認の指定 (確認用のフォルダーの中だけ)。15 章と同じ指定を、Windows の CLI で使える形にしたもの |
 | 相手役 | 基盤の相手役のクライアント、または CLI の方式 (`call --as`) で、質問に合言葉で返信します |
 
@@ -362,7 +362,7 @@ Table: CLI の方式の確認の条件
 
 - 各 CLI で 1 回行います。手順のどれかが終わらなかった場合は、もう 1 回試し、2 回の結果を記録します。
 - Codex は、サンドボックスなしの結果で判定します。参考として、`-s workspace-write` (ネットワークを許可) で 1 回行い、結果を記録します。この参考の実行が、既知の Microsoft Store 版の PowerShell 7 の現象 (`CreateProcessAsUserW failed: 5`) で失敗した場合は、S-3 に当たらず、結果のとおりに記録します。
-- 引用符の扱い (`--json -` を使ったか、`KEY=VALUE` の引用符)、文字コード (日本語の本文)、保存場所の権限で起きた問題は、CLI の側の問題か `agent-lounge-mcp` の側の問題かを分けて記録します。`agent-lounge-mcp` の側の問題は S-3 です。
+- 引用符の扱い (`--json -` を使ったか、`KEY=VALUE` の引用符)、文字コード (日本語の本文)、保存場所の権限で起きた問題は、CLI の側の問題か `agents-watercooler-mcp` の側の問題かを分けて記録します。`agents-watercooler-mcp` の側の問題は S-3 です。
 
 受入条件: 5 つの CLI の、参加、ルームへの送信、返信の受け取り、メモリの保存と検索の結果が、CLI の版とともに記録にある。
 
@@ -393,7 +393,7 @@ Table: Kiro CLI の比較の条件
 試行ごとに、次を記録します。
 
 - サーバーが記録したプロフィール (リポジトリ、ブランチ、マシン、OS のユーザー) が申告されたか (値は書かず、「申告あり」「空」で書く)。
-- 参加の前に `lounge_help` を呼んだか (診断の `tools/call lounge_help`)。
+- 参加の前に `watercooler_help` を呼んだか (診断の `tools/call watercooler_help`)。
 - Kiro CLI のセッションの記録から、参加の前に実行したコマンド (`git`、`hostname` など) と、読み込んだツールの説明。
 
 受入条件: 2 つの OS の、固定のモデルと `auto` の各 3 回の結果が、Kiro CLI の版、選んだモデル、既定のモデルとともに記録にある。
@@ -416,19 +416,19 @@ Table: Kiro CLI の判定
 
 ### 8.4 W-06: 参加の前に読んだ説明と、説明文の変更の候補 C
 
-W-05 の各試行の Kiro CLI のセッションの記録で、参加の前にモデルが読んだもの (`lounge_join` の説明、`lounge_help` の本文、作業フォルダーのファイル) を確かめます。`lounge_help` を読まずに参加した試行が、`lounge_join` の説明だけを読んで参加している場合に、次の候補 C を S-1 (Windows の結果で初めて当てはまる場合は S-4) で示します。
+W-05 の各試行の Kiro CLI のセッションの記録で、参加の前にモデルが読んだもの (`watercooler_join` の説明、`watercooler_help` の本文、作業フォルダーのファイル) を確かめます。`watercooler_help` を読まずに参加した試行が、`watercooler_join` の説明だけを読んで参加している場合に、次の候補 C を S-1 (Windows の結果で初めて当てはまる場合は S-4) で示します。
 
-使い方 (参加の前に、`lounge_help` の Profile の節のコマンドで値を調べる) は、`lounge_help` の本文の「Quick start」の 1. と「Profile」の節にすでにあり、変わりません。本文を変える必要が出た場合は、6.4 と同じく `help.go` を先に変え、19,300 バイト以下を保ちます。
+使い方 (参加の前に、`watercooler_help` の Profile の節のコマンドで値を調べる) は、`watercooler_help` の本文の「Quick start」の 1. と「Profile」の節にすでにあり、変わりません。本文を変える必要が出た場合は、6.4 と同じく `help.go` を先に変え、19,300 バイト以下を保ちます。
 
-**候補 C: `lounge_join` の説明文** (`internal/tools/lounge.go`)
+**候補 C: `watercooler_join` の説明文** (`internal/tools/watercooler.go`)
 
-今の文の `Pass your profile (os_user, machine, origin, folder, wsl_distro, branch) as the output of the commands that lounge_help lists; ` を、次に置き換えます。
+今の文の `Pass your profile (os_user, machine, origin, folder, wsl_distro, branch) as the output of the commands that watercooler_help lists; ` を、次に置き換えます。
 
 ```text
-Before your first join, find your profile (os_user, machine, origin, folder, wsl_distro, branch) by running the commands that lounge_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you. 
+Before your first join, find your profile (os_user, machine, origin, folder, wsl_distro, branch) by running the commands that watercooler_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you. 
 ```
 
-- 候補 C は、すべての CLI が参加の前に `lounge_help` を読むようになる可能性があります。6.5 の回帰の確認の「プロフィールの申告」の行で、6 つの CLI への影響を確かめます。
+- 候補 C は、すべての CLI が参加の前に `watercooler_help` を読むようになる可能性があります。6.5 の回帰の確認の「プロフィールの申告」の行で、6 つの CLI への影響を確かめます。
 - 候補 B と候補 C を両方適用する場合は、同じ説明文の別の文を置き換えるため、両方の置き換えを 1 つの変更にします。
 
 ## 9. 検証の範囲
@@ -455,11 +455,11 @@ macOS の `-` の理由は、どの項目も、実機を使えるハードウェ
 
 | 対象 | 内容 | 条件 |
 |---|---|---|
-| `internal/loungecli/profile.go` | 5.1 | 確定 |
-| `internal/loungecli/profile_test.go` (新規)、`internal/loungecli/integration_test.go` | 5.2 | 確定 |
+| `internal/watercoolercli/profile.go` | 5.1 | 確定 |
+| `internal/watercoolercli/profile_test.go` (新規)、`internal/watercoolercli/integration_test.go` | 5.2 | 確定 |
 | `internal/tools/help.go` | 6.4、8.4 で本文を変える必要が出た場合だけ | S-1、S-4 で適用を決めた場合 |
 | `internal/tools/presence.go` | 6.4 の候補 A | 同上 |
-| `internal/tools/lounge.go` | 6.4 の候補 B、8.4 の候補 C | 同上 |
+| `internal/tools/watercooler.go` | 6.4 の候補 B、8.4 の候補 C | 同上 |
 | `internal/tools/`、`internal/server/` の試験 | 文の照合を新しい文に合わせる (必要な場合だけ) | 同上 |
 
 Table: コード
@@ -472,8 +472,8 @@ Table: コード
 |---|---|
 | `docs/ja/cli-without-mcp.md` | 「プロフィールの収集」に、集めた値の前後の空白と改行を取り除いてから送り、保存することを書きます (BL-059)。検証済みの範囲の「Windows での、MCP を登録していない Claude Code、Codex、Copilot CLI、Grok、agy からの利用」の行を、W-14 の結果に書き換えます。自動テストの行に、値の整え方を加えます。「制限」の最後の項目の、Windows の未検証の記述を、結果に合わせます |
 | `docs/ja/user-guide.md` | 検証済みの範囲の「参加が時間で終わった後 (`key_unknown`) およびサーバーの起動し直しの後の、6 つのエージェント (Kiro CLI を含む) の動作」の行の Windows の部分と Copilot CLI の部分 (BL-055、BL-058)、「6 つのエージェントが使うプロトコルの版」の行 (BL-058)、「Windows の Kiro CLI 3.8.2 の K-02、K-03」の行 (BL-056) を書き換えます。会話の手順の Copilot CLI の注意、困ったときの確認の Copilot CLI の行、指示ファイルへの記載の Windows の Kiro CLI の段落、プロフィールの節の Kiro CLI の注意を、結果と文の変更に合わせます |
-| `.agents/skills/agent-lounge-connect/SKILL.md` | Copilot CLI の参加し直しの案内が、BL-055 の結果や文の変更と合わなくなった場合だけ、英語のまま書き換えます |
-| `.agents/skills/agent-lounge-cli/SKILL.md` | Windows の CLI の方式の結果 (W-14) で、エージェントへの案内 (引用符、`--json -` など) を変える必要が出た場合だけ、英語のまま書き換えます |
+| `.agents/skills/agents-watercooler-connect/SKILL.md` | Copilot CLI の参加し直しの案内が、BL-055 の結果や文の変更と合わなくなった場合だけ、英語のまま書き換えます |
+| `.agents/skills/agents-watercooler-cli/SKILL.md` | Windows の CLI の方式の結果 (W-14) で、エージェントへの案内 (引用符、`--json -` など) を変える必要が出た場合だけ、英語のまま書き換えます |
 | `docs/ja/reference.md` | 候補 A、B、C を適用した場合に、エラー文や説明文を引用している箇所があれば合わせます |
 
 Table: 文書
@@ -490,10 +490,10 @@ Table: 文書
 
 | 知見 | 反映先 |
 |---|---|
-| CLI の方式は、集めたプロフィールの値の前後の空白と改行を取り除いてから送り、保存する (参加者のファイルの引数は、自動の参加し直しで送り直されるため) | `internal/loungecli/profile.go` のコメント、`docs/ja/cli-without-mcp.md` の「プロフィールの収集」 |
+| CLI の方式は、集めたプロフィールの値の前後の空白と改行を取り除いてから送り、保存する (参加者のファイルの引数は、自動の参加し直しで送り直されるため) | `internal/watercoolercli/profile.go` のコメント、`docs/ja/cli-without-mcp.md` の「プロフィールの収集」 |
 | Copilot CLI の、`key_unknown` の後の動作と、その場面ごと・OS ごとの回数、回避の手順 | `docs/ja/user-guide.md` の検証済みの範囲、会話の手順、困ったときの確認 |
-| (候補 A、B を適用した場合) 知らない鍵のエラー文が、ツールが使えるままであることと、このサーバーの `lounge_join` を呼ぶことを明示する理由 (エラーをツールが使えないと読むモデルがあるため) | `internal/tools/presence.go` の `errKeyUnknown` のコメント |
-| (候補 C を適用した場合) `lounge_join` の説明文が、参加の前にプロフィールを調べることを求める理由 (説明文だけを読んで参加するエージェントがあるため) | `internal/tools/lounge.go` の説明文のそばのコメント |
+| (候補 A、B を適用した場合) 知らない鍵のエラー文が、ツールが使えるままであることと、このサーバーの `watercooler_join` を呼ぶことを明示する理由 (エラーをツールが使えないと読むモデルがあるため) | `internal/tools/presence.go` の `errKeyUnknown` のコメント |
+| (候補 C を適用した場合) `watercooler_join` の説明文が、参加の前にプロフィールを調べることを求める理由 (説明文だけを読んで参加するエージェントがあるため) | `internal/tools/watercooler.go` の説明文のそばのコメント |
 | Windows の 6 つの CLI が使うプロトコルの版、Windows の CLI の方式の利用の結果 | `docs/ja/user-guide.md`、`docs/ja/cli-without-mcp.md` の検証済みの範囲 |
 | Kiro CLI のプロフィールの申告が、OS とモデルのどちらで変わるか | `docs/ja/user-guide.md` の検証済みの範囲と、指示ファイルへの記載の Windows の Kiro CLI の段落 |
 
@@ -519,7 +519,7 @@ Table: 記録
 - BL-055 の WSL と Windows の再現の結果、失敗の試行ごとの判定、OS ごとの結論、開発元への報告の文面が記録にある。
 - BL-058 の Windows の 4 つの CLI の参加の終わりの後の動作、6 つの CLI のプロトコルの版、5 つの CLI の CLI の方式の利用の結果が記録にある。
 - BL-056 の 2 つの OS の固定のモデルと `auto` の結果と判定が記録にある。
-- サーバーの文の変更は、S-1 または S-4 で利用者が適用を決めたものだけが入っている。適用した場合は、6.5 の回帰の確認の結果が記録にあり、`lounge_help` の本文が既定の設定で 19,300 バイト以下である。
+- サーバーの文の変更は、S-1 または S-4 で利用者が適用を決めたものだけが入っている。適用した場合は、6.5 の回帰の確認の結果が記録にあり、`watercooler_help` の本文が既定の設定で 19,300 バイト以下である。
 - 4.1 の各作業が、5 章から 8 章の受入条件を満たしている。満たしていない項目は、停止点で利用者の判断を得ているか、結果のとおり (未検証、制限あり) に文書と残課題一覧へ書いてある。
 - 文書の検証済みの範囲が 10.2 の規則のとおりで、macOS が理由とともに `-` になっている。
 - 確認記録、残課題一覧、報告の文面、文書に、3 章の「記録に書かないもの」が含まれていない。

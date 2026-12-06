@@ -1,7 +1,7 @@
 """A small MCP client over Streamable HTTP, for the harness's own sessions (the peer of an agent).
 
 It speaks a protocol version with the initialize handshake and uses only the standard library.
-The server keeps no connection (no Mcp-Session-Id): lounge_join returns a session_key, which
+The server keeps no connection (no Mcp-Session-Id): watercooler_join returns a session_key, which
 the client keeps and passes as the session_key argument of every later call.
 """
 
@@ -13,7 +13,7 @@ from typing import Any
 
 PROTOCOL = "2025-06-18"
 # The tools that take no session_key.
-KEYLESS = frozenset({"lounge_help", "lounge_info", "lounge_join"})
+KEYLESS = frozenset({"watercooler_help", "watercooler_info", "watercooler_join"})
 
 
 class ToolError(Exception):
@@ -25,7 +25,7 @@ class Client:
         self.url = url
         self.token = token
         self.timeout = timeout
-        self.key = ""  # the session_key of the last successful lounge_join
+        self.key = ""  # the session_key of the last successful watercooler_join
         self._id = 0
 
     def _post(self, message: dict) -> dict | None:
@@ -70,7 +70,7 @@ class Client:
         text = "".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
         if result.get("isError"):
             raise ToolError(text)
-        if tool == "lounge_join":
+        if tool == "watercooler_join":
             self.key = (result.get("structuredContent") or {}).get("session_key", "") or self.key
         return result, text
 

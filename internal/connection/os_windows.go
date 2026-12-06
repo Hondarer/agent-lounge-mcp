@@ -6,10 +6,10 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/ownerdir"
+	"github.com/hondarer/agents-watercooler-mcp/internal/ownerdir"
 )
 
-// defaultDir is %LOCALAPPDATA%\agent-lounge-mcp\connections.
+// defaultDir is %LOCALAPPDATA%\agents-watercooler-mcp\connections.
 func defaultDir() (string, error) {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
@@ -18,7 +18,7 @@ func defaultDir() (string, error) {
 			return "", err
 		}
 	}
-	dir := filepath.Join(base, "agent-lounge-mcp", "connections")
+	dir := filepath.Join(base, "agents-watercooler-mcp", "connections")
 	return dir, ownerdir.Ensure(dir)
 }
 

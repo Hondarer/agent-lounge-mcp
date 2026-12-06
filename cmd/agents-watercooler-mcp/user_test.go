@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/server"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/server"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 // user runs the user subcommand and returns its exit code, stdout and stderr.
@@ -28,7 +28,7 @@ func user(args ...string) (int, string, string) {
 var tokenLine = regexp.MustCompile(`^alm_[A-Za-z0-9_-]{43}\n$`)
 
 func TestUserCommands(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "lounge.db")
+	db := filepath.Join(t.TempDir(), "watercooler.db")
 
 	// Commands other than add need the database file.
 	if code, _, stderr := user("list", "--db", db); code != 1 || !strings.Contains(stderr, "does not exist") {
@@ -114,7 +114,7 @@ func TestUserCommandsWhileServing(t *testing.T) {
 
 	cfg := config.Default()
 	cfg.Listen = "127.0.0.1:0"
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	cfg.ShutdownTimeout = 100 * time.Millisecond
 	cfg.RequireToken = true
 	ctx, cancel := context.WithCancel(context.Background())
@@ -151,7 +151,7 @@ func TestUserCommandsWhileServing(t *testing.T) {
 	type joinedUser struct {
 		User string `json:"user"`
 	}
-	if j := testutil.Call[joinedUser](t, cs, "lounge_join", map[string]any{"name": "a"}); j.User != "alice" {
+	if j := testutil.Call[joinedUser](t, cs, "watercooler_join", map[string]any{"name": "a"}); j.User != "alice" {
 		t.Errorf("user = %q", j.User)
 	}
 
@@ -185,7 +185,7 @@ func TestServeRemoteWarning(t *testing.T) {
 	cfg := config.Default()
 	cfg.Listen = "0.0.0.0:0"
 	cfg.AllowRemote = true
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	cfg.ShutdownTimeout = 100 * time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	ready := make(chan net.Addr, 1)

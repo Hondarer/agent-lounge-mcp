@@ -10,9 +10,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 // After the stop begins, every tool fails with the shutdown message, joined or not.
@@ -21,15 +21,15 @@ func TestShutdownFailsToolCalls(t *testing.T) {
 	fresh := testutil.Connect(t, s.MCP, nil)
 	s.BeginShutdown()
 	args := map[string]map[string]any{
-		"lounge_join":   {"name": "alice"},
-		"chat_send":     {"to": "bob", "body": "x"},
-		"chat_inbox":    {"wait_seconds": 10},
-		"chat_ack":      {"message_ids": []int64{1}},
-		"chat_status":   {"message_id": 1},
-		"chat_room":     {"action": "list"},
-		"memory_get":    {"id": 1},
-		"memory_pin":    {"id": 1},
-		"memory_forget": {"id": 1},
+		"watercooler_join": {"name": "alice"},
+		"chat_send":        {"to": "bob", "body": "x"},
+		"chat_inbox":       {"wait_seconds": 10},
+		"chat_ack":         {"message_ids": []int64{1}},
+		"chat_status":      {"message_id": 1},
+		"chat_room":        {"action": "list"},
+		"memory_get":       {"id": 1},
+		"memory_pin":       {"id": 1},
+		"memory_forget":    {"id": 1},
 	}
 	for _, c := range []*mcp.ClientSession{cs[0], fresh} {
 		for _, name := range toolNames {
@@ -104,14 +104,14 @@ func TestWaitForJoins(t *testing.T) {
 
 	// A connection that has not joined does not count.
 	cs := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[info](t, cs, "lounge_info", nil)
+	testutil.Call[info](t, cs, "watercooler_info", nil)
 	start = time.Now()
 	s.WaitForJoins(context.Background())
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Errorf("with a connection but no join it waited %s", elapsed)
 	}
 
-	testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "alice"})
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start = time.Now()

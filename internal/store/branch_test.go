@@ -63,10 +63,10 @@ func TestBranchScopeRulesAndJoinReplacement(t *testing.T) {
 	if got := ScopesOf(noRepo); !slices.Equal(got, []Scope{{Kind: ScopeUser, ID: LocalUser}, {Kind: ScopeShared}}) {
 		t.Errorf("ScopesOf(noRepo) = %+v", got)
 	}
-	if _, err := sendRoom(s, noRepo, ScopeBranch, LoungeRoom, "hi"); !errors.Is(err, ErrNoBranch) {
+	if _, err := sendRoom(s, noRepo, ScopeBranch, WatercoolerRoom, "hi"); !errors.Is(err, ErrNoBranch) {
 		t.Errorf("send branch without repo: err = %v, want ErrNoBranch", err)
 	}
-	if _, err := sendRoom(s, a, ScopeBranch, LoungeRoom, "hi"); !errors.Is(err, ErrNoBranch) {
+	if _, err := sendRoom(s, a, ScopeBranch, WatercoolerRoom, "hi"); !errors.Is(err, ErrNoBranch) {
 		t.Errorf("send branch without branch: err = %v, want ErrNoBranch", err)
 	}
 	cleared := joinWith(t, s, JoinParams{UserID: user, Name: "norepo", Branch: ptr("")})
@@ -111,7 +111,7 @@ func TestSendToBranchRoomAndSwitch(t *testing.T) {
 		t.Errorf("SharedScopes(alice, carol) = %+v", got)
 	}
 
-	sent, err := sendRoom(s, alice, ScopeBranch, LoungeRoom, "branch hello")
+	sent, err := sendRoom(s, alice, ScopeBranch, WatercoolerRoom, "branch hello")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestSendToBranchRoomAndSwitch(t *testing.T) {
 
 	// After carol switches to feat, carol gets new branch messages (not old ones).
 	carol = joinWith(t, s, JoinParams{UserID: user, Name: "carol", Branch: ptr("feat")})
-	sent, err = sendRoom(s, alice, ScopeBranch, LoungeRoom, "after switch")
+	sent, err = sendRoom(s, alice, ScopeBranch, WatercoolerRoom, "after switch")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestMigrationV6ToV7PreservesDataAndSequence(t *testing.T) {
 				INSERT INTO sessions (id, user_id, name, agent, os_user, machine, origin, folder, repository, created_at, last_seen_at)
 				VALUES (10, 1, 'alice', 'claude', 'u', 'm', 'github.com/o/r', '/f', 'github.com/o/r', 1000, 1000);
 				INSERT INTO rooms (id, scope, user_id, repository, name, created_at)
-				VALUES (20, 'repository', NULL, 'github.com/o/r', 'lounge', 1000);
+				VALUES (20, 'repository', NULL, 'github.com/o/r', 'watercooler', 1000);
 				INSERT INTO messages (id, scope, scope_id, sender_session_id, room_id, body, sent_at, sender_agent, sender_os_user, sender_machine)
 				VALUES (30, 'repository', 'github.com/o/r', 10, 20, 'v6 msg', 1000, 'claude', 'u', 'm');
 				INSERT INTO memories (id, scope, scope_id, user_id, title, body, created_at, updated_at, created_user, created_session, updated_user, updated_session)

@@ -6,8 +6,8 @@ import (
 )
 
 // ShutdownMessage is the text of the error every tool call returns while the server stops.
-const ShutdownMessage = "agent-lounge-mcp is shutting down. Messages are kept. " +
-	"After the server is started again, call lounge_join with the same session name. " +
+const ShutdownMessage = "agents-watercooler-mcp is shutting down. Messages are kept. " +
+	"After the server is started again, call watercooler_join with the same session name. " +
 	"If the server cannot be reached, tell the user instead of retrying."
 
 // errShuttingDown is returned by every tool call once the server is stopping.

@@ -1,4 +1,4 @@
-package loungecli
+package watercoolercli
 
 import (
 	"bytes"

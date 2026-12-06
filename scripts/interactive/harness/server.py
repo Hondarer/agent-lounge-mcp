@@ -1,4 +1,4 @@
-"""Starting and stopping an agent-lounge-mcp server for a check, and reading its diagnostics."""
+"""Starting and stopping an agents-watercooler-mcp server for a check, and reading its diagnostics."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from . import terminal
 # one or more lines for each HTTP request to /mcp, all with the number of the request:
 #   request <n>: <method> protocol=<version>          (tools/call adds the tool: tools/call <tool>)
 #   request <n>: client="<name>" version="<version>"  (initialize, and requests of 2026-07-28)
-#   request <n>: join <m>                             (lounge_join, and calls with a live session_key)
+#   request <n>: join <m>                             (watercooler_join, and calls with a live session_key)
 _REQUEST = re.compile(r"request (\d+): (.*)$")
 _METHOD = re.compile(r"(\S+)(?: (\S+))? protocol=(\S*)$")
 _CLIENT = re.compile(r'client="([^"]*)" version="([^"]*)"$')
@@ -39,7 +39,7 @@ class Request:
     """What the diagnostics say about one HTTP request to /mcp.
 
     join is the number of the join (one per session_key the server issued) the call acted as:
-    set for a successful lounge_join and for a call with a live session_key, else None. The
+    set for a successful watercooler_join and for a call with a live session_key, else None. The
     calls of one agent's join share the number, so it tells the calls of the CLI from those of
     the harness's own clients, which the request numbers alone cannot."""
 

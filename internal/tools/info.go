@@ -5,24 +5,24 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/version"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/version"
 )
 
 func registerCore(r *Registry, d *Deps) {
 	add(r, groupCore, &mcp.Tool{
 		Name:        toolInfo,
 		Title:       "Server information",
-		Description: "Get the agent-lounge-mcp server version and its database schema version. Use it to check that the server and its database respond; it works before lounge_join.",
+		Description: "Get the agents-watercooler-mcp server version and its database schema version. Use it to check that the server and its database respond; it works before watercooler_join.",
 		Annotations: readOnly(),
-	}, d.loungeInfo)
+	}, d.watercoolerInfo)
 }
 
-// InfoInput defines arguments for the lounge_info tool.
+// InfoInput defines arguments for the watercooler_info tool.
 type InfoInput struct{}
 
-// InfoOutput is the result of the lounge_info tool.
+// InfoOutput is the result of the watercooler_info tool.
 type InfoOutput struct {
 	Version         string                         `json:"version" jsonschema:"server version"`
 	SchemaVersion   int                            `json:"schema_version" jsonschema:"schema version of the database file"`
@@ -36,7 +36,7 @@ type MemoryRetentionInfo struct {
 	Grace     string  `json:"grace" jsonschema:"deletion grace duration, zero keeps faded memories"`
 }
 
-func (d *Deps) loungeInfo(ctx context.Context, _ *mcp.CallToolRequest, _ InfoInput) (*mcp.CallToolResult, InfoOutput, error) {
+func (d *Deps) watercoolerInfo(ctx context.Context, _ *mcp.CallToolRequest, _ InfoInput) (*mcp.CallToolResult, InfoOutput, error) {
 	v, err := d.Store.SchemaVersion(ctx)
 	if err != nil {
 		return nil, InfoOutput{}, err

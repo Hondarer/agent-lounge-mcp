@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
 )
 
-var finalToolNames = []string{"lounge_help", "lounge_join", "lounge_who", "chat_send", "chat_inbox", "chat_ack", "chat_status", "chat_history", "chat_room",
-	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "lounge_info"}
+var finalToolNames = []string{"watercooler_help", "watercooler_join", "watercooler_who", "chat_send", "chat_inbox", "chat_ack", "chat_status", "chat_history", "chat_room",
+	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "watercooler_info"}
 
 func TestFinalToolNames(t *testing.T) {
 	catalog := Catalog()
@@ -110,7 +110,7 @@ func TestGuideSize(t *testing.T) {
 	}
 }
 
-// lounge_join asks for the profile before the first join, including origin and branch.
+// watercooler_join asks for the profile before the first join, including origin and branch.
 func TestJoinDescription(t *testing.T) {
 	var desc string
 	for _, def := range definitions(&Deps{}).tools {
@@ -120,7 +120,7 @@ func TestJoinDescription(t *testing.T) {
 	}
 	for _, want := range []string{"Before your first join", "without origin and branch"} {
 		if !strings.Contains(desc, want) {
-			t.Errorf("lounge_join description does not contain %q", want)
+			t.Errorf("watercooler_join description does not contain %q", want)
 		}
 	}
 }

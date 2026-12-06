@@ -1,6 +1,6 @@
 """Prepare an isolated Kiro custom agent for an interactive verification folder.
 
-The adapter writes only ``.kiro/agents/agent-lounge-verify.json`` under the selected check
+The adapter writes only ``.kiro/agents/agents-watercooler-verify.json`` under the selected check
 folder. Authentication stays in the child process environment; it is never embedded in the
 agent file or command arguments.
 """
@@ -15,9 +15,9 @@ from pathlib import Path
 from typing import Iterable, Mapping
 from urllib.parse import urlsplit
 
-AGENT_NAME = "agent-lounge-verify"
-SERVER_NAME = "agent-lounge"
-TOKEN_ENV = "AGENT_LOUNGE_TOKEN"
+AGENT_NAME = "agents-watercooler-verify"
+SERVER_NAME = "agents-watercooler"
+TOKEN_ENV = "AGENTS_WATERCOOLER_TOKEN"
 AGENT_RELATIVE_PATH = Path(".kiro") / "agents" / f"{AGENT_NAME}.json"
 
 # Keep shell permissions to the commands named by the verification design. In particular,
@@ -40,9 +40,9 @@ SHELL_COMMANDS = frozenset({
     "cmd.exe /c hostname",
     "cmd.exe /c echo %COMPUTERNAME%",
     "powershell -NoProfile -Command Get-Location",
-    "agent-lounge-mcp tools *",
-    "agent-lounge-mcp tools",
-    "agent-lounge-mcp call *",
+    "agents-watercooler-mcp tools *",
+    "agents-watercooler-mcp tools",
+    "agents-watercooler-mcp call *",
 })
 
 
@@ -158,7 +158,7 @@ class KiroAdapter:
 
         return {
             "name": AGENT_NAME,
-            "description": "Verify agent-lounge-mcp in a dedicated working folder.",
+            "description": "Verify agents-watercooler-mcp in a dedicated working folder.",
             "tools": tools,
             "includeMcpJson": False,
             "includePowers": False,

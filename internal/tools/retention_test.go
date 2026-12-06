@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 func TestRetentionHelpAndInfoByKind(t *testing.T) {
 	ctx := context.Background()
-	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "lounge.db"))
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "watercooler.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestRetentionHelpAndInfoByKind(t *testing.T) {
 	info := func(cfg config.Config) InfoOutput {
 		t.Helper()
 		deps := Deps{Cfg: cfg, Store: st}
-		_, out, err := deps.loungeInfo(ctx, nil, InfoInput{})
+		_, out, err := deps.watercoolerInfo(ctx, nil, InfoInput{})
 		if err != nil {
 			t.Fatal(err)
 		}

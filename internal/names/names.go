@@ -1,4 +1,4 @@
-// Package names validates and normalizes lounge identifiers.
+// Package names validates and normalizes watercooler identifiers.
 package names
 
 import (

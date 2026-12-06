@@ -13,21 +13,21 @@ import (
 
 	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/auth"
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/auth"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 // Bodies of the 401 responses. Each states the cause in one sentence, which an agent can pass on
 // to its user. They never quote the token.
 const (
-	msgTokenMissing = "agent-lounge-mcp requires a token: register this server in the agent with the header " +
-		"Authorization: Bearer <token>, using a token issued by agent-lounge-mcp user add."
-	msgTokenInvalid = "agent-lounge-mcp rejected the token because it is not valid (it is mistyped, " +
+	msgTokenMissing = "agents-watercooler-mcp requires a token: register this server in the agent with the header " +
+		"Authorization: Bearer <token>, using a token issued by agents-watercooler-mcp user add."
+	msgTokenInvalid = "agents-watercooler-mcp rejected the token because it is not valid (it is mistyped, " +
 		"or its user was removed or given a new token): ask the user to check the token registered for this server."
-	msgTokenExpired = "agent-lounge-mcp rejected the token because it has expired: ask the server administrator " +
-		"to extend it (agent-lounge-mcp user expiry) or to issue a new one (agent-lounge-mcp user rotate)."
+	msgTokenExpired = "agents-watercooler-mcp rejected the token because it has expired: ask the server administrator " +
+		"to extend it (agents-watercooler-mcp user expiry) or to issue a new one (agents-watercooler-mcp user rotate)."
 )
 
 // tokenUseInterval is the shortest time between two writes of the last use of one user's token
@@ -158,7 +158,7 @@ func authenticate(cfg config.Config, sess Session, next http.Handler) http.Handl
 				return
 			case err != nil:
 				log.Printf("authenticate a request: %v", err)
-				http.Error(w, "agent-lounge-mcp could not check the token: internal error.", http.StatusInternalServerError)
+				http.Error(w, "agents-watercooler-mcp could not check the token: internal error.", http.StatusInternalServerError)
 				return
 			}
 			uses.record(r.Context(), user.ID)

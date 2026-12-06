@@ -1,4 +1,4 @@
-// Package config holds the startup option values of agent-lounge-mcp.
+// Package config holds the startup option values of agents-watercooler-mcp.
 package config
 
 import (
@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // Config holds startup option values only. Components created at runtime (such as the store)
@@ -113,7 +113,7 @@ const MaxInboxWaitMax = 10 * time.Minute
 func Default() Config {
 	return Config{
 		Listen:          "127.0.0.1:7788",
-		DBPath:          "lounge.db",
+		DBPath:          "watercooler.db",
 		ShutdownTimeout: 5 * time.Second,
 		InboxWaitMax:    45 * time.Second,
 		ConnectionIdle:  time.Hour,
@@ -190,12 +190,12 @@ func (c Config) Validate() error {
 	if !isLoopback(host) && !c.AllowRemote {
 		return fmt.Errorf("%w: --listen %s is not a loopback address, so other machines could connect over plain HTTP, "+
 			"which does not encrypt tokens and messages. Pass --allow-remote to accept it (every request then needs a token: "+
-			"create users with agent-lounge-mcp user add), or listen on 127.0.0.1 and put an HTTPS reverse proxy in front (--allowed-host)",
+			"create users with agents-watercooler-mcp user add), or listen on 127.0.0.1 and put an HTTPS reverse proxy in front (--allowed-host)",
 			ErrRemoteNotAllowed, c.Listen)
 	}
 	for _, h := range c.AllowedHosts {
 		if !validHostName(h) {
-			return fmt.Errorf("--allowed-host %q: give a host name or IP address without scheme, port or path (for example lounge.example.com)", h)
+			return fmt.Errorf("--allowed-host %q: give a host name or IP address without scheme, port or path (for example watercooler.example.com)", h)
 		}
 	}
 	return nil

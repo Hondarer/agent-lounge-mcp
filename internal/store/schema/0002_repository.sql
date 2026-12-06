@@ -1,6 +1,6 @@
 -- Schema version 2: session profiles and the repository space.
 --
--- Sessions get the profile values declared at lounge_join, normalized by internal/profile, and
+-- Sessions get the profile values declared at watercooler_join, normalized by internal/profile, and
 -- the repository unit the server decided from them ('' when the session has none).
 -- scope gets a third value, 'repository': the space of the sessions that declare the same
 -- repository unit, whatever user they belong to.

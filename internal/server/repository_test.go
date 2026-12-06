@@ -12,8 +12,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 type profileJoined struct {
@@ -67,7 +67,7 @@ func TestJoinProfile(t *testing.T) {
 	cs := testutil.Connect(t, s.MCP, nil)
 
 	// Values are passed as the commands print them and come back normalized.
-	j := testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{
+	j := testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{
 		"name": "alice", "os_user": "Honda\r\n", "machine": "HOST-A\r\n",
 		"origin": "https://user:SECRET@GitHub.com/Owner/Repo.git\n", "folder": "/mnt/c/Work/Repo", "wsl_distro": "Ubuntu\n",
 	})
@@ -86,44 +86,44 @@ func TestJoinProfile(t *testing.T) {
 	}
 
 	// Omitted values are kept.
-	j = testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "alice"})
+	j = testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "alice"})
 	if j != want {
 		t.Errorf("rejoin without values = %+v, want %+v", j, want)
 	}
 
 	// origin and folder are one set: a folder alone clears the origin, and the repository
 	// becomes machine:folder.
-	j = testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "alice", "folder": `C:\Scratch\`})
+	j = testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "alice", "folder": `C:\Scratch\`})
 	if j.Origin != "" || j.Folder != `c:\scratch` || j.Repository != `host-a:c:\scratch` || j.OSUser != "Honda" {
 		t.Errorf("after moving to a folder without origin: %+v", j)
 	}
 	// An origin alone clears the folder.
-	j = testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "alice", "origin": "git@github.com:owner/other.git"})
+	j = testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "alice", "origin": "git@github.com:owner/other.git"})
 	if j.Origin != "github.com/owner/other" || j.Folder != "" || j.Repository != "github.com/owner/other" {
 		t.Errorf("after moving to another origin: %+v", j)
 	}
 	// A hostless origin is no origin.
-	j = testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "alice", "origin": "/srv/git/repo.git", "folder": "/home/u/repo"})
+	j = testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "alice", "origin": "/srv/git/repo.git", "folder": "/home/u/repo"})
 	if j.Origin != "" || j.Folder != "/home/u/repo" || j.Repository != "host-a:/home/u/repo" {
 		t.Errorf("hostless origin: %+v", j)
 	}
 	// wsl_distro only converts folder: without folder it is refused and changes nothing.
-	if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "alice", "wsl_distro": "Ubuntu"}); !strings.Contains(msg, "wsl_distro") {
+	if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "alice", "wsl_distro": "Ubuntu"}); !strings.Contains(msg, "wsl_distro") {
 		t.Errorf("wsl_distro alone: %q", msg)
 	}
-	if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "alice", "origin": "", "wsl_distro": "Ubuntu"}); !strings.Contains(msg, "wsl_distro") {
+	if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "alice", "origin": "", "wsl_distro": "Ubuntu"}); !strings.Contains(msg, "wsl_distro") {
 		t.Errorf("wsl_distro with origin only: %q", msg)
 	}
-	j = testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "alice"})
+	j = testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "alice"})
 	if j.Folder != "/home/u/repo" || j.Repository != "host-a:/home/u/repo" {
 		t.Errorf("after refused wsl_distro: %+v", j)
 	}
 	// A value the shell did not expand is refused.
-	if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "alice", "os_user": "%USERNAME%"}); !strings.Contains(msg, "did not expand") {
+	if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "alice", "os_user": "%USERNAME%"}); !strings.Contains(msg, "did not expand") {
 		t.Errorf("unexpanded os_user: %q", msg)
 	}
 	// Empty values clear.
-	j = testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "alice", "os_user": "", "machine": "", "origin": "", "folder": ""})
+	j = testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "alice", "os_user": "", "machine": "", "origin": "", "folder": ""})
 	if j != (profileJoined{Name: "alice"}) {
 		t.Errorf("after clearing: %+v", j)
 	}
@@ -143,7 +143,7 @@ func TestJoinProfileErrors(t *testing.T) {
 		{map[string]any{"name": "a", "machine": strings.Repeat("m", 129)}, "too long"},
 		{map[string]any{"name": "a", "machine": "h", "folder": "/" + strings.Repeat("f", 1024)}, "too long"},
 	} {
-		msg := testutil.CallErr(t, cs, "lounge_join", tc.args)
+		msg := testutil.CallErr(t, cs, "watercooler_join", tc.args)
 		if !strings.Contains(msg, tc.want) {
 			t.Errorf("%v: error %q does not mention %q", tc.args, msg, tc.want)
 		}
@@ -152,12 +152,12 @@ func TestJoinProfileErrors(t *testing.T) {
 		}
 	}
 	// A failed join does not join.
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "session_key is missing") {
+	if msg := testutil.CallErr(t, cs, "watercooler_who", nil); !strings.Contains(msg, "session_key is missing") {
 		t.Errorf("after failed joins: %q", msg)
 	}
 	// A recorded folder without origin cannot lose its machine.
-	testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "a", "machine": "h", "folder": "/x"})
-	if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "a", "machine": ""}); !strings.Contains(msg, "machine") {
+	testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "a", "machine": "h", "folder": "/x"})
+	if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "a", "machine": ""}); !strings.Contains(msg, "machine") {
 		t.Errorf("clearing the machine: %q", msg)
 	}
 }
@@ -166,21 +166,21 @@ func TestJoinProfileErrors(t *testing.T) {
 func TestJoinRejectsGenericMachine(t *testing.T) {
 	cs := connect(t)
 	for _, m := range []string{"sandbox", "Sandbox", "LOCALHOST", "localhost.localdomain"} {
-		msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "a", "machine": m})
+		msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "a", "machine": m})
 		if !strings.Contains(msg, "does not identify a machine") || !strings.Contains(msg, "cat /etc/hostname") {
 			t.Errorf("machine %q: error %q", m, msg)
 		}
 	}
 	// A rejected value does not join.
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "session_key is missing") {
+	if msg := testutil.CallErr(t, cs, "watercooler_who", nil); !strings.Contains(msg, "session_key is missing") {
 		t.Errorf("after rejected joins: %q", msg)
 	}
 	// A rejected value leaves the recorded profile unchanged.
-	want := testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "a", "os_user": "Honda", "machine": "HOST-A", "folder": "/x"})
-	if msg := testutil.CallErr(t, cs, "lounge_join", map[string]any{"name": "a", "os_user": "Other", "machine": "sandbox", "folder": "/y"}); !strings.Contains(msg, "does not identify") {
+	want := testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "a", "os_user": "Honda", "machine": "HOST-A", "folder": "/x"})
+	if msg := testutil.CallErr(t, cs, "watercooler_join", map[string]any{"name": "a", "os_user": "Other", "machine": "sandbox", "folder": "/y"}); !strings.Contains(msg, "does not identify") {
 		t.Errorf("rejoin: %q", msg)
 	}
-	if got := testutil.Call[profileJoined](t, cs, "lounge_join", map[string]any{"name": "a"}); got != want {
+	if got := testutil.Call[profileJoined](t, cs, "watercooler_join", map[string]any{"name": "a"}); got != want {
 		t.Errorf("profile after rejected join = %+v, want %+v", got, want)
 	}
 }
@@ -191,7 +191,7 @@ func TestRepositoryRoom(t *testing.T) {
 	s, _ := waitServer(t, 10*time.Second)
 	join := func(args map[string]any) *mcp.ClientSession {
 		cs := testutil.Connect(t, s.MCP, nil)
-		testutil.Call[profileJoined](t, cs, "lounge_join", args)
+		testutil.Call[profileJoined](t, cs, "watercooler_join", args)
 		return cs
 	}
 	alice := join(map[string]any{"name": "alice", "os_user": "honda", "machine": "host-a", "origin": "https://github.com/Org/A.git"})
@@ -203,7 +203,7 @@ func TestRepositoryRoom(t *testing.T) {
 	win := join(map[string]any{"name": "win", "machine": "pc", "folder": `\\wsl$\Ubuntu\home\u\app`})
 	other := join(map[string]any{"name": "other", "machine": "pc2", "folder": `\\wsl$\Ubuntu\home\u\app`})
 
-	w := testutil.Call[profileWho](t, alice, "lounge_who", nil)
+	w := testutil.Call[profileWho](t, alice, "watercooler_who", nil)
 	if w.Repository != "github.com/org/a" {
 		t.Errorf("who repository = %q", w.Repository)
 	}
@@ -227,7 +227,7 @@ func TestRepositoryRoom(t *testing.T) {
 	// bob waits; alice posts to the repository room and the wait ends with the message.
 	ch := callAsync(context.Background(), bob, "chat_inbox", map[string]any{"wait_seconds": 10})
 	waitingCalls(t, s, 1)
-	out := testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{"room": "lounge", "scope": "repository", "body": "repo a"})
+	out := testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{"room": "watercooler", "scope": "repository", "body": "repo a"})
 	if !slices.Equal(out.Recipients, []string{"bob"}) || out.Scope != "repository" || out.ScopeID != "github.com/org/a" {
 		t.Errorf("sent = %+v", out)
 	}
@@ -236,7 +236,7 @@ func TestRepositoryRoom(t *testing.T) {
 		t.Fatalf("bob's inbox = %+v", got)
 	}
 	m := got.Messages[0]
-	if m.Scope != "repository" || m.ScopeID != "github.com/org/a" || m.Room != "lounge" || m.From != "alice" || m.ReplyTo != "alice" ||
+	if m.Scope != "repository" || m.ScopeID != "github.com/org/a" || m.Room != "watercooler" || m.From != "alice" || m.ReplyTo != "alice" ||
 		m.FromOSUser != "honda" || m.FromMachine != "host-a" || m.Body != "repo a" {
 		t.Errorf("bob's message = %+v", m)
 	}
@@ -247,12 +247,12 @@ func TestRepositoryRoom(t *testing.T) {
 	}
 
 	// The folder unit: wsl reaches win only.
-	out = testutil.Call[scopedSent](t, wsl, "chat_send", map[string]any{"room": "lounge", "scope": "repository", "body": "folder"})
+	out = testutil.Call[scopedSent](t, wsl, "chat_send", map[string]any{"room": "watercooler", "scope": "repository", "body": "folder"})
 	if !slices.Equal(out.Recipients, []string{"win"}) || out.ScopeID != `pc:\\wsl.localhost\ubuntu\home\u\app` {
 		t.Errorf("folder unit: %+v", out)
 	}
 	// Messages without scope or with scope user are unchanged; their scope id is the user.
-	out = testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{"room": "lounge", "body": "user room"})
+	out = testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{"room": "watercooler", "body": "user room"})
 	if out.Scope != "user" || out.ScopeID != "local" || len(out.Recipients) != 6 {
 		t.Errorf("user room: %+v", out)
 	}
@@ -263,7 +263,7 @@ func TestRepositoryRoom(t *testing.T) {
 	if text := testutil.Text(res); !strings.Contains(text, `"scope":"user"`) || !strings.Contains(text, `"scope_id":"local"`) {
 		t.Errorf("user message text: %s", text)
 	}
-	out = testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{"room": "lounge", "scope": "user", "body": "user room"})
+	out = testutil.Call[scopedSent](t, alice, "chat_send", map[string]any{"room": "watercooler", "scope": "user", "body": "user room"})
 	if out.Scope != "user" {
 		t.Errorf("scope user: %+v", out)
 	}
@@ -275,20 +275,20 @@ func TestRepositorySendErrors(t *testing.T) {
 		args map[string]any
 		want string
 	}{
-		{map[string]any{"room": "lounge", "scope": "repository", "body": "x"}, "lounge_join"},
-		{map[string]any{"to": "bob", "scope": "repository", "body": "x"}, "lounge_join"},
-		{map[string]any{"room": "lounge", "scope": "global", "body": "x"}, "invalid scope"},
+		{map[string]any{"room": "watercooler", "scope": "repository", "body": "x"}, "watercooler_join"},
+		{map[string]any{"to": "bob", "scope": "repository", "body": "x"}, "watercooler_join"},
+		{map[string]any{"room": "watercooler", "scope": "global", "body": "x"}, "invalid scope"},
 	} {
 		if msg := testutil.CallErr(t, cs[0], "chat_send", tc.args); !strings.Contains(msg, tc.want) {
 			t.Errorf("%v: error %q does not mention %q", tc.args, msg, tc.want)
 		}
 	}
-	testutil.Call[profileJoined](t, cs[0], "lounge_join", map[string]any{"name": "alice", "origin": "github.com/o/r"})
+	testutil.Call[profileJoined](t, cs[0], "watercooler_join", map[string]any{"name": "alice", "origin": "github.com/o/r"})
 	if msg := testutil.CallErr(t, cs[0], "chat_send", map[string]any{"room": "other", "scope": "repository", "body": "x"}); !strings.Contains(msg, "no room") {
 		t.Errorf("unknown room: %q", msg)
 	}
 	// Alone in the repository: accepted with no recipients.
-	out := testutil.Call[scopedSent](t, cs[0], "chat_send", map[string]any{"room": "lounge", "scope": "repository", "body": "x"})
+	out := testutil.Call[scopedSent](t, cs[0], "chat_send", map[string]any{"room": "watercooler", "scope": "repository", "body": "x"})
 	if out.Recipients == nil || len(out.Recipients) != 0 {
 		t.Errorf("recipients = %#v, want an empty list", out.Recipients)
 	}
@@ -318,7 +318,7 @@ func TestHealthReportsWaiting(t *testing.T) {
 		t.Fatalf("waiting = %d before any call", n)
 	}
 	cs := testutil.ConnectHTTP(t, hs.URL+MCPPath)
-	testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "bob"})
+	testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "bob"})
 	ctx, cancel := context.WithCancel(context.Background())
 	ch := callAsync(ctx, cs, "chat_inbox", map[string]any{"wait_seconds": 30})
 	testutil.WaitFor(t, func() bool { return waiting() == 1 }, "/healthz does not report the waiting call")
@@ -352,8 +352,8 @@ func TestHelpDescribesProfileAndRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tool := range tools.Tools {
-		if tool.Name == "lounge_join" && !strings.Contains(tool.Description, "wait for its result before calling other tools") {
-			t.Errorf("lounge_join description does not tell to wait for its result: %s", tool.Description)
+		if tool.Name == "watercooler_join" && !strings.Contains(tool.Description, "wait for its result before calling other tools") {
+			t.Errorf("watercooler_join description does not tell to wait for its result: %s", tool.Description)
 		}
 		if tool.Name == "chat_send" && !strings.Contains(tool.Description, "repository") {
 			t.Errorf("chat_send description does not mention the repository scope: %s", tool.Description)
@@ -381,11 +381,11 @@ func TestJoinHint(t *testing.T) {
 	type hinted struct {
 		Hint string `json:"hint"`
 	}
-	j := testutil.Call[hinted](t, cs, "lounge_join", map[string]any{"name": "a", "machine": "m", "folder": "/home/u/app"})
+	j := testutil.Call[hinted](t, cs, "watercooler_join", map[string]any{"name": "a", "machine": "m", "folder": "/home/u/app"})
 	if !strings.Contains(j.Hint, "WSL_DISTRO_NAME") || !strings.Contains(j.Hint, "git branch --show-current") {
 		t.Errorf("Linux path without branch: hint %q", j.Hint)
 	}
-	j = testutil.Call[hinted](t, cs, "lounge_join", map[string]any{"name": "a", "machine": "m", "folder": `C:\work`})
+	j = testutil.Call[hinted](t, cs, "watercooler_join", map[string]any{"name": "a", "machine": "m", "folder": `C:\work`})
 	if strings.Contains(j.Hint, "WSL_DISTRO_NAME") || !strings.Contains(j.Hint, "git branch --show-current") {
 		t.Errorf("Windows path without branch: hint %q", j.Hint)
 	}
@@ -395,7 +395,7 @@ func TestJoinHint(t *testing.T) {
 		{"name": "a", "origin": "", "folder": ""},
 		{"name": "a"},
 	} {
-		if j := testutil.Call[hinted](t, cs, "lounge_join", args); j.Hint != "" {
+		if j := testutil.Call[hinted](t, cs, "watercooler_join", args); j.Hint != "" {
 			t.Errorf("%v: hint %q", args, j.Hint)
 		}
 	}

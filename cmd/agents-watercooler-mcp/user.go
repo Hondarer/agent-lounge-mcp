@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/auth"
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/auth"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // Exit codes of the user subcommand.
@@ -24,11 +24,11 @@ const (
 )
 
 func userUsage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agent-lounge-mcp user add <name> [--expires-in DURATION] [--db FILE]      create a user and print its token")
-	fmt.Fprintln(w, "       agent-lounge-mcp user list [--db FILE]                                    list the users")
-	fmt.Fprintln(w, "       agent-lounge-mcp user rotate <name> [--expires-in DURATION] [--db FILE]   print a new token; the old one stops working")
-	fmt.Fprintln(w, "       agent-lounge-mcp user expiry <name> (--in DURATION | --never) [--db FILE] change only the expiry of the token")
-	fmt.Fprintln(w, "       agent-lounge-mcp user remove <name> --yes [--db FILE]                     delete the user, its sessions, messages and memories")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp user add <name> [--expires-in DURATION] [--db FILE]      create a user and print its token")
+	fmt.Fprintln(w, "       agents-watercooler-mcp user list [--db FILE]                                    list the users")
+	fmt.Fprintln(w, "       agents-watercooler-mcp user rotate <name> [--expires-in DURATION] [--db FILE]   print a new token; the old one stops working")
+	fmt.Fprintln(w, "       agents-watercooler-mcp user expiry <name> (--in DURATION | --never) [--db FILE] change only the expiry of the token")
+	fmt.Fprintln(w, "       agents-watercooler-mcp user remove <name> --yes [--db FILE]                     delete the user, its sessions, messages and memories")
 	fmt.Fprintf(w, "%s The name local is reserved. The commands open the database file directly and work while a server uses it.\n", store.UserNameRule)
 	fmt.Fprintln(w, "Put options before -- to pass a name starting with a hyphen.")
 	fmt.Fprintln(w, "A DURATION is counted from now and is at least 1s, such as 90d, 1d12h or 36h (d is 24 hours). "+
@@ -104,12 +104,12 @@ func runUser(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return exitOK
 	case "add", "list", "rotate", "expiry", "remove":
 	default:
-		fmt.Fprintf(stderr, "agent-lounge-mcp: unknown user command %q\n", cmd)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: unknown user command %q\n", cmd)
 		userUsage(stderr)
 		return exitUsage
 	}
 
-	flags := flag.NewFlagSet("agent-lounge-mcp user "+cmd, flag.ContinueOnError)
+	flags := flag.NewFlagSet("agents-watercooler-mcp user "+cmd, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	db := flags.String("db", config.Default().DBPath, "SQLite database file")
 	var yes *bool
@@ -133,7 +133,7 @@ func runUser(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return exitUsage // the flag package printed the error and the usage
 	}
 	if cmd == "expiry" && in.set == *never {
-		fmt.Fprintln(stderr, "agent-lounge-mcp: user expiry takes one of --in DURATION and --never")
+		fmt.Fprintln(stderr, "agents-watercooler-mcp: user expiry takes one of --in DURATION and --never")
 		userUsage(stderr)
 		return exitUsage
 	}
@@ -143,9 +143,9 @@ func runUser(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	if len(pos) != wantArgs {
 		if wantArgs == 0 {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: user %s takes no argument\n", cmd)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: user %s takes no argument\n", cmd)
 		} else {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: user %s takes one user name\n", cmd)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: user %s takes one user name\n", cmd)
 		}
 		userUsage(stderr)
 		return exitUsage
@@ -153,24 +153,24 @@ func runUser(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if wantArgs == 1 {
 		pos[0], err = store.NormalizeManagedUser(pos[0])
 		if err != nil {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 			return exitFail
 		}
 	}
 	if *db == "" {
-		fmt.Fprintln(stderr, "agent-lounge-mcp: --db must not be empty")
+		fmt.Fprintln(stderr, "agents-watercooler-mcp: --db must not be empty")
 		return exitUsage
 	}
 	// Only add may create the database: the other commands act on users that must exist.
 	if cmd != "add" {
 		if _, err := os.Stat(*db); errors.Is(err, fs.ErrNotExist) {
-			fmt.Fprintf(stderr, "agent-lounge-mcp: the database file %s does not exist: check --db\n", *db)
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: the database file %s does not exist: check --db\n", *db)
 			return exitFail
 		}
 	}
 	st, err := store.Open(ctx, *db)
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	defer st.Close()
@@ -188,7 +188,7 @@ func runUser(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		err = userRemove(ctx, st, pos[0], *yes, stdout, stderr)
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "agent-lounge-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 		return exitFail
 	}
 	return exitOK
@@ -231,7 +231,7 @@ func parseInterleaved(flags *flag.FlagSet, args []string) ([]string, error) {
 func tokenGuidance(stderr io.Writer, name, db string) {
 	fmt.Fprintf(stderr, "The token of user %s is printed above. It is shown only this once: the database keeps only its hash, so it cannot be read again.\n", name)
 	fmt.Fprintln(stderr, "Register the server in the user's agents with the HTTP header \"Authorization: Bearer <token>\" (see the user guide for each agent).")
-	fmt.Fprintf(stderr, "If the token leaks, issue a new one with: agent-lounge-mcp user rotate --db %s -- %s\n", db, name)
+	fmt.Fprintf(stderr, "If the token leaks, issue a new one with: agents-watercooler-mcp user rotate --db %s -- %s\n", db, name)
 }
 
 func userAdd(ctx context.Context, st *store.Store, name, db string, expiresAt time.Time, stdout, stderr io.Writer) error {

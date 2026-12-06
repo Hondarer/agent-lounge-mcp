@@ -1,5 +1,5 @@
 // Package version holds version information embedded at build time.
 package version
 
-// Version is overridden in release builds with -ldflags "-X github.com/hondarer/agent-lounge-mcp/internal/version.Version=...".
+// Version is overridden in release builds with -ldflags "-X github.com/hondarer/agents-watercooler-mcp/internal/version.Version=...".
 var Version = "dev"

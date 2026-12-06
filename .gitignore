@@ -1,6 +1,6 @@
 # Build outputs
 /dist/
-/.agents/skills/agent-lounge-connect/bin/
+/.agents/skills/agents-watercooler-connect/bin/
 *.exe
 
 # Databases (SQLite file and its write-ahead log files)

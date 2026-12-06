@@ -134,19 +134,19 @@ Windows の確認は、Windows 側の Claude Code のセッションに依頼し
 
 ### 背景と課題
 
-停止点 S-1 で、サーバーの文の変更の候補 (エラー文の A、`lounge_join` の説明の B と C) を、いつ、どれを適用するかを決める必要がありました。
+停止点 S-1 で、サーバーの文の変更の候補 (エラー文の A、`watercooler_join` の説明の B と C) を、いつ、どれを適用するかを決める必要がありました。
 
 ### 得られた事実
 
 - BL-055: WSL の Copilot CLI 1.0.121 は、参加が時間で終わった後 10 回、サーバーの起動し直しの後 5 回、対照 2 回の、すべてで参加し直して受信しました (確認記録の 5 章)。
-- BL-056: WSL の Kiro CLI 3.8.2 は、`claude-sonnet-5.5` で 3 回中 3 回、`auto` で 3 回中 2 回、プロフィールを申告しました。申告しなかった 1 回は、`lounge_join` の説明だけを読み、コマンドを実行せずに参加しました (確認記録の 6 章)。
+- BL-056: WSL の Kiro CLI 3.8.2 は、`claude-sonnet-5.5` で 3 回中 3 回、`auto` で 3 回中 2 回、プロフィールを申告しました。申告しなかった 1 回は、`watercooler_join` の説明だけを読み、コマンドを実行せずに参加しました (確認記録の 6 章)。
 
-- BL-056 (Windows): Kiro CLI 3.8.2 は、`claude-sonnet-5.5` で 3 回中 3 回、`auto` で 3 回中 1 回、リポジトリとブランチを申告しました。固定のモデルでは OS の差はなく、申告しなかった試行は、どちらの OS でも `lounge_join` の説明だけを読んで参加していました (確認記録の 12 章)。
+- BL-056 (Windows): Kiro CLI 3.8.2 は、`claude-sonnet-5.5` で 3 回中 3 回、`auto` で 3 回中 1 回、リポジトリとブランチを申告しました。固定のモデルでは OS の差はなく、申告しなかった試行は、どちらの OS でも `watercooler_join` の説明だけを読んで参加していました (確認記録の 12 章)。
 
 ### 決定
 
 - 候補 A と B は、WSL で失敗がなかったため示しません。
-- 候補 C を適用し、`lounge_join` の説明文を「Before your first join, find your profile (...) by running the commands that lounge_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you.」に変えます。判断は Windows の確認 (W-15) の後の停止点 S-4 で行ったため、W-08 と W-09 は行わず、W-16 で実装と回帰の確認、Windows の Kiro CLI の確かめ直しを行います。
+- 候補 C を適用し、`watercooler_join` の説明文を「Before your first join, find your profile (...) by running the commands that watercooler_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you.」に変えます。判断は Windows の確認 (W-15) の後の停止点 S-4 で行ったため、W-08 と W-09 は行わず、W-16 で実装と回帰の確認、Windows の Kiro CLI の確かめ直しを行います。
 
 ### 経緯
 

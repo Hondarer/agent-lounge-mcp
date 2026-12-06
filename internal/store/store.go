@@ -1,4 +1,4 @@
-// Package store is the SQLite access layer of agent-lounge-mcp. All SQL lives in this package;
+// Package store is the SQLite access layer of agents-watercooler-mcp. All SQL lives in this package;
 // other packages use the methods of Store.
 package store
 

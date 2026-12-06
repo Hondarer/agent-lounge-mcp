@@ -9,7 +9,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 const (
@@ -26,7 +26,7 @@ func registerMemory(r *Registry, d *Deps) {
 		Description: "Save a memory: a piece of knowledge that other sessions can use for a while, such as how to fix an error, a specification that is about to change, or an agreement about the work. " +
 			"Omit id to create a memory in a scope (user, the default: the sessions of your user; repository: every session of your repository, of any user; branch: every session of your repository and branch, of any user; shared: every session of every user). " +
 			"Pass the id of an existing memory to update it: only the fields you pass (body, title, tags) are replaced. Search first (memory_search) and update a memory that already says the same thing. " +
-			"Memories that are not used fade and are deleted; see lounge_help. Knowledge that must last belongs in the documents of the repository. " +
+			"Memories that are not used fade and are deleted; see watercooler_help. Knowledge that must last belongs in the documents of the repository. " +
 			"Do not write secrets (passwords, tokens, keys) or personal data in a memory.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: false, OpenWorldHint: new(false)},
 	}, d.memoryPut)

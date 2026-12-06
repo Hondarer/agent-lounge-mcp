@@ -17,7 +17,7 @@ import (
 
 const (
 	// TokenPrefix starts every token, so that a leaked token can be recognized as one of
-	// agent-lounge-mcp (for example by secret scanners).
+	// agents-watercooler-mcp (for example by secret scanners).
 	TokenPrefix = "alm_"
 	// tokenRandomBytes is the number of random bytes in a token.
 	tokenRandomBytes = 32

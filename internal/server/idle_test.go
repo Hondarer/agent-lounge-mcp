@@ -7,9 +7,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 // idleServer creates a server whose joins end after idle without calls, with a store clock
@@ -25,16 +25,16 @@ func idleServer(t *testing.T, idle time.Duration, names ...string) (*Server, *te
 	var cs []*mcp.ClientSession
 	for _, name := range names {
 		c := testutil.Connect(t, s.MCP, nil)
-		testutil.Call[joined](t, c, "lounge_join", map[string]any{"name": name})
+		testutil.Call[joined](t, c, "watercooler_join", map[string]any{"name": name})
 		cs = append(cs, c)
 	}
 	return s, clock, cs
 }
 
-// connectedOf returns whether lounge_who of cs shows the session name as connected.
+// connectedOf returns whether watercooler_who of cs shows the session name as connected.
 func connectedOf(t *testing.T, cs *mcp.ClientSession, name string) bool {
 	t.Helper()
-	for _, s := range testutil.Call[who](t, cs, "lounge_who", nil).Sessions {
+	for _, s := range testutil.Call[who](t, cs, "watercooler_who", nil).Sessions {
 		if s.Name == name {
 			return s.Connected
 		}
@@ -61,7 +61,7 @@ func TestIdleEndsJoin(t *testing.T) {
 	if _, reason := callFails(t, idle, "chat_inbox", nil); reason != tools.ReasonKeyUnknown {
 		t.Errorf("call after the idle time: reason %q", reason)
 	}
-	j := testutil.Call[joined](t, idle, "lounge_join", map[string]any{"name": "idle"})
+	j := testutil.Call[joined](t, idle, "watercooler_join", map[string]any{"name": "idle"})
 	if !j.Resumed || unreadOf(t, j.Unread) != 1 {
 		t.Errorf("joined again: %+v", j)
 	}
@@ -84,7 +84,7 @@ func TestIdleNotCountedDuringCall(t *testing.T) {
 	ch := callAsync(context.Background(), waiter, "chat_inbox", map[string]any{"wait_seconds": 10})
 	waitingCalls(t, s, 1)
 	clock.Add(2 * time.Hour)
-	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob"}) // bob's own join ended
+	testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob"}) // bob's own join ended
 	if !connectedOf(t, bob, "waiter") {
 		t.Error("a session with a waiting call is not connected")
 	}

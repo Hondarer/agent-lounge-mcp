@@ -42,8 +42,8 @@ func TestUserLifecycle(t *testing.T) {
 	if _, err := s.UserByTokenHash(ctx, "none:local"); err == nil {
 		t.Error("the local user's marker was taken as a token hash")
 	}
-	// The user's space has its lounge room.
-	if rooms := userRooms(t, s, alice.ID); !slices.Equal(rooms, []string{LoungeRoom}) {
+	// The user's space has its watercooler room.
+	if rooms := userRooms(t, s, alice.ID); !slices.Equal(rooms, []string{WatercoolerRoom}) {
 		t.Errorf("rooms = %v", rooms)
 	}
 
@@ -109,10 +109,10 @@ func TestRemoveUser(t *testing.T) {
 	l1 := joinWith(t, s, JoinParams{UserID: local, Name: "l1", Location: repo})
 
 	// bob sends 2 messages (3 deliveries), and receives 1 direct message from l1.
-	if _, err := sendRoom(s, b1, ScopeRepository, LoungeRoom, "to the repository"); err != nil { // to l1
+	if _, err := sendRoom(s, b1, ScopeRepository, WatercoolerRoom, "to the repository"); err != nil { // to l1
 		t.Fatal(err)
 	}
-	if _, err := sendRoom(s, b1, ScopeUser, LoungeRoom, "to bob's sessions"); err != nil { // to b2
+	if _, err := sendRoom(s, b1, ScopeUser, WatercoolerRoom, "to bob's sessions"); err != nil { // to b2
 		t.Fatal(err)
 	}
 	if _, err := sendTo(s, l1, ScopeRepository, "bob", "b1", "to b1"); err != nil {
@@ -186,7 +186,7 @@ func TestScopesAndTargets(t *testing.T) {
 	b3 := join(t, s, bob.ID, "b3") // no repository
 
 	// user + room: the other sessions of the sender's user.
-	sent, err := sendRoom(s, l1, ScopeUser, LoungeRoom, "user room")
+	sent, err := sendRoom(s, l1, ScopeUser, WatercoolerRoom, "user room")
 	if err != nil || !slices.Equal(ids(sent.Recipients), []int64{l2.ID}) || sent.Scope != (Scope{ScopeUser, LocalUser}) {
 		t.Errorf("user room: %+v %v", sent, err)
 	}
@@ -198,7 +198,7 @@ func TestScopesAndTargets(t *testing.T) {
 		t.Errorf("user scope to another user: %v", err)
 	}
 	// repository + room: the sessions of the unit, of any user.
-	sent, err = sendRoom(s, l1, ScopeRepository, LoungeRoom, "repo room")
+	sent, err = sendRoom(s, l1, ScopeRepository, WatercoolerRoom, "repo room")
 	if err != nil || !slices.Equal(ids(sent.Recipients), []int64{b1.ID}) || sent.Recipients[0].User != "bob" ||
 		sent.Scope != (Scope{ScopeRepository, "github.com/org/a"}) {
 		t.Errorf("repository room: %+v %v", sent, err)
@@ -220,7 +220,7 @@ func TestScopesAndTargets(t *testing.T) {
 	if _, err := sendTo(s, l1, ScopeRepository, LocalUser, "l1", "x"); !errors.Is(err, ErrSendToSelf) {
 		t.Errorf("to self: %v", err)
 	}
-	if _, err := sendRoom(s, l1, "global", LoungeRoom, "x"); !errors.Is(err, ErrInvalidScope) {
+	if _, err := sendRoom(s, l1, "global", WatercoolerRoom, "x"); !errors.Is(err, ErrInvalidScope) {
 		t.Errorf("unknown scope: %v", err)
 	}
 
@@ -229,7 +229,7 @@ func TestScopesAndTargets(t *testing.T) {
 	if err != nil || len(msgs) != 2 {
 		t.Fatalf("b1 inbox: %+v %v", msgs, err)
 	}
-	for i, room := range []string{LoungeRoom, ""} {
+	for i, room := range []string{WatercoolerRoom, ""} {
 		m := msgs[i]
 		if m.FromUser != LocalUser || m.From != "l1" || m.Room != room || m.Scope != (Scope{ScopeRepository, "github.com/org/a"}) {
 			t.Errorf("message %d = %+v", i, m)
@@ -306,7 +306,7 @@ func TestLimits(t *testing.T) {
 	if _, err := sendTo(s, alice, ScopeUser, LocalUser, "bob", "x"); !errors.Is(err, ErrInboxFull) {
 		t.Errorf("direct to a full inbox: %v", err)
 	}
-	sent, err := sendRoom(s, alice, ScopeUser, LoungeRoom, "room")
+	sent, err := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "room")
 	if err != nil || !slices.Equal(names(sent.Recipients), []string{"carol"}) || !slices.Equal(names(sent.Skipped), []string{"bob"}) {
 		t.Errorf("room with a full inbox: %+v %v", sent, err)
 	}
@@ -349,7 +349,7 @@ func TestLimits(t *testing.T) {
 // the user local, and every message gets its scope id.
 func TestMigrateVersion2KeepsData(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 	s, err := openUnmigrated(path)
 	if err != nil {
 		t.Fatal(err)
@@ -369,7 +369,7 @@ func TestMigrateVersion2KeepsData(t *testing.T) {
 	_, err = s.db.ExecContext(ctx, `
 		INSERT INTO users (id, name, token_hash, created_at) VALUES (1, 'local', 'none:local', 10);
 		INSERT INTO rooms (id, scope, user_id, repository, name, created_at) VALUES
-			(2, 'user', 1, '', 'lounge', 11), (3, 'repository', NULL, 'github.com/org/a', 'lounge', 12);
+			(2, 'user', 1, '', 'watercooler', 11), (3, 'repository', NULL, 'github.com/org/a', 'watercooler', 12);
 		INSERT INTO sessions (id, user_id, name, agent, os_user, machine, origin, folder, repository, created_at, last_seen_at) VALUES
 			(1, 1, 'alice', 'claude', 'honda', 'host-a', 'github.com/org/a', 'c:\work\a', 'github.com/org/a', 12, 20),
 			(2, 1, 'bob', 'codex', '', '', 'github.com/org/a', '', 'github.com/org/a', 13, 21);
@@ -450,13 +450,13 @@ func TestMigrateVersion2KeepsData(t *testing.T) {
 		t.Fatalf("bob's inbox = %+v, %v", msgs, err)
 	}
 	if msgs[0].Scope != (Scope{ScopeUser, LocalUser}) || msgs[0].FromUser != LocalUser || msgs[0].Room != "" ||
-		msgs[1].Scope != (Scope{ScopeRepository, "github.com/org/a"}) || msgs[1].Room != LoungeRoom {
+		msgs[1].Scope != (Scope{ScopeRepository, "github.com/org/a"}) || msgs[1].Room != WatercoolerRoom {
 		t.Errorf("bob's inbox = %+v", msgs)
 	}
 	// A new user shares the migrated repository room.
 	carol := addUser(t, s, "carol")
 	c := joinWith(t, s, JoinParams{UserID: carol.ID, Name: "c", Location: &Location{Origin: "github.com/org/a"}})
-	sent, err := sendRoom(s, c, ScopeRepository, LoungeRoom, "hello")
+	sent, err := sendRoom(s, c, ScopeRepository, WatercoolerRoom, "hello")
 	if err != nil || !slices.Equal(names(sent.Recipients), []string{"alice", "bob"}) {
 		t.Errorf("send after migration: %+v %v", sent, err)
 	}

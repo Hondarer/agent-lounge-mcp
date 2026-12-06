@@ -1,6 +1,6 @@
 -- Schema version 10: members of created rooms.
 --
--- Every scope has a room named lounge, which every session of the scope's range belongs to:
+-- Every scope has a room named watercooler, which every session of the scope's range belongs to:
 -- its membership is not recorded. Other rooms are created with the chat_room tool, and a
 -- message posted to one reaches only the sessions of the range that are members of it.
 --

@@ -8,7 +8,7 @@ import (
 )
 
 // Two users whose sessions declare different repositories reach each other in the shared scope,
-// to one session and through the lounge.
+// to one session and through the watercooler.
 func TestSharedScopeChat(t *testing.T) {
 	ctx := context.Background()
 	s, local := openLocal(t)
@@ -27,12 +27,12 @@ func TestSharedScopeChat(t *testing.T) {
 	if err != nil || len(sent.Recipients) != 1 || sent.Scope != (Scope{Kind: ScopeShared}) {
 		t.Fatalf("direct = %+v, %v", sent, err)
 	}
-	sent, err = sendRoom(s, b, ScopeShared, LoungeRoom, "room")
+	sent, err = sendRoom(s, b, ScopeShared, WatercoolerRoom, "room")
 	if err != nil || len(sent.Recipients) != 2 {
 		t.Fatalf("room = %+v, %v", sent, err)
 	}
 	// A session without a repository can use it as well.
-	if _, err := sendRoom(s, c, ScopeShared, LoungeRoom, "no repository"); err != nil {
+	if _, err := sendRoom(s, c, ScopeShared, WatercoolerRoom, "no repository"); err != nil {
 		t.Errorf("session without repository: %v", err)
 	}
 	msgs, err := s.FetchInbox(ctx, a.ID, 10)

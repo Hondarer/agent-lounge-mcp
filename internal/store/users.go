@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"time"
 
-	loungenames "github.com/hondarer/agent-lounge-mcp/internal/names"
+	watercoolernames "github.com/hondarer/agents-watercooler-mcp/internal/names"
 )
 
-// User is a user of the lounge: the owner of sessions, identified by a token (or, for the user
+// User is a user of the watercooler: the owner of sessions, identified by a token (or, for the user
 // local, by the absence of one).
 type User struct {
 	ID        int64
@@ -79,7 +79,7 @@ func nullMillis(t time.Time) sql.NullInt64 {
 }
 
 // UserNameRule describes the form of a user name.
-const UserNameRule = loungenames.UserRule
+const UserNameRule = watercoolernames.UserRule
 
 // ValidateUserName checks whether name can be used for a managed user.
 func ValidateUserName(name string) error {
@@ -89,7 +89,7 @@ func ValidateUserName(name string) error {
 
 // NormalizeManagedUser normalizes a user name and rejects the reserved local account.
 func NormalizeManagedUser(name string) (string, error) {
-	name, err := loungenames.User(name)
+	name, err := watercoolernames.User(name)
 	if err != nil {
 		return "", err
 	}
@@ -99,7 +99,7 @@ func NormalizeManagedUser(name string) (string, error) {
 	return name, nil
 }
 
-// AddUser creates a user with the hash of its token (see package auth) and the lounge room of
+// AddUser creates a user with the hash of its token (see package auth) and the watercooler room of
 // its space. The token expires at expiresAt; the zero time means that it does not expire.
 func (s *Store) AddUser(ctx context.Context, name, tokenHash string, expiresAt time.Time) (User, error) {
 	normalized, err := NormalizeManagedUser(name)
@@ -128,7 +128,7 @@ func (s *Store) AddUser(ctx context.Context, name, tokenHash string, expiresAt t
 		u.Name, u.CreatedAt = name, fromMillis(now)
 		_, err = tx.ExecContext(ctx,
 			"INSERT INTO rooms (scope, user_id, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-			ScopeUser, u.ID, LoungeRoom, now)
+			ScopeUser, u.ID, WatercoolerRoom, now)
 		return err
 	})
 	if err != nil {

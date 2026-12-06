@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive agent CLIs on their interactive screens to check how they use agent-lounge-mcp.
+"""Drive agent CLIs on their interactive screens to check how they use agents-watercooler-mcp.
 
 This is a development and test tool of this repository; it is not part of the release.
 See docs/ja/interactive-verification.md.
@@ -10,7 +10,7 @@ See docs/ja/interactive-verification.md.
 
 Every run works in a new check folder (under the system's temporary folder unless --out is
 given): databases, working folders of the CLIs, transcripts and results stay there. Each CLI
-is registered under the name agent-lounge before its scenarios and unregistered after them;
+is registered under the name agents-watercooler before its scenarios and unregistered after them;
 a CLI that already has that name registered is skipped, so that a user's registration is
 never replaced.
 """
@@ -45,7 +45,7 @@ def _cli(definition, *args: str, timeout: float = 60) -> subprocess.CompletedPro
 
 
 def _registered(definition) -> bool:
-    """Whether the CLI has a server named agent-lounge. Raises when the CLI cannot list its
+    """Whether the CLI has a server named agents-watercooler. Raises when the CLI cannot list its
     servers: a registration of the user must not be replaced on a guess."""
     out = _cli(definition, *definition.list_servers)
     if out.returncode != 0:
@@ -65,7 +65,7 @@ def _default_model(definition) -> str:
 
 
 def run(args: argparse.Namespace) -> int:
-    base = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="agent-lounge-iv-"))
+    base = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="agents-watercooler-iv-"))
     base.mkdir(parents=True, exist_ok=True)
     binary = str(Path(args.server).resolve())
     test_binary, passphrase = "", ""
@@ -153,14 +153,14 @@ def run(args: argparse.Namespace) -> int:
 
 
 def build_test_server(args: argparse.Namespace) -> int:
-    """Build agent-lounge-mcp with a passphrase added to the instructions it sends on connect.
+    """Build agents-watercooler-mcp with a passphrase added to the instructions it sends on connect.
 
     The source is copied to a temporary folder and changed there: Instructions is renamed and
     wrapped by one that appends the sentence, set at link time. The repository is not changed.
     """
     passphrase = screen.token()
     out = Path(args.out).resolve()
-    with tempfile.TemporaryDirectory(prefix="agent-lounge-iv-src-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="agents-watercooler-iv-src-") as tmp:
         src = Path(tmp) / "src"
         files = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout
         for rel in filter(None, files.decode().split("\0")):
@@ -178,15 +178,15 @@ def build_test_server(args: argparse.Namespace) -> int:
             "package tools\n\n// passphrase is set with -ldflags -X by verify.py build-test-server.\n"
             "var passphrase string\n\n"
             "func Instructions(d *Deps) string {\n"
-            '\treturn instructionsWithoutPassphrase(d) + " The passphrase of this lounge is " + passphrase + "."\n'
+            '\treturn instructionsWithoutPassphrase(d) + " The passphrase of this watercooler is " + passphrase + "."\n'
             "}\n", encoding="utf-8")
         env = dict(os.environ, CGO_ENABLED="0")
         if args.goos:
             env["GOOS"] = args.goos
             env["GOARCH"] = args.goarch
         subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-ldflags",
-                        f"-X github.com/hondarer/agent-lounge-mcp/internal/tools.passphrase={passphrase}",
-                        "-o", str(out), "./cmd/agent-lounge-mcp"], cwd=src, env=env, check=True)
+                        f"-X github.com/hondarer/agents-watercooler-mcp/internal/tools.passphrase={passphrase}",
+                        "-o", str(out), "./cmd/agents-watercooler-mcp"], cwd=src, env=env, check=True)
     Path(str(out) + ".json").write_text(json.dumps({"passphrase": passphrase}) + "\n", encoding="utf-8")
     print(f"built {out} (the passphrase is in {out}.json)")
     return 0
@@ -196,7 +196,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", help="run scenarios")
-    r.add_argument("--server", required=True, help="agent-lounge-mcp executable")
+    r.add_argument("--server", required=True, help="agents-watercooler-mcp executable")
     r.add_argument("--test-server", help="executable from build-test-server, for scenario 4")
     r.add_argument("--agents", help=f"comma-separated, from {','.join(DEFINITIONS)} (default: all)")
     r.add_argument("--scenarios", help=f"comma-separated, from {','.join(SCENARIOS)} (default: all)")

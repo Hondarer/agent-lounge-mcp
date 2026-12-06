@@ -10,9 +10,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
-	"github.com/hondarer/agent-lounge-mcp/internal/profile"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/profile"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 const (
@@ -25,29 +25,29 @@ const (
 // sessionNameRule describes the session name rules to agents.
 const sessionNameRule = names.SessionRule
 
-func registerLounge(r *Registry, d *Deps) {
+func registerWatercooler(r *Registry, d *Deps) {
 	add(r, groupChat, &mcp.Tool{
 		Name:  toolJoin,
-		Title: "Join the lounge",
+		Title: "Join the watercooler",
 		// The description asks for the profile before the first join because some agents read
 		// only this description before joining. Without origin and branch, the messages scoped to
 		// a repository or a branch cannot reach them.
-		Description: "Join the lounge under a session name. Call this first, and wait for its result before calling other tools " +
+		Description: "Join the watercooler under a session name. Call this first, and wait for its result before calling other tools " +
 			"(do not call them in parallel with it). The result has session_key: keep it and pass it as session_key to every later call " +
-			"(all tools except lounge_help and lounge_info); the other tools fail without it. " +
+			"(all tools except watercooler_help and watercooler_info); the other tools fail without it. " +
 			"Other sessions address messages to this name. Names are unique within your user, which the token your client sends decides (the result returns it as user). " +
 			"Joining with a name used before continues that session of your user and its unread messages " +
 			"(if another agent holds the name, its session_key stops working). When a call says your session_key is not valid, join again with the same name. " +
 			"To switch to another name or update your profile, pass your session_key to this tool; the result has a new session_key. " +
-			"Before your first join, find your profile (os_user, machine, origin, folder, wsl_distro, branch) by running the commands that lounge_help lists, " +
+			"Before your first join, find your profile (os_user, machine, origin, folder, wsl_distro, branch) by running the commands that watercooler_help lists, " +
 			"and pass their output: without origin and branch, sessions of your repository and branch cannot reach you. " +
 			"The server normalizes the values, decides your repository, and returns them. " +
 			"When the repository, folder or branch you work in changes, call it again with the same name. " +
 			"After joining, call chat_inbox when a result reports unread messages, after each step of your task that changes files, " +
 			"and before your final reply to the user: nothing notifies you of new messages. " +
-			"If you do not know how to use the lounge, call lounge_help first.",
+			"If you do not know how to use the watercooler, call watercooler_help first.",
 		Annotations: additive(true),
-	}, d.loungeJoin)
+	}, d.watercoolerJoin)
 
 	add(r, groupChat, &mcp.Tool{
 		Name:  toolWho,
@@ -56,33 +56,33 @@ func registerLounge(r *Registry, d *Deps) {
 			"For each: name, user, address, agent, OS user, machine, repository, branch, the scopes you share with it (scope and id), whether joined now (connected), last activity. " +
 			"Also returns your scopes and the rooms. To send to a session, pass its address as the 'to' of chat_send with one of its scopes.",
 		Annotations: readOnly(),
-	}, d.loungeWho)
+	}, d.watercoolerWho)
 }
 
-// JoinInput defines arguments for the lounge_join tool.
+// JoinInput defines arguments for the watercooler_join tool.
 type JoinInput struct {
 	keyField
 	Name  *string `json:"name,omitempty" jsonschema:"case-sensitive session name, normalized using RFC 8265 (1 to 64 Unicode letters, digits, combining marks, or ASCII . _ - @). Omit to let the server choose one"`
 	Agent *string `json:"agent,omitempty" jsonschema:"what you are, shown to other sessions, for example claude-code@host-a (up to 128 characters). Omit to keep the recorded value"`
 	// Profile. agent, os_user and machine: omit to keep the recorded value, "" to clear it.
 	// origin, folder and wsl_distro: see joinParams.
-	OSUser    *string `json:"os_user,omitempty" jsonschema:"OS user name running you, as printed by the command lounge_help lists for your environment (on WSL and Windows, the Windows user name). Omit to keep the recorded value, empty to clear it"`
-	Machine   *string `json:"machine,omitempty" jsonschema:"machine name, as printed by the command lounge_help lists (on WSL, cmd.exe /c hostname: the Windows computer name of the host; if cmd.exe fails or is not found, cat /etc/hostname). Omit to keep the recorded value, empty to clear it"`
+	OSUser    *string `json:"os_user,omitempty" jsonschema:"OS user name running you, as printed by the command watercooler_help lists for your environment (on WSL and Windows, the Windows user name). Omit to keep the recorded value, empty to clear it"`
+	Machine   *string `json:"machine,omitempty" jsonschema:"machine name, as printed by the command watercooler_help lists (on WSL, cmd.exe /c hostname: the Windows computer name of the host; if cmd.exe fails or is not found, cat /etc/hostname). Omit to keep the recorded value, empty to clear it"`
 	Origin    *string `json:"origin,omitempty" jsonschema:"URL of the Git origin of your working folder, as printed by git remote get-url origin, without credentials; empty when there is none. origin and folder are replaced together: omit origin, folder and wsl_distro to keep the recorded ones"`
 	Folder    *string `json:"folder,omitempty" jsonschema:"top of the Git working tree (git rev-parse --show-toplevel), or the working folder outside Git (pwd). origin and folder are replaced together"`
 	WSLDistro *string `json:"wsl_distro,omitempty" jsonschema:"on WSL (echo $WSL_DISTRO_NAME prints a name), that distribution name; omit elsewhere. Used only to convert folder, not stored"`
 	Branch    *string `json:"branch,omitempty" jsonschema:"Git branch name, as printed by git branch --show-current (empty when not on a branch or outside Git). Passing origin, folder or wsl_distro without branch clears the recorded branch; passing branch alone replaces only branch"`
 }
 
-// JoinOutput is the result of the lounge_join tool.
+// JoinOutput is the result of the watercooler_join tool.
 type JoinOutput struct {
 	// SessionKey is the key of this join (see presence).
-	SessionKey string    `json:"session_key" jsonschema:"your session key: pass it as session_key to every later call (all tools except lounge_help and lounge_info). Do not share it"`
+	SessionKey string    `json:"session_key" jsonschema:"your session key: pass it as session_key to every later call (all tools except watercooler_help and watercooler_info). Do not share it"`
 	Name       string    `json:"name" jsonschema:"the session name you joined as"`
 	Agent      string    `json:"agent" jsonschema:"recorded agent name"`
 	User       string    `json:"user" jsonschema:"user the session belongs to, decided by the token your client sends (local without a token)"`
 	Resumed    bool      `json:"resumed" jsonschema:"true when an existing session was continued"`
-	Rooms      []RoomRef `json:"rooms" jsonschema:"rooms you are a member of: the lounge of each scope you can use, and the rooms you joined"`
+	Rooms      []RoomRef `json:"rooms" jsonschema:"rooms you are a member of: the watercooler of each scope you can use, and the rooms you joined"`
 	// Profile as recorded.
 	OSUser     string `json:"os_user" jsonschema:"recorded OS user name"`
 	Machine    string `json:"machine" jsonschema:"recorded machine name"`
@@ -95,7 +95,7 @@ type JoinOutput struct {
 	unreadField
 }
 
-// joinParams validates and normalizes the arguments of lounge_join.
+// joinParams validates and normalizes the arguments of watercooler_join.
 //
 // origin and folder are one set: when origin, folder or wsl_distro is given, the location is
 // replaced, and a missing origin or folder counts as empty. When all three are omitted, the
@@ -194,7 +194,7 @@ func normalized(v *string, normalize func(string) (string, error)) (*string, err
 	return &s, nil
 }
 
-func (d *Deps) loungeJoin(ctx context.Context, req *mcp.CallToolRequest, in JoinInput) (*mcp.CallToolResult, JoinOutput, error) {
+func (d *Deps) watercoolerJoin(ctx context.Context, req *mcp.CallToolRequest, in JoinInput) (*mcp.CallToolResult, JoinOutput, error) {
 	user := d.RequestUser(req)
 	p, err := joinParams(user.ID, in)
 	if err != nil {
@@ -226,7 +226,7 @@ func (d *Deps) loungeJoin(ctx context.Context, req *mcp.CallToolRequest, in Join
 	}, nil
 }
 
-// WhoInput defines arguments for the lounge_who tool.
+// WhoInput defines arguments for the watercooler_who tool.
 type WhoInput struct {
 	keyField
 }
@@ -245,7 +245,7 @@ func scopesOutput(scopes []store.Scope) []ScopeOutput {
 	return out
 }
 
-// WhoSession is one session in the result of lounge_who.
+// WhoSession is one session in the result of watercooler_who.
 type WhoSession struct {
 	Name       string `json:"name" jsonschema:"session name"`
 	User       string `json:"user" jsonschema:"user the session belongs to"`
@@ -262,18 +262,18 @@ type WhoSession struct {
 	LastSeenAt string        `json:"last_seen_at" jsonschema:"time of the last tool call as the session (RFC 3339, UTC)"`
 }
 
-// WhoOutput is the result of the lounge_who tool.
+// WhoOutput is the result of the watercooler_who tool.
 type WhoOutput struct {
 	Repository string        `json:"repository" jsonschema:"your repository (empty for none)"`
 	Branch     string        `json:"branch" jsonschema:"your branch (empty for none)"`
 	Scopes     []ScopeOutput `json:"scopes" jsonschema:"scopes you can use, each with its id"`
 	Sessions   []WhoSession  `json:"sessions" jsonschema:"sessions you can reach, most recently active first"`
 	Truncated  bool          `json:"truncated" jsonschema:"true when more sessions exist than are listed"`
-	Rooms      []RoomRef     `json:"rooms" jsonschema:"rooms you are a member of: the lounge of each scope you can use, and the rooms you joined (chat_room lists every room)"`
+	Rooms      []RoomRef     `json:"rooms" jsonschema:"rooms you are a member of: the watercooler of each scope you can use, and the rooms you joined (chat_room lists every room)"`
 	unreadField
 }
 
-func (d *Deps) loungeWho(ctx context.Context, req *mcp.CallToolRequest, _ WhoInput) (*mcp.CallToolResult, WhoOutput, error) {
+func (d *Deps) watercoolerWho(ctx context.Context, req *mcp.CallToolRequest, _ WhoInput) (*mcp.CallToolResult, WhoOutput, error) {
 	me, err := d.caller(ctx)
 	if err != nil {
 		return nil, WhoOutput{}, err

@@ -9,9 +9,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 const (
@@ -25,11 +25,11 @@ func registerChat(r *Registry, d *Deps) {
 		Title: "Send a message",
 		Description: "Send a message within a scope, to one session ('to') or to every other session of the scope through the room ('room'); give exactly one of them. " +
 			"scope chooses the range of sessions: user (default) is the sessions of your user; " +
-			"repository is the sessions that declared your repository at lounge_join, whatever their user or machine; " +
+			"repository is the sessions that declared your repository at watercooler_join, whatever their user or machine; " +
 			"branch is the sessions that declared your repository and your branch, whatever their user or machine; " +
 			"shared is every session of every user. " +
 			"The scope is never inferred from 'to': to reach a session of another user (address user/name), pass scope repository, branch or shared. " +
-			"Take 'to' and the scope from the address and scopes that lounge_who lists, or reply with the scope and reply_to of a received message. " +
+			"Take 'to' and the scope from the address and scopes that watercooler_who lists, or reply with the scope and reply_to of a received message. " +
 			"The message waits on the server until the recipient calls chat_inbox. " +
 			"Check whether each recipient read it (delivered) and finished handling it (acked) with chat_status and the returned message_id. " +
 			"Do not include secrets or personal data.",
@@ -54,8 +54,8 @@ func registerChat(r *Registry, d *Deps) {
 // SendInput defines arguments for the chat_send tool.
 type SendInput struct {
 	keyField
-	To   string `json:"to,omitempty" jsonschema:"address of the session to send to: its name for a session of your user, user/name for a session of another user (see the address in lounge_who). Give either to or room"`
-	Room string `json:"room,omitempty" jsonschema:"room of the scope to post to: lounge (every other session of the scope) or a room created with chat_room (its members; posting joins you). Give either to or room"`
+	To   string `json:"to,omitempty" jsonschema:"address of the session to send to: its name for a session of your user, user/name for a session of another user (see the address in watercooler_who). Give either to or room"`
+	Room string `json:"room,omitempty" jsonschema:"room of the scope to post to: watercooler (every other session of the scope) or a room created with chat_room (its members; posting joins you). Give either to or room"`
 	Body string `json:"body" jsonschema:"message text"`
 	// Scope is one of store.ScopeKinds; empty means user.
 	Scope string `json:"scope,omitempty" jsonschema:"range of sessions: user (default; the sessions of your user), repository (the sessions that declared your repository, whatever their user), branch (the sessions that declared your repository and branch, whatever their user) or shared (every session of every user). Required as repository, branch or shared to reach a session of another user"`
@@ -84,7 +84,7 @@ func (d *Deps) chatSend(ctx context.Context, req *mcp.CallToolRequest, in SendIn
 	case in.To != "" && in.Room != "":
 		return nil, SendOutput{}, errors.New("give either to (a session address) or room, not both")
 	case in.To == "" && in.Room == "":
-		return nil, SendOutput{}, errors.New("give a destination: to (a session address from lounge_who) or room (lounge, or a room from chat_room)")
+		return nil, SendOutput{}, errors.New("give a destination: to (a session address from watercooler_who) or room (watercooler, or a room from chat_room)")
 	case in.Body == "":
 		return nil, SendOutput{}, errors.New("body must not be empty")
 	case len(in.Body) > d.Cfg.MaxBodyBytes:

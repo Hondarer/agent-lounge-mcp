@@ -77,9 +77,9 @@ func TestRoomMembers(t *testing.T) {
 	if err != nil || !slices.Equal(recipientNames(sent), []string{"b"}) {
 		t.Fatalf("to members = %+v, %v", sent, err)
 	}
-	// The lounge still reaches everyone.
-	if sent, err := sendRoom(s, a, ScopeUser, LoungeRoom, "to all"); err != nil || !slices.Equal(recipientNames(sent), []string{"b", "c"}) {
-		t.Fatalf("lounge = %+v, %v", sent, err)
+	// The watercooler still reaches everyone.
+	if sent, err := sendRoom(s, a, ScopeUser, WatercoolerRoom, "to all"); err != nil || !slices.Equal(recipientNames(sent), []string{"b", "c"}) {
+		t.Fatalf("watercooler = %+v, %v", sent, err)
 	}
 	// Posting joins c, so that the reply of a reaches it.
 	if _, err := sendRoom(s, c, ScopeUser, "release", "from c"); err != nil {
@@ -101,31 +101,31 @@ func TestRoomMembers(t *testing.T) {
 		t.Fatalf("join = %+v, %v", res, err)
 	}
 
-	// Errors: a missing room, leaving the lounge.
+	// Errors: a missing room, leaving the watercooler.
 	if _, err := sendRoom(s, a, ScopeUser, "missing", "x"); !errors.Is(err, ErrNoSuchRoom) {
 		t.Errorf("post to a missing room: %v", err)
 	}
 	if _, err := s.JoinRoom(ctx, a.ID, ScopeUser, "missing"); !errors.Is(err, ErrNoSuchRoom) {
 		t.Errorf("join a missing room: %v", err)
 	}
-	if _, err := s.LeaveRoom(ctx, a.ID, ScopeUser, LoungeRoom); !errors.Is(err, ErrLeaveLounge) {
-		t.Errorf("leave the lounge: %v", err)
+	if _, err := s.LeaveRoom(ctx, a.ID, ScopeUser, WatercoolerRoom); !errors.Is(err, ErrLeaveWatercooler) {
+		t.Errorf("leave the watercooler: %v", err)
 	}
-	if res, err := s.CreateRoom(ctx, a.ID, ScopeUser, LoungeRoom); err != nil || res.Created || !res.Joined {
-		t.Errorf("create the lounge = %+v, %v", res, err)
+	if res, err := s.CreateRoom(ctx, a.ID, ScopeUser, WatercoolerRoom); err != nil || res.Created || !res.Joined {
+		t.Errorf("create the watercooler = %+v, %v", res, err)
 	}
 
-	// Listing: the lounge first, then the created rooms; joined ones are marked.
-	if got := roomList(t, s, c, ScopeUser, false); !slices.Equal(got, []string{"user:lounge*", "user:release*"}) {
+	// Listing: the watercooler first, then the created rooms; joined ones are marked.
+	if got := roomList(t, s, c, ScopeUser, false); !slices.Equal(got, []string{"user:watercooler*", "user:release*"}) {
 		t.Errorf("rooms of c = %v", got)
 	}
 	if _, err := s.CreateRoom(ctx, a.ID, ScopeUser, "alpha"); err != nil {
 		t.Fatal(err)
 	}
-	if got := roomList(t, s, c, "", false); !slices.Equal(got, []string{"user:lounge*", "user:alpha", "user:release*", "shared:lounge*"}) {
+	if got := roomList(t, s, c, "", false); !slices.Equal(got, []string{"user:watercooler*", "user:alpha", "user:release*", "shared:watercooler*"}) {
 		t.Errorf("all rooms of c = %v", got)
 	}
-	if got := roomList(t, s, c, "", true); !slices.Equal(got, []string{"user:lounge*", "user:release*", "shared:lounge*"}) {
+	if got := roomList(t, s, c, "", true); !slices.Equal(got, []string{"user:watercooler*", "user:release*", "shared:watercooler*"}) {
 		t.Errorf("joined rooms of c = %v", got)
 	}
 	rooms, err := s.Rooms(ctx, a.ID, ScopeUser, false)
@@ -177,7 +177,7 @@ func TestRoomScopeAndMembership(t *testing.T) {
 	}
 }
 
-// The number of created rooms of a scope is limited; the lounge does not count.
+// The number of created rooms of a scope is limited; the watercooler does not count.
 func TestRoomLimit(t *testing.T) {
 	ctx := context.Background()
 	s, local := openLocal(t)
@@ -202,7 +202,7 @@ func TestRoomLimit(t *testing.T) {
 	}
 }
 
-// The cleanup deletes the created rooms without members and messages, and never the lounge.
+// The cleanup deletes the created rooms without members and messages, and never the watercooler.
 func TestCleanupDeletesUnusedRooms(t *testing.T) {
 	ctx := context.Background()
 	s, local := openLocal(t)
@@ -224,7 +224,7 @@ func TestCleanupDeletesUnusedRooms(t *testing.T) {
 	if err != nil || r.Rooms != 1 {
 		t.Fatalf("cleanup = %+v, %v", r, err)
 	}
-	if got := userRooms(t, s, local); !slices.Equal(got, []string{"kept", LoungeRoom, "talked"}) {
+	if got := userRooms(t, s, local); !slices.Equal(got, []string{"kept", "talked", WatercoolerRoom}) {
 		t.Errorf("rooms = %v", got)
 	}
 	// The name of a deleted room can be used again.

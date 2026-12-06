@@ -57,7 +57,7 @@ func (r CleanupResult) Empty() bool {
 //     ReferenceWindow are dropped. The same transaction deletes a memory_scope_activity row
 //     whose scope has no memory and whose last access is older than scopeActivityIdle.
 //     Pinned and faded memories count as memories.
-//  5. Delete rooms: a created room (any room but LoungeRoom) with no member and no message is
+//  5. Delete rooms: a created room (any room but WatercoolerRoom) with no member and no message is
 //     deleted, so that its name can be used again (see rooms.go). It runs last, after the steps
 //     that delete messages and sessions, which may leave a room empty.
 //

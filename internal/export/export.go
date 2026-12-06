@@ -1,4 +1,4 @@
-// Package export writes the messages and memories of the lounge as Markdown files, one file
+// Package export writes the messages and memories of the watercooler as Markdown files, one file
 // per conversation and one per scope of memories. It holds the file layout, the file name
 // rules and the Markdown form; the data comes from store.Store.Export, and no SQL lives here.
 //
@@ -28,7 +28,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 // ChatDir is the directory under the output directory that holds the conversations, and
@@ -226,7 +226,7 @@ func scopeName(sc store.Scope) string {
 }
 
 func writeMemoryHeader(w io.Writer, sc store.Scope) {
-	fmt.Fprintln(w, "# agent-lounge memories")
+	fmt.Fprintln(w, "# agents-watercooler memories")
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "- Scope: %s\n", code(sc.Kind))
 	fmt.Fprintf(w, "- Scope ID: %s\n", code(sc.ID))
@@ -277,7 +277,7 @@ func author(a store.Author) string {
 }
 
 func writeHeader(w io.Writer, c conversation) {
-	fmt.Fprintln(w, "# agent-lounge conversation")
+	fmt.Fprintln(w, "# agents-watercooler conversation")
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "- Scope: %s\n", code(c.scope.Kind))
 	fmt.Fprintf(w, "- Scope ID: %s\n", code(c.scope.ID))

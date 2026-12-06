@@ -1,7 +1,7 @@
 #!/bin/sh
-# Verify that an agent-lounge-mcp server answers: the liveness check (with the schema version
+# Verify that an agents-watercooler-mcp server answers: the liveness check (with the schema version
 # and the number of waiting calls), then MCP initialize and tools/list over Streamable HTTP,
-# including the profile arguments of lounge_join, the scope argument of chat_send, the
+# including the profile arguments of watercooler_join, the scope argument of chat_send, the
 # session_key argument of the tools (the server keeps no connection: no Mcp-Session-Id), and the
 # outputs of scopes and addresses (scopes, address, scope_id, reply_to, from_user). It checks
 # that all fifteen tools are listed, including chat_ack, chat_status, chat_history, chat_room and
@@ -9,7 +9,7 @@
 #
 # usage: probe.sh [BASE_URL]      (default: http://127.0.0.1:7788)
 # The token of a user, when the server requires one or to probe as that user, is read from the
-# environment variable AGENT_LOUNGE_TOKEN and sent as "Authorization: Bearer <token>". Without
+# environment variable AGENTS_WATERCOOLER_TOKEN and sent as "Authorization: Bearer <token>". Without
 # it, the probe sends no token (the user local, on a server that does not require a token).
 # The token is never printed.
 # Prints "OK: ..." lines and exits 0, or prints "NG: ..." to standard error and exits 1.
@@ -18,7 +18,7 @@ set -eu
 BASE=${1:-http://127.0.0.1:7788}
 BASE=${BASE%/}
 WAIT=${PROBE_WAIT:-5}
-TOKEN=${AGENT_LOUNGE_TOKEN:-}
+TOKEN=${AGENTS_WATERCOOLER_TOKEN:-}
 
 ng() {
 	echo "NG: $*" >&2
@@ -57,9 +57,9 @@ rpc() {
 	2??) cat "$tmp/body" ;;
 	401)
 		if [ -n "$TOKEN" ]; then
-			ng "the server rejected the token in AGENT_LOUNGE_TOKEN (401: $(cat "$tmp/body"))"
+			ng "the server rejected the token in AGENTS_WATERCOOLER_TOKEN (401: $(cat "$tmp/body"))"
 		else
-			ng "the server requires a token: set AGENT_LOUNGE_TOKEN (401: $(cat "$tmp/body"))"
+			ng "the server requires a token: set AGENTS_WATERCOOLER_TOKEN (401: $(cat "$tmp/body"))"
 		fi
 		;;
 	*) ng "POST $BASE/mcp returned HTTP $code: $(cat "$tmp/body")" ;;
@@ -81,8 +81,8 @@ fi
 
 rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
 tools=$(rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
-for tool in lounge_help lounge_join lounge_who chat_send chat_inbox chat_ack chat_status chat_history chat_room \
-	memory_put memory_search memory_get memory_pin memory_forget lounge_info; do
+for tool in watercooler_help watercooler_join watercooler_who chat_send chat_inbox chat_ack chat_status chat_history chat_room \
+	memory_put memory_search memory_get memory_pin memory_forget watercooler_info; do
 	case $tools in
 	*"\"name\":\"$tool\""*) ;;
 	*) ng "tools/list does not contain $tool: $tools" ;;
@@ -96,8 +96,8 @@ for arg in os_user machine origin folder wsl_distro scope session_key; do
 	*) ng "tools/list does not contain the argument $arg (an older server?)" ;;
 	esac
 done
-echo "OK: profile arguments of lounge_join, scope of chat_send and session_key"
-# Output fields of scopes and addresses (in the output schemas of lounge_who, chat_send and chat_inbox).
+echo "OK: profile arguments of watercooler_join, scope of chat_send and session_key"
+# Output fields of scopes and addresses (in the output schemas of watercooler_who, chat_send and chat_inbox).
 for field in scopes address scope_id reply_to from_user skipped; do
 	case $tools in
 	*"\"$field\":{"*) ;;
@@ -110,7 +110,7 @@ esac
 echo "OK: output fields of scopes and addresses"
 
 if [ -n "$TOKEN" ]; then
-	echo "OK: MCP endpoint $BASE/mcp (with the token of AGENT_LOUNGE_TOKEN)"
+	echo "OK: MCP endpoint $BASE/mcp (with the token of AGENTS_WATERCOOLER_TOKEN)"
 else
 	echo "OK: MCP endpoint $BASE/mcp (without a token)"
 fi

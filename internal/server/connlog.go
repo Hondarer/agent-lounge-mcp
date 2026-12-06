@@ -18,7 +18,7 @@ const maxClientInfoRunes = 64
 //	request <n>: <method> protocol=<version>
 //	request <n>: tools/call <tool> protocol=<version>
 //	request <n>: client="<name>" version="<version>"   (initialize, and requests of 2026-07-28)
-//	request <n>: join <m>                              (lounge_join, and calls with a live key)
+//	request <n>: join <m>                              (watercooler_join, and calls with a live key)
 //
 // They let a developer tell, for each agent, which protocol and client it uses and when it
 // called which tool. <n> is the number of the HTTP request (see requestTracker). <m> numbers

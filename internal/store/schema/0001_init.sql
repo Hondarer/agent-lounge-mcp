@@ -11,7 +11,7 @@ CREATE TABLE users (
 CREATE TABLE sessions (
     id           INTEGER PRIMARY KEY,
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name         TEXT    NOT NULL,            -- session name given at lounge_join
+    name         TEXT    NOT NULL,            -- session name given at watercooler_join
     agent        TEXT    NOT NULL DEFAULT '', -- declared agent name, e.g. claude-code@host-a
     created_at   INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE deliveries (
 
 CREATE INDEX deliveries_inbox ON deliveries (recipient_session_id, state, message_id);
 
--- Every space starts with a room named lounge. The one for the shared space is created here;
--- a user's own lounge is created together with the user.
+-- Every space starts with a room named watercooler. The one for the shared space is created here;
+-- a user's own watercooler is created together with the user.
 INSERT INTO rooms (scope, user_id, name, created_at)
-VALUES ('shared', NULL, 'lounge', CAST(unixepoch('subsec') * 1000 AS INTEGER));
+VALUES ('shared', NULL, 'watercooler', CAST(unixepoch('subsec') * 1000 AS INTEGER));

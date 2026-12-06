@@ -9,21 +9,21 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 func TestSafeName(t *testing.T) {
 	for in, want := range map[string]string{
-		"user-local":   "user-local",
-		"room-lounge":  "room-lounge",
-		"A.b_c-9":      "A.b_c-9",
-		"repo-a/b":     "repo-a_b-",
-		"repo-a:b":     "repo-a_b-",
-		"x\\y z":       "x_y_z-",
-		"日本":           "日本",
-		"नमस्ते๒":      "नमस्ते๒",
-		"日本@語":         "日本_語-",
-		"direct-a--b/": "direct-a--b_-",
+		"user-local":       "user-local",
+		"room-watercooler": "room-watercooler",
+		"A.b_c-9":          "A.b_c-9",
+		"repo-a/b":         "repo-a_b-",
+		"repo-a:b":         "repo-a_b-",
+		"x\\y z":           "x_y_z-",
+		"日本":               "日本",
+		"नमस्ते๒":          "नमस्ते๒",
+		"日本@語":             "日本_語-",
+		"direct-a--b/":     "direct-a--b_-",
 	} {
 		got := SafeName(in)
 		if strings.HasSuffix(want, "-") {
@@ -60,13 +60,13 @@ var t0 = time.Date(2026, 11, 18, 1, 2, 3, 0, time.UTC)
 
 func messages() []store.ExportMessage {
 	return []store.ExportMessage{
-		{ID: 1, Scope: store.Scope{Kind: "repository", ID: "github.com/org/a"}, Room: "lounge", FromUser: "local", From: "alice",
+		{ID: 1, Scope: store.Scope{Kind: "repository", ID: "github.com/org/a"}, Room: "watercooler", FromUser: "local", From: "alice",
 			FromAgent: "claude", SentAt: t0, Body: "# not a heading\n```\ncode\n```",
 			Deliveries: []store.ExportDelivery{
 				{User: "bob", Name: "b", State: store.StateAcked, QueuedAt: t0, DeliveredAt: t0.Add(time.Minute), AckedAt: t0.Add(2 * time.Minute)},
 				{User: "local", Name: "carol", State: store.StateQueued, QueuedAt: t0},
 			}},
-		{ID: 3, Scope: store.Scope{Kind: "repository", ID: "github.com/org/a"}, Room: "lounge", FromUser: "bob", From: "b",
+		{ID: 3, Scope: store.Scope{Kind: "repository", ID: "github.com/org/a"}, Room: "watercooler", FromUser: "bob", From: "b",
 			SentAt: t0.Add(time.Hour), Body: "second", Deliveries: []store.ExportDelivery{}},
 		{ID: 2, Scope: store.Scope{Kind: "user", ID: "local"}, ToUser: "local", ToName: "alice", FromUser: "local", From: "bob",
 			FromAgent: "codex", SentAt: t0, Body: "to alice",
@@ -124,14 +124,14 @@ func TestWriteMarkdown(t *testing.T) {
 	}
 	repoDir := "chat/" + SafeName("repository-github.com/org/a")
 	direct := "chat/user-local/" + SafeName("direct-local/alice--local/bob") + ".md"
-	if got, want := files(t, dir), []string{repoDir + "/room-lounge.md", direct}; !slices.Equal(got, want) {
+	if got, want := files(t, dir), []string{repoDir + "/room-watercooler.md", direct}; !slices.Equal(got, want) {
 		t.Fatalf("files = %v, want %v", got, want)
 	}
 
-	room, _ := os.ReadFile(filepath.Join(dir, repoDir, "room-lounge.md"))
+	room, _ := os.ReadFile(filepath.Join(dir, repoDir, "room-watercooler.md"))
 	text := string(room)
 	for _, want := range []string{
-		"- Scope: `repository`\n", "- Scope ID: `github.com/org/a`\n", "- Room: `lounge`\n",
+		"- Scope: `repository`\n", "- Scope ID: `github.com/org/a`\n", "- Room: `watercooler`\n",
 		"## 2026-11-18T01:02:03Z `local/alice` (`claude`) message 1\n",
 		"- `bob/b`: acked 2026-11-18T01:04:03Z\n", "- `local/carol`: queued 2026-11-18T01:02:03Z\n",
 		"````text\n# not a heading\n```\ncode\n```\n````\n",
@@ -179,8 +179,8 @@ func TestWriteMarkdown(t *testing.T) {
 	if _, err := WriteMarkdown(dir, feed(messages()[:1])); err != nil {
 		t.Fatal(err)
 	}
-	room, _ = os.ReadFile(filepath.Join(dir, repoDir, "room-lounge.md"))
-	if strings.Contains(string(room), "second") || strings.Count(string(room), "# agent-lounge conversation") != 1 {
+	room, _ = os.ReadFile(filepath.Join(dir, repoDir, "room-watercooler.md"))
+	if strings.Contains(string(room), "second") || strings.Count(string(room), "# agents-watercooler conversation") != 1 {
 		t.Errorf("room file was not overwritten:\n%s", room)
 	}
 	if b, err := os.ReadFile(other); err != nil || string(b) != "keep" {
@@ -199,8 +199,8 @@ func TestWriteMarkdownInterleaved(t *testing.T) {
 	if err != nil || sum.Files != 2 {
 		t.Fatalf("%+v %v", sum, err)
 	}
-	b, _ := os.ReadFile(filepath.Join(dir, "chat", SafeName("repository-github.com/org/a"), "room-lounge.md"))
-	if !strings.Contains(string(b), "message 1") || !strings.Contains(string(b), "message 3") || strings.Count(string(b), "# agent-lounge") != 1 {
+	b, _ := os.ReadFile(filepath.Join(dir, "chat", SafeName("repository-github.com/org/a"), "room-watercooler.md"))
+	if !strings.Contains(string(b), "message 1") || !strings.Contains(string(b), "message 3") || strings.Count(string(b), "# agents-watercooler") != 1 {
 		t.Errorf("room file:\n%s", b)
 	}
 }
@@ -226,7 +226,7 @@ func TestWriteMarkdownMemories(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "# agent-lounge memories\n\n- Scope: `user`\n- Scope ID: `local`\n\nMemories are written by the sessions named with them. Times are UTC.\n\n" +
+	want := "# agents-watercooler memories\n\n- Scope: `user`\n- Scope ID: `local`\n\nMemories are written by the sessions named with them. Times are UTC.\n\n" +
 		"## Memory 2: `Fix`\n\n- Tags: `build`, `go`\n- Pinned: yes\n- Created: 2026-11-18T01:02:03Z by `local/alice` (`claude`)\n" +
 		"- Updated: 2026-11-18T01:02:03Z by `local/bob`\n- Last referenced: 2026-11-18T01:02:03Z\n- References: 2\n\n````text\nhas ``` inside\n````\n\n" +
 		"## Memory 3\n\n- Tags: none\n- Pinned: no\n- Created: 2026-11-18T01:02:03Z by `local/alice` (`claude`)\n" +
@@ -243,7 +243,7 @@ func TestWriteMarkdownBranchScope(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out")
 	branchScope := store.Scope{Kind: store.ScopeBranch, ID: "github.com/org/a:feature/x"}
 	msgs := []store.ExportMessage{{
-		ID: 10, Scope: branchScope, Room: "lounge", FromUser: "local", From: "alice",
+		ID: 10, Scope: branchScope, Room: "watercooler", FromUser: "local", From: "alice",
 		SentAt: t0, Body: "branch message", Deliveries: []store.ExportDelivery{},
 	}}
 	mems := []store.Memory{{
@@ -261,7 +261,7 @@ func TestWriteMarkdownBranchScope(t *testing.T) {
 	}
 	wantDir := SafeName("branch-github.com/org/a:feature/x")
 	wantFiles := []string{
-		"chat/" + wantDir + "/room-lounge.md",
+		"chat/" + wantDir + "/room-watercooler.md",
 		"memory/" + wantDir + ".md",
 	}
 	if got := files(t, dir); !slices.Equal(got, wantFiles) {
@@ -273,7 +273,7 @@ func TestWriteMarkdownSharedScope(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out")
 	shared := store.Scope{Kind: store.ScopeShared}
 	msgs := []store.ExportMessage{{
-		ID: 10, Scope: shared, Room: "lounge", FromUser: "local", From: "alice",
+		ID: 10, Scope: shared, Room: "watercooler", FromUser: "local", From: "alice",
 		SentAt: t0, Body: "shared message", Deliveries: []store.ExportDelivery{},
 	}}
 	mems := []store.Memory{{
@@ -285,7 +285,7 @@ func TestWriteMarkdownSharedScope(t *testing.T) {
 	if _, err := WriteMarkdown(dir, feed(msgs, mems...)); err != nil {
 		t.Fatal(err)
 	}
-	wantFiles := []string{"chat/shared/room-lounge.md", "memory/shared.md"}
+	wantFiles := []string{"chat/shared/room-watercooler.md", "memory/shared.md"}
 	if got := files(t, dir); !slices.Equal(got, wantFiles) {
 		t.Errorf("files = %v, want %v", got, wantFiles)
 	}

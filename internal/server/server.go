@@ -1,4 +1,4 @@
-// Package server assembles agent-lounge-mcp's MCP server and its HTTP endpoints.
+// Package server assembles agents-watercooler-mcp's MCP server and its HTTP endpoints.
 package server
 
 import (
@@ -9,10 +9,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
-	"github.com/hondarer/agent-lounge-mcp/internal/version"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/version"
 )
 
 // joinPollInterval is how often WaitForJoins checks whether joins remain.
@@ -32,7 +32,7 @@ type Session struct {
 	LocalUser store.User
 }
 
-// Server is the MCP server of agent-lounge-mcp with its tools.
+// Server is the MCP server of agents-watercooler-mcp with its tools.
 type Server struct {
 	MCP *mcp.Server
 	d   *tools.Deps
@@ -50,7 +50,7 @@ func New(cfg config.Config, sess Session) *Server {
 	sess.Store.SetRetentionPolicies(cfg.RetentionPolicies())
 	requests := newRequestTracker()
 	d := &tools.Deps{Cfg: cfg, Store: sess.Store, LocalUser: sess.LocalUser, HTTPRequest: requests.lookup}
-	impl := &mcp.Implementation{Name: "agent-lounge-mcp", Title: "agent-lounge-mcp", Version: version.Version}
+	impl := &mcp.Implementation{Name: "agents-watercooler-mcp", Title: "agents-watercooler-mcp", Version: version.Version}
 	registry := tools.Prepare(d)
 	// An empty Capabilities keeps the SDK from declaring the logging capability, which it does
 	// when the option is nil: the server sends no log notifications. The stop reaches agents as
@@ -113,7 +113,7 @@ func Handler(s *Server, sess Session) http.Handler {
 	// Mcp-Session-Id, and answers GET and DELETE with 405 Method Not Allowed. The Go SDK
 	// (v1.9.0) serves protocol 2026-07-28 only on such a handler; the protocol versions before
 	// it (2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05) are served there too. Since there
-	// is no connection to bind a join to, a join is bound to the session key that lounge_join
+	// is no connection to bind a join to, a join is bound to the session key that watercooler_join
 	// returns (see tools/presence.go), and it ends after cfg.ConnectionIdle without calls.
 	//
 	// PropagateRequestCancellation cancels a tool call when its HTTP request closes, under

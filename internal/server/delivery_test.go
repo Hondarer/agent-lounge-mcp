@@ -9,10 +9,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 type acked struct {
@@ -118,10 +118,10 @@ func TestChatAckAndStatus(t *testing.T) {
 	}
 
 	// A room message.
-	r := testutil.Call[sent](t, alice, "chat_send", map[string]any{"room": "lounge", "body": "all"})
+	r := testutil.Call[sent](t, alice, "chat_send", map[string]any{"room": "watercooler", "body": "all"})
 	testutil.Call[inbox](t, carol, "chat_inbox", nil)
 	st = testutil.Call[statusOut](t, alice, "chat_status", map[string]any{"message_id": r.MessageID})
-	if st.Room != "lounge" || st.Counts.Queued != 1 || st.Counts.Delivered != 1 || len(st.Recipients) != 2 ||
+	if st.Room != "watercooler" || st.Counts.Queued != 1 || st.Counts.Delivered != 1 || len(st.Recipients) != 2 ||
 		st.Recipients[0].Address != "bob" || st.Recipients[1].Address != "carol" || st.Recipients[1].State != "delivered" {
 		t.Errorf("room status: %+v", st)
 	}
@@ -131,7 +131,7 @@ func TestChatHistory(t *testing.T) {
 	cs := clients(t, "alice", "bob", "carol")
 	alice, bob, carol := cs[0], cs[1], cs[2]
 	m1 := testutil.Call[sent](t, alice, "chat_send", map[string]any{"to": "bob", "body": "a->b"})
-	testutil.Call[sent](t, carol, "chat_send", map[string]any{"room": "lounge", "body": "room"})
+	testutil.Call[sent](t, carol, "chat_send", map[string]any{"room": "watercooler", "body": "room"})
 	testutil.Call[inbox](t, bob, "chat_inbox", nil)
 	testutil.Call[sent](t, bob, "chat_send", map[string]any{"to": "alice", "body": "b->a"})
 
@@ -143,7 +143,7 @@ func TestChatHistory(t *testing.T) {
 	if sentMsg.Direction != "sent" || sentMsg.To != "alice" || sentMsg.ReplyTo != "" || sentMsg.State != "" || sentMsg.Body != "b->a" {
 		t.Errorf("sent: %+v", sentMsg)
 	}
-	if roomMsg.Direction != "received" || roomMsg.Room != "lounge" || roomMsg.To != "" || roomMsg.ReplyTo != "carol" || roomMsg.State != "delivered" {
+	if roomMsg.Direction != "received" || roomMsg.Room != "watercooler" || roomMsg.To != "" || roomMsg.ReplyTo != "carol" || roomMsg.State != "delivered" {
 		t.Errorf("room: %+v", roomMsg)
 	}
 	if received.MessageID != m1.MessageID || received.From != "alice" || received.FromAgent != "alice-agent" || received.To != "bob" ||
@@ -176,7 +176,7 @@ func TestChatHistory(t *testing.T) {
 			t.Errorf("with %s: %+v", with, h)
 		}
 	}
-	if h := testutil.Call[historyOut](t, bob, "chat_history", map[string]any{"room": "lounge", "scope": "user"}); len(h.Messages) != 1 {
+	if h := testutil.Call[historyOut](t, bob, "chat_history", map[string]any{"room": "watercooler", "scope": "user"}); len(h.Messages) != 1 {
 		t.Errorf("room: %+v", h)
 	}
 	testutil.Call[acked](t, bob, "chat_ack", map[string]any{"message_ids": []int64{m1.MessageID}})
@@ -184,7 +184,7 @@ func TestChatHistory(t *testing.T) {
 		t.Errorf("unacked: %+v", h)
 	}
 	for args, want := range map[string]map[string]any{
-		"either room or with": {"room": "lounge", "with": "alice"},
+		"either room or with": {"room": "watercooler", "with": "alice"},
 		"invalid scope":       {"scope": "global"},
 		"limit":               {"limit": -1},
 		"before":              {"before": -1},
@@ -197,11 +197,11 @@ func TestChatHistory(t *testing.T) {
 	}
 }
 
-// The room lounge exists in every space, also before its first message: an empty list, not
+// The room watercooler exists in every space, also before its first message: an empty list, not
 // the error of an unknown room.
-func TestHistoryOfLoungeBeforeFirstMessage(t *testing.T) {
+func TestHistoryOfWatercoolerBeforeFirstMessage(t *testing.T) {
 	_, cs := waitServer(t, time.Second, "alice")
-	if h := testutil.Call[historyOut](t, cs[0], "chat_history", map[string]any{"room": "lounge"}); len(h.Messages) != 0 {
+	if h := testutil.Call[historyOut](t, cs[0], "chat_history", map[string]any{"room": "watercooler"}); len(h.Messages) != 0 {
 		t.Errorf("history: %+v", h)
 	}
 }
@@ -210,7 +210,7 @@ func TestHistoryOfLoungeBeforeFirstMessage(t *testing.T) {
 func TestFailedCallKeepsSessionInUse(t *testing.T) {
 	s, sess := newServer(t)
 	cs := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "alice"})
 	lastSeen := func() time.Time {
 		list, _, err := sess.Store.ListSessions(context.Background(), sess.LocalUser.ID, 10)
 		if err != nil || len(list) != 1 {
@@ -265,24 +265,24 @@ func TestDeletedSession(t *testing.T) {
 	s, sess := newServer(t)
 	alice := testutil.Connect(t, s.MCP, nil)
 	bob := testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, alice, "lounge_join", map[string]any{"name": "alice"})
-	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob"})
+	testutil.Call[joined](t, alice, "watercooler_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob"})
 	testutil.Call[sent](t, bob, "chat_send", map[string]any{"to": "alice", "body": "x"})
 
 	if _, err := sess.Store.RemoveSession(ctx, store.LocalUser, "alice"); err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range []string{"chat_inbox", "lounge_who"} {
+	for _, tool := range []string{"chat_inbox", "watercooler_who"} {
 		msg, reason := callFails(t, alice, tool, nil)
-		if !strings.Contains(msg, `session "alice" was deleted`) || !strings.Contains(msg, "lounge_join") || reason != tools.ReasonSessionDeleted {
+		if !strings.Contains(msg, `session "alice" was deleted`) || !strings.Contains(msg, "watercooler_join") || reason != tools.ReasonSessionDeleted {
 			t.Errorf("%s after deletion: %s (reason %q)", tool, msg, reason)
 		}
 	}
 	// The tools that work before joining still work, without the unread count.
 	if g := guideOf(t, alice); strings.Contains(g, "\nUnread messages:") {
-		t.Errorf("lounge_help after deletion has an unread line:\n%s", g[len(g)-80:])
+		t.Errorf("watercooler_help after deletion has an unread line:\n%s", g[len(g)-80:])
 	}
-	j := testutil.Call[joined](t, alice, "lounge_join", map[string]any{"name": "alice"})
+	j := testutil.Call[joined](t, alice, "watercooler_join", map[string]any{"name": "alice"})
 	if j.Resumed || unreadOf(t, j.Unread) != 0 {
 		t.Errorf("join again: %+v", j)
 	}
@@ -299,9 +299,9 @@ func TestConfiguredLimits(t *testing.T) {
 	cfg.MaxBodyBytes, cfg.MaxUnread, cfg.MaxSessionsPerUser = 10, 1, 2
 	s, _ := newServerWith(t, cfg)
 	alice, bob, carol := testutil.Connect(t, s.MCP, nil), testutil.Connect(t, s.MCP, nil), testutil.Connect(t, s.MCP, nil)
-	testutil.Call[joined](t, alice, "lounge_join", map[string]any{"name": "alice"})
-	testutil.Call[joined](t, bob, "lounge_join", map[string]any{"name": "bob"})
-	if msg := testutil.CallErr(t, carol, "lounge_join", map[string]any{"name": "carol"}); !strings.Contains(msg, "2 sessions") {
+	testutil.Call[joined](t, alice, "watercooler_join", map[string]any{"name": "alice"})
+	testutil.Call[joined](t, bob, "watercooler_join", map[string]any{"name": "bob"})
+	if msg := testutil.CallErr(t, carol, "watercooler_join", map[string]any{"name": "carol"}); !strings.Contains(msg, "2 sessions") {
 		t.Errorf("third session: %s", msg)
 	}
 	if msg := testutil.CallErr(t, alice, "chat_send", map[string]any{"to": "bob", "body": "12345678901"}); !strings.Contains(msg, "at most 10 bytes") {

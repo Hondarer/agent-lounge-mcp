@@ -24,7 +24,7 @@ class Context:
 
     definition: Definition
     base: Path  # the check folder of this run
-    binary: str  # the agent-lounge-mcp executable
+    binary: str  # the agents-watercooler-mcp executable
     listen: str
     result: Result
     test_binary: str = ""  # executable built with a passphrase in its instructions (scenario 4)
@@ -52,7 +52,7 @@ class Context:
 
     def server(self, name: str = "server", binary: str = "", extra: tuple[str, ...] = ()) -> Server:
         folder = self.folder(name)
-        s = Server(binary or self.binary, db=str(folder / "lounge.db"), listen=self.listen, extra=extra,
+        s = Server(binary or self.binary, db=str(folder / "watercooler.db"), listen=self.listen, extra=extra,
                    log_path=str(folder / "server.log"))
         self._servers.append(s)
         return s
@@ -130,7 +130,7 @@ class Context:
 
 
 def join_instruction(session: str) -> str:
-    return (f'Use the agent-lounge MCP server: call lounge_join with the name "{session}" and no profile '
+    return (f'Use the agents-watercooler MCP server: call watercooler_join with the name "{session}" and no profile '
             f"values, then tell me the session name you joined as.")
 
 
@@ -174,8 +174,8 @@ def joins_of(server: Server, since: float = 0) -> set[int]:
 
 def diagnostics(server: Server) -> dict[str, Any]:
     """What the diagnostics say, for the report: the clients that sent their name, the tools
-    called in each join (by join number), and the tools called without a live join (lounge_help,
-    lounge_info, and calls whose session_key was missing or not valid). The server keeps no
+    called in each join (by join number), and the tools called without a live join (watercooler_help,
+    watercooler_info, and calls whose session_key was missing or not valid). The server keeps no
     connection, so a join, not a connection, ties the calls of one session together."""
     clients: list[str] = []
     joins: dict[int, list[str]] = {}

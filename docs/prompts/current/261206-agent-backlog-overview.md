@@ -37,11 +37,11 @@
     - ✅ 2.2. 方針・前提条件の合意確定
 - ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261206-agent-backlog-design.md` の作成 (Kiro CLI の `claude-opus-5.5` が作成。対策元に最終仕様のパスと対策方針を反映)
-    - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (引用した文、`lounge_help` の大きさ、関数名をコードで確認し、大きさの値と更新日時を修正)
+    - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (引用した文、`watercooler_help` の大きさ、関数名をコードで確認し、大きさの値と更新日時を修正)
     - ✅ 3.3. 対話セッションにおける最終仕様 (design.md) の承認の受付 (第 2 ゲート: 作業着手の合意)。2026-12-06 に利用者が承認
 - ✅ 4. 承認された最終仕様に従った作業の実施 (最終仕様の W-01 から W-22。作業は Kiro CLI の `auto` と Grok に依頼。LADR-004)
-    - ✅ 4.1. W-01: BL-059: プロフィールの値の前後の空白と改行の除去 (`internal/loungecli/profile.go`。最終仕様の 5.1) (Grok)
-    - ✅ 4.2. W-02: BL-059: 自動テストの追加と更新 (`internal/loungecli/profile_test.go`、`integration_test.go`。5.2) (Grok)
+    - ✅ 4.1. W-01: BL-059: プロフィールの値の前後の空白と改行の除去 (`internal/watercoolercli/profile.go`。最終仕様の 5.1) (Grok)
+    - ✅ 4.2. W-02: BL-059: 自動テストの追加と更新 (`internal/watercoolercli/profile_test.go`、`integration_test.go`。5.2) (Grok)
     - ✅ 4.3. W-03: 確認用の実行ファイルの用意と、保存した引数の手動の確認 (WSL。5.3) (Kiro CLI auto)
     - ✅ 4.4. W-04: BL-055: Copilot CLI の再現と切り分け (WSL。6.1、6.3) (Kiro CLI auto。17 回すべて合格)
     - ✅ 4.5. W-05: BL-056: Kiro CLI のモデルを固定した比較 (WSL。8.1、8.2) (Kiro CLI auto)
@@ -74,7 +74,7 @@
 
 | 課題 ID | 区分 | 理由 |
 | --- | --- | --- |
-| BL-059 | エージェントだけで可能 (WSL) | `internal/loungecli/profile.go` のコードの修正と自動テスト |
+| BL-059 | エージェントだけで可能 (WSL) | `internal/watercoolercli/profile.go` のコードの修正と自動テスト |
 | BL-055 | エージェントだけで可能 (WSL。Windows は Windows 側セッション) | 実機の CLI での再現と切り分け、サーバーの文の改善の検討。報告の送信は利用者 |
 | BL-058 | Windows 側セッションがあれば可能 | Windows で、4 つの CLI の参加の終わりの後の動作と、5 つの CLI の CLI の方式を確かめる |
 | BL-056 | Windows 側セッションがあれば一部可能 | モデルを固定した比較は可能。Kiro CLI 3.8.1 への戻しは、利用者の CLI の環境を変えるため対象外の候補 |

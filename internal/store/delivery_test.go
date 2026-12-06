@@ -150,13 +150,13 @@ func TestMessageStatus(t *testing.T) {
 	joinWith(t, s, JoinParams{UserID: local, Name: "alice", Location: repo})
 	z := joinWith(t, s, JoinParams{UserID: other.ID, Name: "a-zed", Location: repo})
 
-	room, err := sendRoom(s, alice, ScopeUser, LoungeRoom, "hello")
+	room, err := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "hello")
 	if err != nil {
 		t.Fatal(err)
 	}
 	fetch(t, s, bob)
 	st := status(t, s, alice, room.MessageID)
-	if st.Room != LoungeRoom || st.Counts[StateQueued] != 1 || st.Counts[StateDelivered] != 1 || st.Counts[StateAcked] != 0 || st.Counts[StateExpired] != 0 {
+	if st.Room != WatercoolerRoom || st.Counts[StateQueued] != 1 || st.Counts[StateDelivered] != 1 || st.Counts[StateAcked] != 0 || st.Counts[StateExpired] != 0 {
 		t.Errorf("room status: %+v", st)
 	}
 	var got []string
@@ -168,7 +168,7 @@ func TestMessageStatus(t *testing.T) {
 	}
 
 	// Addresses order: own user's sessions by name, others by user/name.
-	repoRoom, err := sendRoom(s, alice, ScopeRepository, LoungeRoom, "repo")
+	repoRoom, err := sendRoom(s, alice, ScopeRepository, WatercoolerRoom, "repo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestMessageStatusTruncated(t *testing.T) {
 	for i := range 102 {
 		join(t, s, local, "s"+string(rune('a'+i/26))+string(rune('a'+i%26)))
 	}
-	sent, err := sendRoom(s, alice, ScopeUser, LoungeRoom, "all")
+	sent, err := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "all")
 	if err != nil || len(sent.Recipients) != 102 {
 		t.Fatalf("send: %d %v", len(sent.Recipients), err)
 	}
@@ -248,7 +248,7 @@ func TestHistory(t *testing.T) {
 	}
 	must(sendTo(s, alice, ScopeUser, LocalUser, "bob", "a->b 1"))
 	must(sendTo(s, bob, ScopeUser, LocalUser, "alice", "b->a 1"))
-	must(sendRoom(s, carol, ScopeUser, LoungeRoom, "c room"))
+	must(sendRoom(s, carol, ScopeUser, WatercoolerRoom, "c room"))
 	must(sendTo(s, carol, ScopeUser, LocalUser, "bob", "c->b"))
 	fetch(t, s, alice)
 	fetch(t, s, bob)
@@ -277,7 +277,7 @@ func TestHistory(t *testing.T) {
 	if got, _ := history(t, s, bob, HistoryQuery{WithUser: LocalUser, WithName: "alice"}); !slices.Equal(got, []string{"b->a queued", "b->a 1", "a->b 1"}) {
 		t.Errorf("bob with alice: %v", got)
 	}
-	if got, _ := history(t, s, bob, HistoryQuery{Room: LoungeRoom}); !slices.Equal(got, []string{"c room"}) {
+	if got, _ := history(t, s, bob, HistoryQuery{Room: WatercoolerRoom}); !slices.Equal(got, []string{"c room"}) {
 		t.Errorf("bob room: %v", got)
 	}
 	if got, _ := history(t, s, bob, HistoryQuery{WithUser: LocalUser, WithName: "nobody"}); len(got) != 0 {
@@ -302,7 +302,7 @@ func TestHistory(t *testing.T) {
 	if m := byBody["b->a queued"]; !m.Sent || m.ToName != "alice" || m.ToUser != LocalUser || m.State != "" || m.From != "bob" {
 		t.Errorf("sent message: %+v", m)
 	}
-	if m := byBody["c room"]; m.Sent || m.Room != LoungeRoom || m.ToName != "" || m.State != StateDelivered || m.From != "carol" {
+	if m := byBody["c room"]; m.Sent || m.Room != WatercoolerRoom || m.ToName != "" || m.State != StateDelivered || m.From != "carol" {
 		t.Errorf("room message: %+v", m)
 	}
 
@@ -438,12 +438,12 @@ func TestHistoryOfRooms(t *testing.T) {
 	}
 	must(sendRoom(s, a, ScopeRepository, "review", "review 1"))
 	must(sendTo(s, a, ScopeRepository, "bob", "b", "a->b"))
-	must(sendRoom(s, a, ScopeRepository, LoungeRoom, "lounge 1"))
+	must(sendRoom(s, a, ScopeRepository, WatercoolerRoom, "watercooler 1"))
 	// c joins later, without joining the room.
 	c := joinWith(t, s, JoinParams{UserID: local, Name: "c", Location: repo})
 
 	got, _ := history(t, s, c, HistoryQuery{})
-	if !slices.Equal(got, []string{"lounge 1", "review 1"}) {
+	if !slices.Equal(got, []string{"watercooler 1", "review 1"}) {
 		t.Errorf("c: %v", got)
 	}
 	msgs, _, err := s.History(ctx, c.ID, HistoryQuery{Limit: 10})
@@ -453,14 +453,14 @@ func TestHistoryOfRooms(t *testing.T) {
 	if got, _ := history(t, s, c, HistoryQuery{Room: "review"}); !slices.Equal(got, []string{"review 1"}) {
 		t.Errorf("c review: %v", got)
 	}
-	// b has the lounge message queued: it is not returned until it is fetched.
+	// b has the watercooler message queued: it is not returned until it is fetched.
 	if got, _ := history(t, s, b, HistoryQuery{Scope: ScopeRepository}); !slices.Equal(got, []string{"review 1"}) {
 		t.Errorf("b before fetching: %v", got)
 	}
 	if _, err := s.FetchInbox(ctx, b.ID, 10); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := history(t, s, b, HistoryQuery{Scope: ScopeRepository}); !slices.Equal(got, []string{"lounge 1", "a->b", "review 1"}) {
+	if got, _ := history(t, s, b, HistoryQuery{Scope: ScopeRepository}); !slices.Equal(got, []string{"watercooler 1", "a->b", "review 1"}) {
 		t.Errorf("b after fetching: %v", got)
 	}
 	// c leaves the repository: the rooms of the repository are no longer its.

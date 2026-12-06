@@ -1,6 +1,6 @@
 -- Schema version 7: session branches and the branch scope.
 --
--- Sessions get the branch name declared at lounge_join, normalized by internal/profile ('' when
+-- Sessions get the branch name declared at watercooler_join, normalized by internal/profile ('' when
 -- the session has none). scope gets a fourth value, 'branch': the space of the sessions that
 -- declare the same repository unit and the same branch, whatever user they belong to.
 --

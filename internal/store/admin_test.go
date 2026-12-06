@@ -23,7 +23,7 @@ func TestAllSessionsAndRemoveSession(t *testing.T) {
 	if _, err := sendTo(s, bob, ScopeUser, LocalUser, "alice", "2"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sendRoom(s, alice, ScopeUser, LoungeRoom, "3"); err != nil {
+	if _, err := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "3"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -88,9 +88,9 @@ func TestExport(t *testing.T) {
 		}
 	}
 	must(sendTo(s, bob, ScopeUser, LocalUser, "alice", "b->a"))
-	must(sendRoom(s, alice, ScopeUser, LoungeRoom, "user room"))
+	must(sendRoom(s, alice, ScopeUser, WatercoolerRoom, "user room"))
 	must(sendTo(s, alice, ScopeUser, LocalUser, "bob", "a->b"))
-	must(sendRoom(s, z, ScopeRepository, LoungeRoom, "repo room"))
+	must(sendRoom(s, z, ScopeRepository, WatercoolerRoom, "repo room"))
 	must(sendTo(s, alice, ScopeRepository, "zed", "z", "a->z"))
 	fetch(t, s, alice)
 
@@ -107,9 +107,9 @@ func TestExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"repository|github.com/org/a|lounge|/|repo room",
+		"repository|github.com/org/a|watercooler|/|repo room",
 		"repository|github.com/org/a||zed/z|a->z",
-		"user|local|lounge|/|user room",
+		"user|local|watercooler|/|user room",
 		"user|local||local/alice|b->a",
 		"user|local||local/bob|a->b",
 	}
@@ -132,7 +132,7 @@ func TestExport(t *testing.T) {
 // every message gets its sender's current values.
 func TestMigrateVersion3KeepsData(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 	s, err := openUnmigrated(path)
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestMigrateVersion3KeepsData(t *testing.T) {
 	}
 	_, err = s.db.ExecContext(ctx, `
 		INSERT INTO users (id, name, token_hash, created_at) VALUES (1, 'local', 'none:local', 10), (2, 'zed', 'h', 11);
-		INSERT INTO rooms (id, scope, user_id, repository, name, created_at) VALUES (2, 'user', 1, '', 'lounge', 11);
+		INSERT INTO rooms (id, scope, user_id, repository, name, created_at) VALUES (2, 'user', 1, '', 'watercooler', 11);
 		INSERT INTO sessions (id, user_id, name, agent, os_user, machine, origin, folder, repository, created_at, last_seen_at) VALUES
 			(1, 1, 'alice', 'claude', 'honda', 'host-a', '', '', '', 12, 20),
 			(2, 1, 'bob', 'codex', '', 'host-b', '', '', '', 13, 21);

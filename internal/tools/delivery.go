@@ -9,8 +9,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
 const (
@@ -105,7 +105,7 @@ type StatusCounts struct {
 
 // StatusRecipient is the delivery of the message to one recipient.
 type StatusRecipient struct {
-	Address     string `json:"address" jsonschema:"address of the recipient, as lounge_who shows it"`
+	Address     string `json:"address" jsonschema:"address of the recipient, as watercooler_who shows it"`
 	State       string `json:"state" jsonschema:"queued, delivered, acked or expired"`
 	DeliveredAt string `json:"delivered_at,omitempty" jsonschema:"time the recipient read the message (RFC 3339, UTC); absent when not read"`
 	AckedAt     string `json:"acked_at,omitempty" jsonschema:"time the recipient recorded it as handled (RFC 3339, UTC); absent when not acked"`
@@ -170,7 +170,7 @@ func optionalTime(t time.Time) string {
 type HistoryInput struct {
 	keyField
 	Scope   string `json:"scope,omitempty" jsonschema:"user, repository, branch or shared: only the messages of that scope. Omit for every scope"`
-	Room    string `json:"room,omitempty" jsonschema:"only the messages posted to the room of that name (lounge, or a room listed by chat_room). Not with 'with'"`
+	Room    string `json:"room,omitempty" jsonschema:"only the messages posted to the room of that name (watercooler, or a room listed by chat_room). Not with 'with'"`
 	With    string `json:"with,omitempty" jsonschema:"address of another session (name, or user/name for a session of another user): only the messages between you and it addressed to a session, in both directions. Not with room"`
 	Unacked bool   `json:"unacked,omitempty" jsonschema:"true: only the messages addressed to you that you read with chat_inbox and did not record as handled with chat_ack"`
 	Limit   int    `json:"limit,omitempty" jsonschema:"maximum number of messages to return (default 20, at most 100)"`

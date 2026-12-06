@@ -33,7 +33,7 @@ func latestVersion(t *testing.T) int {
 
 func TestOpenCreatesSchema(t *testing.T) {
 	ctx := context.Background()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 
 	v, err := s.SchemaVersion(ctx)
 	if err != nil {
@@ -63,17 +63,17 @@ func TestOpenCreatesSchema(t *testing.T) {
 	}
 
 	var n int
-	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM rooms WHERE scope = 'shared' AND name = 'lounge'").Scan(&n); err != nil {
+	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM rooms WHERE scope = 'shared' AND name = 'watercooler'").Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 1 {
-		t.Errorf("shared lounge rooms = %d, want 1", n)
+		t.Errorf("shared watercooler rooms = %d, want 1", n)
 	}
 }
 
 func TestReopenKeepsData(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 
 	s, err := Open(ctx, path)
 	if err != nil {
@@ -105,7 +105,7 @@ func TestReopenKeepsData(t *testing.T) {
 
 func TestConnectionPragmas(t *testing.T) {
 	ctx := context.Background()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 
 	var mode string
 	if err := s.db.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&mode); err != nil {
@@ -134,7 +134,7 @@ func TestConnectionPragmas(t *testing.T) {
 
 func TestNewerSchemaIsRejected(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "lounge.db")
+	path := filepath.Join(t.TempDir(), "watercooler.db")
 	s, err := Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
@@ -151,7 +151,7 @@ func TestNewerSchemaIsRejected(t *testing.T) {
 
 func TestFailedMigrationLeavesDatabaseUnchanged(t *testing.T) {
 	ctx := context.Background()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 	before := latestVersion(t)
 
 	ms, err := loadMigrations(schemaFS)
@@ -184,7 +184,7 @@ func TestFailedMigrationLeavesDatabaseUnchanged(t *testing.T) {
 
 func TestConcurrentWriters(t *testing.T) {
 	ctx := context.Background()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 
 	const writers = 16
 	var wg sync.WaitGroup
@@ -222,7 +222,7 @@ func TestConcurrentWriters(t *testing.T) {
 // text without word boundaries. This checks that the driver's SQLite build provides it.
 func TestFTS5TrigramIsAvailable(t *testing.T) {
 	ctx := context.Background()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `
@@ -249,7 +249,7 @@ func TestFTS5TrigramIsAvailable(t *testing.T) {
 }
 
 func TestOpenRejectsInvalidPath(t *testing.T) {
-	for _, path := range []string{"", "lounge.db?mode=memory"} {
+	for _, path := range []string{"", "watercooler.db?mode=memory"} {
 		if _, err := Open(context.Background(), path); err == nil {
 			t.Errorf("Open(%q) succeeded, want an error", path)
 		}

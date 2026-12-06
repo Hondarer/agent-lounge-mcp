@@ -1,12 +1,13 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-06 23:58:00 JST
+最終更新日時: 2026-12-07 01:09:00 JST
 最終更新エージェント: kiro / セッション ID: sess_5caf6ee8-badc-458d-aff4-9413bbdaa556
 稼働 OS: Linux (WSL)
 上流文書: `261206-agent-backlog-overview.md` (全体管理文書)、`261206-agent-backlog-design.md` (最終仕様)、`261206-agent-backlog-discussion.md` (検討用 Markdown)、`261206-agent-backlog-lightadr.md` (簡易 ADR)、`261206-agent-backlog-validation.md` (確認記録)、`../past/261205-windows-joint-backlog-backlog.md` (対策元の残課題一覧。未対処の項目をこの文書へ転記済み)。いずれも削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。
 継続作業 (BL-061): `261206-codex-trust-overview.md` (全体管理文書)、`261206-codex-trust-discussion.md` (検討用 Markdown)、`261206-codex-trust-lightadr.md` (簡易 ADR)、`261206-codex-trust-design.md` (最終仕様)、`261206-codex-trust-backlog.md` (残課題一覧)。
+継続作業 (BL-060): `261206-rename-watercooler-overview.md` (全体管理文書)、`261206-rename-watercooler-discussion.md` (検討用 Markdown)、`261206-rename-watercooler-lightadr.md` (簡易 ADR)、`261206-rename-watercooler-design.md` (最終仕様)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱い、agree-before-implement で新しい全体管理文書と検討用 Markdown から開始してください。
 -->
 
@@ -39,7 +40,7 @@
 | BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 (開発元への報告の送信、インストーラー版での確認) | 過去 backlog からの転記 | 低 | 未着手 |
 | Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 過去 backlog からの転記 | 中 | 未着手 |
 | BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 並行案件 `kiro-windows` の backlog からの転記 | 低 (基盤だけ) | 未着手 |
-| BL-060 | 名前を agents-watercooler-mcp に変える | 作業中摘出 (利用者の提案) | 中 | 未着手 |
+| BL-060 | 名前を agents-watercooler-mcp に変える | 作業中摘出 (利用者の提案) | 中 | 対応済み (継続案件 `261206-rename-watercooler`。Windows の実機の確認は `261206-codex-trust-backlog.md` の BL-064 へ引き継ぎ) |
 | BL-061 | 検証の基盤の Codex の定義に Git のリポジトリで出る信頼の画面がなく、CLI の信頼の記録が確認の後に残る | 作業中摘出 | 低 (基盤だけ) | 対応済み (継続案件 `261206-codex-trust`。Windows の実機の確認と CI は BL-064、BL-065 へ転記) |
 | BL-062 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 中 | 解消 (2026-12-06。案件のコミットの CI が 3 つの OS で成功) |
 
@@ -47,7 +48,7 @@
 
 ### 概要と問題点
 
-- **現状の事象**: Copilot CLI 1.0.121 は、参加が時間で終わった後とサーバーの起動し直しの後の `key_unknown` のエラーの後に、WSL 2 で 30 回中 29 回、Windows 11 で 6 回中 6 回、自分で `lounge_join` を呼び直して受信しました。失敗した 1 回 (WSL 2、サーバーの起動し直しの後) は、`tools/list` を送った後に `agent-lounge` のツールを 1 つも呼ばず、同じ名前で参加し直す指示や `lounge_info` を呼ぶ指示でも呼ばず、ツールを使えないと答えました。画面のコマンド (`/env`) には、サーバーとツールが一覧にありました。ツールは見えていてモデルが使えないと判断したとみられますが、モデルにツールが渡っていなかった可能性は記録からは除けません。開発元への報告の文面 (英語) は作成済みで、送っていません。
+- **現状の事象**: Copilot CLI 1.0.121 は、参加が時間で終わった後とサーバーの起動し直しの後の `key_unknown` のエラーの後に、WSL 2 で 30 回中 29 回、Windows 11 で 6 回中 6 回、自分で `watercooler_join` を呼び直して受信しました。失敗した 1 回 (WSL 2、サーバーの起動し直しの後) は、`tools/list` を送った後に `agents-watercooler` のツールを 1 つも呼ばず、同じ名前で参加し直す指示や `watercooler_info` を呼ぶ指示でも呼ばず、ツールを使えないと答えました。画面のコマンド (`/env`) には、サーバーとツールが一覧にありました。ツールは見えていてモデルが使えないと判断したとみられますが、モデルにツールが渡っていなかった可能性は記録からは除けません。開発元への報告の文面 (英語) は作成済みで、送っていません。
 - **本来あるべき姿**: 開発元が症状を把握し、Copilot CLI がツールの一覧にあるツールを、エラーの後も呼べることが保証されます。
 
 ### 経緯と見送り理由
@@ -57,7 +58,7 @@
 
 ### 影響範囲とリスク
 
-- **影響対象**: Copilot CLI の利用者。`docs/ja/user-guide.md` の検証済みの範囲 (制限あり) と会話の手順、`.agents/skills/agent-lounge-connect/SKILL.md`。
+- **影響対象**: Copilot CLI の利用者。`docs/ja/user-guide.md` の検証済みの範囲 (制限あり) と会話の手順、`.agents/skills/agents-watercooler-connect/SKILL.md`。
 - **放置した場合のリスク**: まれに、Copilot CLI が参加し直さず、メッセージを受け取れません。利用者は同じ名前での参加し直しを指示するか、Copilot CLI を起動し直す必要があります (起動し直しの回避は未検証)。
 
 ### 推奨される対応策
@@ -264,23 +265,24 @@
 
 ### 概要と問題点
 
-- **現状の事象**: 製品の名前は `agent-lounge-mcp` です。名前は、Go のモジュールのパス (`github.com/hondarer/agent-lounge-mcp`)、GitHub のリポジトリ、実行ファイル、各 CLI への登録の名前 (`agent-lounge`。ツールは `mcp__agent-lounge__...` の形で許可の設定に現れる)、ツールの名前の接頭辞 (`lounge_join`、`lounge_help`、`lounge_info`、`lounge_who`)、環境変数 (`AGENT_LOUNGE_TOKEN`、`AGENT_LOUNGE_URL`、`AGENT_LOUNGE_AS`、`AGENT_LOUNGE_CONNECTION`、`AGENT_LOUNGE_CONNECTION_DIR`、`AGENT_LOUNGE_TOKEN_B`)、理由のコードのキー (`agent-lounge-mcp/reason`)、CLI の方式の保存場所、スキル (`agent-lounge-connect`、`agent-lounge-cli`)、検証の基盤の定義、`docs/ja/` に現れます (`docs/prompts/` を除くリポジトリの 94 個のファイル)。
-- **本来あるべき姿**: 利用者の提案は `agents-watercooler-mcp` です。watercooler (給水器の周りの雑談) は井戸端会議の意味で、持ち場の違うエージェント同士が声を掛け合う場という製品の性格を、場所だけを表す lounge より具体的に伝えます。`agents` を残すことで、エージェントのための場であることも示します。
+- **現状の事象**: 製品の名前を、場所だけを表す旧名から `agents-watercooler-mcp` に変える課題です。名前は、Go のモジュールのパス (`github.com/hondarer/agents-watercooler-mcp`)、GitHub のリポジトリ、実行ファイル、各 CLI への登録の名前 (`agents-watercooler`。ツールは `mcp__agents-watercooler__...` の形で許可の設定に現れる)、ツールの名前の接頭辞 (`watercooler_join`、`watercooler_help`、`watercooler_info`、`watercooler_who`)、環境変数 (`AGENTS_WATERCOOLER_*`)、理由のコードのキー (`agents-watercooler-mcp/reason`)、CLI の方式の保存場所、スキル (`agents-watercooler-connect`、`agents-watercooler-cli`)、検証の基盤の定義、`docs/ja/` に現れます (`docs/prompts/` を除くリポジトリの 95 個のファイル)。
+- **本来あるべき姿**: 利用者の提案は `agents-watercooler-mcp` です。watercooler (給水器の周りの雑談) は井戸端会議の意味で、持ち場の違うエージェント同士が声を掛け合う場という製品の性格を、場所だけを表す旧名より具体的に伝えます。`agents` を残すことで、エージェントのための場であることも示します。
 
 ### 経緯と見送り理由
 
 - **摘出契機**: 案件 `agent-backlog` の作業中に、利用者が提案しました (「watercooler-mcp に名前を変えたい。井戸端会議という意味である。」、その後「agents-watercooler-mcp がよいかと思う　backlogに」、2026-12-06 15:18)。
-- **今回の見送り理由**: 影響がリポジトリの全体と利用者の手元の設定 (CLI への登録、許可の設定、環境変数、保存場所) に及ぶため、今の案件 (Windows の確認の途中) には含めず、別の案件で扱います (利用者の指示「backlogに」)。
+- **今回の見送り理由**: 影響がリポジトリの全体と利用者の手元の設定 (CLI への登録、許可の設定、環境変数、保存場所) に及ぶため、案件 `agent-backlog` (Windows の確認の途中) には含めず、別の案件で扱うことにしました (利用者の指示「backlogに」)。
+- **継続作業での経緯と対処**: 継続案件 `261206-rename-watercooler` (全体管理文書 `261206-rename-watercooler-overview.md`、検討用 Markdown `261206-rename-watercooler-discussion.md`、最終仕様 `261206-rename-watercooler-design.md`) で対策しています (2026-12-06)。状態は「対応済み」です。リポジトリ名の変更と CI の確認の後に、案件の記録を `docs/prompts/past` へ移します。合意した方針: 名前は `agents-watercooler-mcp`、登録名・環境変数・スキル・保存場所・ツール名 (`watercooler_*`)・識別子をすべて新名に揃え、旧名は読まない完全な移行 (まだ実用化しておらず、旧名に依存する利用者はいない)、Go のモジュールのパスと GitHub のリポジトリ名も変更 (リポジトリ名の変更は、事前承認の下で、作業の最後に実行)、確認は自己試験・CI・WSL の実機 (Windows は未検証として、`261206-codex-trust-backlog.md` の BL-064 へ引き継ぎ)。公開の名前の調査で、機能の近い別の製品 (`agent-watercooler`) が見つかりましたが、このまま進め、README に区別を 1 文書きます。公開済みのスキーマのスクリプトは、この案件に限って編集し、既存のデータベースは作り直します。
 
 ### 影響範囲とリスク
 
-- **影響対象**: 上の「現状の事象」のすべて。GitHub のリポジトリの名前の変更 (古い URL からの転送の扱い)、利用者の CLI の登録のし直し、許可の設定の書き換え。
+- **影響対象**: 上の「現状の事象」のすべて。GitHub のリポジトリの名前の変更 (旧 URL からの転送の扱い)、利用者の CLI の登録のし直し、許可の設定の書き換え。
 - **放置した場合のリスク**: 機能への影響はありません。利用者が増えるほど、名前の変更の負担が大きくなります。
-- **注意点**: 英語の watercooler talk は、仕事と関係のない雑談の意味で使われることが多く、作業の調整の機能 (ルーム、リポジトリとブランチの範囲、メモリ、トークンの管理) が軽く見られるおそれがあります。同じ名前や似た名前の MCP サーバー、パッケージ、リポジトリの有無は、外部への検索になるため、まだ確かめていません。
+- **注意点**: 英語の watercooler talk は、仕事と関係のない雑談の意味で使われることが多く、作業の調整の機能 (ルーム、リポジトリとブランチの範囲、メモリ、トークンの管理) が軽く見られるおそれがあります。
 
 ### 推奨される対応策
 
-- **恒久対応案**: agree-before-implement で別の案件として始め、次を 1 問ずつ決めます。(1) 新しい名前 (`agents-watercooler-mcp` で確定か。重なりの調査を行うか)。(2) 各 CLI への登録の名前とツールの名前の接頭辞 (`lounge_*` を変えるか)。(3) 古い名前との互換 (古い環境変数と保存場所をしばらく読むか、一度に切り替えるか)。(4) Go のモジュールのパスと GitHub のリポジトリの名前を変えるか。(5) 文書と `docs/prompts/` の過去の記録の扱い (過去の記録は変えない)。変更の後は、6 つの CLI の登録と基盤のシナリオで確かめます。
+- **恒久対応案**: agree-before-implement で別の案件として始め、次を 1 問ずつ決めます。(1) 新しい名前 (`agents-watercooler-mcp` で確定か。重なりの調査を行うか)。(2) 各 CLI への登録の名前とツールの名前の接頭辞 (旧来の接頭辞を変えるか)。(3) 旧名との互換 (旧環境変数と保存場所をしばらく読むか、一度に切り替えるか)。(4) Go のモジュールのパスと GitHub のリポジトリの名前を変えるか。(5) 文書と `docs/prompts/` の過去の記録の扱い (過去の記録は変えない)。変更の後は、6 つの CLI の登録と基盤のシナリオで確かめます。
 - **参考情報**: `internal/tools/help.go` (使い方の正本)、`go.mod`、`.agents/skills/`、`scripts/interactive/harness/agents.py`、`docs/ja/`。
 
 ## BL-061 検証の基盤の Codex の定義に Git のリポジトリで出る信頼の画面がなく、CLI の信頼の記録が確認の後に残る
@@ -311,7 +313,7 @@
 
 ### 概要と問題点
 
-- **現状の事象**: この案件の変更 (`internal/loungecli/profile.go` の値の整え方、`internal/tools/lounge.go` の `lounge_join` の説明文、試験、文書) は、WSL (`go vet ./...` の `GOOS=windows`・`GOOS=darwin` を含む、`go test -race ./...`、基盤の自己試験) と Windows (`go vet ./...`、`go test ./...`、基盤の自己試験) で通りましたが、コミットとプッシュをしていないため、GitHub Actions の CI (`ubuntu-latest`、`windows-latest`、`macos-latest`) の結果を確かめていません。`docs/ja/cli-without-mcp.md` の「プロフィールの値の前後の空白と改行の除去」の行は、CI の分を未検証と書いています。
+- **現状の事象**: この案件の変更 (`internal/watercoolercli/profile.go` の値の整え方、`internal/tools/watercooler.go` の `watercooler_join` の説明文、試験、文書) は、WSL (`go vet ./...` の `GOOS=windows`・`GOOS=darwin` を含む、`go test -race ./...`、基盤の自己試験) と Windows (`go vet ./...`、`go test ./...`、基盤の自己試験) で通りましたが、コミットとプッシュをしていないため、GitHub Actions の CI (`ubuntu-latest`、`windows-latest`、`macos-latest`) の結果を確かめていません。`docs/ja/cli-without-mcp.md` の「プロフィールの値の前後の空白と改行の除去」の行は、CI の分を未検証と書いています。
 - **本来あるべき姿**: プッシュの後の CI が 3 つの OS で通り、文書の CI の分が検証済に書き換えてあります。
 
 ### 経緯と見送り理由

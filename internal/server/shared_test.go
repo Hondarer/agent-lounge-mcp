@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 // Two users whose sessions declare different repositories reach each other in the shared scope.
@@ -16,7 +16,7 @@ func TestSharedScope(t *testing.T) {
 	a := joinAs(t, base, aliceToken, map[string]any{"name": "claude", "origin": "https://github.com/owner/a.git"})
 	b := joinAs(t, base, bobToken, map[string]any{"name": "codex", "origin": "https://github.com/owner/b.git"})
 
-	w := testutil.Call[scopedWho](t, a, "lounge_who", nil)
+	w := testutil.Call[scopedWho](t, a, "watercooler_who", nil)
 	var found bool
 	for _, s := range w.Sessions {
 		if s.Address == "bob/codex" {
@@ -39,7 +39,7 @@ func TestSharedScope(t *testing.T) {
 	if !slices.Equal(s.Recipients, []string{"bob/codex"}) || s.Scope != "shared" || s.ScopeID != "" {
 		t.Errorf("direct: %+v", s)
 	}
-	s = testutil.Call[scopedSent](t, b, "chat_send", map[string]any{"room": "lounge", "scope": "shared", "body": "room"})
+	s = testutil.Call[scopedSent](t, b, "chat_send", map[string]any{"room": "watercooler", "scope": "shared", "body": "room"})
 	if !slices.Equal(s.Recipients, []string{"alice/claude"}) || s.Scope != "shared" {
 		t.Errorf("room: %+v", s)
 	}

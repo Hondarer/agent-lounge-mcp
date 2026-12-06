@@ -1,4 +1,4 @@
-// Package profile normalizes the profile values a session declares at lounge_join and decides
+// Package profile normalizes the profile values a session declares at watercooler_join and decides
 // the session's repository unit.
 //
 // The work is split between the agent and the server. The agent runs fixed commands on its own
@@ -72,7 +72,7 @@ func name(field, s string) (string, error) {
 	// A variable reference such as %USERNAME% or $USER means the shell did not expand it
 	// (for example echo %USERNAME% run in PowerShell).
 	if unexpandedRE.MatchString(s) {
-		return "", fmt.Errorf("%s %q is a variable the shell did not expand: run the command lounge_help lists for your environment and pass its output", field, s)
+		return "", fmt.Errorf("%s %q is a variable the shell did not expand: run the command watercooler_help lists for your environment and pass its output", field, s)
 	}
 	if n := utf8.RuneCountInString(s); n > MaxNameLen {
 		return "", fmt.Errorf("%s is too long: %d characters, at most %d", field, n, MaxNameLen)

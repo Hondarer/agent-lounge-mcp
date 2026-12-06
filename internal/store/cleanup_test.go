@@ -104,11 +104,11 @@ func TestCleanupDeletesMessages(t *testing.T) {
 	p := CleanupPolicy{RetainFor: 30 * day}
 
 	// A room message: bob fetches and acks it after 10 days, carol never fetches it.
-	room, _ := sendRoom(s, alice, ScopeUser, LoungeRoom, "room")
+	room, _ := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "room")
 	// A message without recipients (alice alone in the scope): its sent time counts.
 	other := addUser(t, s, "other")
 	lonely := join(t, s, other.ID, "lonely")
-	none, err := sendRoom(s, lonely, ScopeUser, LoungeRoom, "nobody hears")
+	none, err := sendRoom(s, lonely, ScopeUser, WatercoolerRoom, "nobody hears")
 	if err != nil || len(none.Recipients) != 0 {
 		t.Fatalf("send without recipients: %+v %v", none, err)
 	}
@@ -162,10 +162,10 @@ func TestCleanupDeletesSessions(t *testing.T) {
 	s, local := openLocal(t)
 	clock := useClock(s)
 	alice, bob, carol := join(t, s, local, "alice"), join(t, s, local, "bob"), join(t, s, local, "carol")
-	fromAlice, _ := sendRoom(s, alice, ScopeUser, LoungeRoom, "from alice") // to bob and carol
+	fromAlice, _ := sendRoom(s, alice, ScopeUser, WatercoolerRoom, "from alice") // to bob and carol
 	toAlice, _ := sendTo(s, bob, ScopeUser, LocalUser, "alice", "to alice")
 	betweenOthers, _ := sendTo(s, bob, ScopeUser, LocalUser, "carol", "bob to carol")
-	roomByBob, _ := sendRoom(s, bob, ScopeUser, LoungeRoom, "from bob") // to alice and carol
+	roomByBob, _ := sendRoom(s, bob, ScopeUser, WatercoolerRoom, "from bob") // to alice and carol
 	p := CleanupPolicy{SessionIdle: 60 * day}
 
 	clock.advance(60 * day)
@@ -235,7 +235,7 @@ func TestCleanupZeroDisables(t *testing.T) {
 // The cleanup queries use the indexes of schema version 4 instead of scanning tables.
 func TestCleanupQueryPlans(t *testing.T) {
 	ctx := context.Background()
-	s := open(t, filepath.Join(t.TempDir(), "lounge.db"))
+	s := open(t, filepath.Join(t.TempDir(), "watercooler.db"))
 	for query, index := range map[string]string{
 		"UPDATE deliveries SET state = 'expired', expired_at = 1 WHERE state = 'queued' AND queued_at < 1": "deliveries_queued",
 		"SELECT m.id FROM messages m WHERE m.sent_at < 1":                                                  "messages_sent_at",

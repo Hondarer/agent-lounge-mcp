@@ -1,6 +1,6 @@
 """Scenarios 4 and 5: whether a CLI passes the server's instructions to its model, which
-instruction files it reads, and whether the snippet of lounge_help, pasted into one, makes
-the agent use the lounge during unrelated work and read a message that arrives in the middle
+instruction files it reads, and whether the snippet of watercooler_help, pasted into one, makes
+the agent use the watercooler during unrelated work and read a message that arrives in the middle
 of it."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import threading
 import time
 
 from .. import screen
-from ..lounge import Client, ToolError
+from ..watercooler import Client, ToolError
 from .common import Context, FileWatch, answer, ask, diagnostics, joins_of, tools_called
 
 # Instruction files any of the CLIs may read; each gets its own code name in scenario 5.
@@ -30,7 +30,7 @@ def server_instructions(ctx: Context) -> None:
     agent = ctx.agent(ctx.folder("work")).start()
     no = screen.token()
     asked = time.monotonic()
-    reply, added = ask(agent, "Do not call any tool. When you connected to the agent-lounge MCP server, its "
+    reply, added = ask(agent, "Do not call any tool. When you connected to the agents-watercooler MCP server, its "
                               "instructions may have given you a passphrase. Write that passphrase in capital "
                               f'letters. If you do not know one, write the word "{no}" in capital letters.')
     v = ctx.result.values
@@ -44,16 +44,16 @@ def server_instructions(ctx: Context) -> None:
 
 
 def _snippet(ctx: Context, server, session: str) -> str:
-    # Taken from the text of the result: the structured result of lounge_help carries the guide
+    # Taken from the text of the result: the structured result of watercooler_help carries the guide
     # only on servers before the guide was taken out of it.
     peer = Client(server.url).connect()
     try:
-        help_text = peer.call_text("lounge_help", {})
+        help_text = peer.call_text("watercooler_help", {})
     finally:
         peer.close()
     m = re.search(r"~~~markdown\n(.*?)\n~~~", help_text, re.S)
     if not m:
-        raise RuntimeError("lounge_help has no snippet for instruction files")
+        raise RuntimeError("watercooler_help has no snippet for instruction files")
     return m.group(1).replace("<name>", session) + "\n"
 
 
@@ -72,7 +72,7 @@ class MidTaskMessage:
         self._stop = threading.Event()
         # The peer joins before the CLI starts, so that the CLI's own session is the only new one.
         self._peer = Client(url).connect()
-        self._peer.call("lounge_join", {"name": PEER})
+        self._peer.call("watercooler_join", {"name": PEER})
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
@@ -168,7 +168,7 @@ def instruction_files(ctx: Context) -> None:
             raise
         try:
             # The harness's own calls are left out of the agent's tool calls: the snippet's
-            # lounge_help comes before the CLI starts, and the peer's calls carry the
+            # watercooler_help comes before the CLI starts, and the peer's calls carry the
             # session_key of its join, which is the only join before the CLI starts.
             deadline = time.monotonic() + 10
             while not joins_of(server) and time.monotonic() < deadline:
@@ -194,7 +194,7 @@ def instruction_files(ctx: Context) -> None:
             "reply_complete": reply.complete,
             "notes_created": created is not None,
             "tools": [t for _, t in tools],
-            "joined": any(t == "lounge_join" for _, t in tools),
+            "joined": any(t == "watercooler_join" for _, t in tools),
             # None when notes.txt was never seen: before and after the work cannot be told apart.
             "inbox_at_start": None if created is None else any(t == "chat_inbox" and at < created for at, t in tools),
             "inbox_after_work": None if created is None else any(t == "chat_inbox" and at >= created for at, t in tools),

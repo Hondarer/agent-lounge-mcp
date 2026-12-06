@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/auth"
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/auth"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 // tokenServer serves a server with cfg over HTTP and returns its base URL and the session.
@@ -68,7 +68,7 @@ func tokenRequiredConfigs() map[string]config.Config {
 	remote := config.Default()
 	remote.Listen, remote.AllowRemote = "0.0.0.0:0", true
 	proxied := config.Default()
-	proxied.AllowedHosts = []string{"lounge.example.com"}
+	proxied.AllowedHosts = []string{"watercooler.example.com"}
 	required := config.Default()
 	required.RequireToken = true
 	return map[string]config.Config{"--listen non-loopback": remote, "--allowed-host": proxied, "--require-token": required}
@@ -89,7 +89,7 @@ func TestAuthenticationDecision(t *testing.T) {
 			if err != nil {
 				t.Fatalf("valid token: %v", err)
 			}
-			if j := testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "a"}); j.User != "alice" {
+			if j := testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "a"}); j.User != "alice" {
 				t.Errorf("valid token: user %q", j.User)
 			}
 
@@ -107,7 +107,7 @@ func TestAuthenticationDecision(t *testing.T) {
 					t.Errorf("no token: %d %q", status, body)
 				}
 				cs := testutil.ConnectHTTP(t, base+MCPPath)
-				if j := testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "a"}); j.User != "local" {
+				if j := testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "a"}); j.User != "local" {
 					t.Errorf("no token: user %q", j.User)
 				}
 			}
@@ -162,7 +162,7 @@ func TestRotateAndRemoveTakeEffect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "a"})
+	testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "a"})
 
 	fresh, _ := auth.NewToken()
 	if err := sess.Store.RotateToken(ctx, "alice", auth.Hash(fresh), time.Time{}); err != nil {
@@ -179,7 +179,7 @@ func TestRotateAndRemoveTakeEffect(t *testing.T) {
 		t.Fatalf("new token: %v", err)
 	}
 	// The user and its session stay: joining continues it.
-	if j := testutil.Call[joined](t, cs2, "lounge_join", map[string]any{"name": "a"}); j.User != "alice" || !j.Resumed {
+	if j := testutil.Call[joined](t, cs2, "watercooler_join", map[string]any{"name": "a"}); j.User != "alice" || !j.Resumed {
 		t.Errorf("after rotate: %+v", j)
 	}
 
@@ -199,7 +199,7 @@ func TestHostCheck(t *testing.T) {
 	remote := config.Default()
 	remote.Listen, remote.AllowRemote = "0.0.0.0:0", true
 	proxied := config.Default()
-	proxied.AllowedHosts = []string{"lounge.example.com", "[2001:db8::1]"}
+	proxied.AllowedHosts = []string{"watercooler.example.com", "[2001:db8::1]"}
 	for _, tc := range []struct {
 		name     string
 		cfg      config.Config
@@ -207,8 +207,8 @@ func TestHostCheck(t *testing.T) {
 		rejected []string
 	}{
 		{"default", config.Default(), []string{"localhost:7788", "127.0.0.1:7788", "[::1]:7788", "LOCALHOST"},
-			[]string{"lounge.example.com", "evil.example:7788", "192.0.2.1:7788"}},
-		{"--allowed-host", proxied, []string{"localhost:7788", "lounge.example.com", "Lounge.Example.com:443", "[2001:db8::1]:7788"},
+			[]string{"watercooler.example.com", "evil.example:7788", "192.0.2.1:7788"}},
+		{"--allowed-host", proxied, []string{"localhost:7788", "watercooler.example.com", "Watercooler.Example.com:443", "[2001:db8::1]:7788"},
 			[]string{"evil.example", "example.com"}},
 		{"--allow-remote", remote, []string{"localhost:7788", "192.0.2.1:7788", "anything.example"}, nil},
 	} {

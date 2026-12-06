@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/version"
+	"github.com/hondarer/agents-watercooler-mcp/internal/version"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -161,7 +161,7 @@ func Dial(ctx context.Context, reg *Registration) (*Client, error) {
 		Transport:     roundTripper{token: reg.Token, next: transport},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "agent-lounge-mcp CLI", Version: version.Version}, &mcp.ClientOptions{
+	client := mcp.NewClient(&mcp.Implementation{Name: "agents-watercooler-mcp CLI", Version: version.Version}, &mcp.ClientOptions{
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)

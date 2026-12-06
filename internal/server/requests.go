@@ -12,7 +12,7 @@ import (
 
 // requestHeader is the internal header that carries the number of an HTTP request to the
 // tools (see requestTracker). It is not part of MCP.
-const requestHeader = "X-Agent-Lounge-Request"
+const requestHeader = "X-Agents-Watercooler-Request"
 
 // requestTracker numbers the HTTP requests to MCPPath, counted from 1 since the server
 // started, and keeps the context of each request while it is served.

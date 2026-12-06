@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/profile"
+	"github.com/hondarer/agents-watercooler-mcp/internal/profile"
 )
 
 const (
 	// LocalUser is the user of the connections without a token (see package server). It is
 	// reserved: it cannot be added, removed or given a token.
 	LocalUser = "local"
-	// LoungeRoom is the room every scope has. It is the only room.
-	LoungeRoom = "lounge"
+	// WatercoolerRoom is the room every scope has. It is the only room.
+	WatercoolerRoom = "watercooler"
 
 	// localTokenHash marks a user without a token. Token hashes are hexadecimal digests, so no
 	// token can match it.
@@ -25,7 +25,7 @@ const (
 )
 
 // Limits bound what sessions can store. The server sets them from its startup options (see
-// package config); the usage guide (lounge_help) states the values in effect. Lowering a limit
+// package config); the usage guide (watercooler_help) states the values in effect. Lowering a limit
 // deletes nothing: it applies to new messages, sessions and memories.
 type Limits struct {
 	// MaxBodyBytes is the largest message body, in bytes of UTF-8.
@@ -36,7 +36,7 @@ type Limits struct {
 	// MaxSessionsPerUser is the most sessions one user can have. Joining under a new name fails
 	// beyond it; joining under an existing name still works.
 	MaxSessionsPerUser int
-	// MaxRoomsPerScope is the most rooms one scope can have besides LoungeRoom. Creating a room
+	// MaxRoomsPerScope is the most rooms one scope can have besides WatercoolerRoom. Creating a room
 	// fails beyond it; existing rooms stay.
 	MaxRoomsPerScope int
 	// MaxMemoryBytes is the largest memory body, in bytes of UTF-8.
@@ -112,7 +112,7 @@ type Session struct {
 	LastSeenAt time.Time
 }
 
-// Profile holds the values a session declared at lounge_join, normalized by package profile,
+// Profile holds the values a session declared at watercooler_join, normalized by package profile,
 // and the repository unit decided from them. Empty strings mean no value.
 type Profile struct {
 	OSUser     string
@@ -210,7 +210,7 @@ func scanSession(r rowScanner) (Session, error) {
 	return sess, err
 }
 
-// EnsureLocalUser creates the local user and the lounge room of its space when missing and
+// EnsureLocalUser creates the local user and the watercooler room of its space when missing and
 // returns the user.
 func (s *Store) EnsureLocalUser(ctx context.Context) (User, error) {
 	var u User
@@ -229,7 +229,7 @@ func (s *Store) EnsureLocalUser(ctx context.Context) (User, error) {
 		u.CreatedAt = fromMillis(created)
 		_, err := tx.ExecContext(ctx,
 			"INSERT INTO rooms (scope, user_id, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-			ScopeUser, u.ID, LoungeRoom, now)
+			ScopeUser, u.ID, WatercoolerRoom, now)
 		return err
 	})
 	if err != nil {
@@ -453,7 +453,7 @@ func loadSession(ctx context.Context, tx *sql.Tx, id int64) (Session, error) {
 // range later does not receive the message, and one that leaves it keeps what it received.
 //
 // To a room (target.Room, a normalized room name), the message is queued for every other
-// session of the range for LoungeRoom, or for the other members in the range for a created room
+// session of the range for WatercoolerRoom, or for the other members in the range for a created room
 // (see rooms.go), except those whose inbox is full (Sent.Skipped). A room that does not exist
 // in the scope fails with ErrNoSuchRoom. To one session (target.User and target.Name), the
 // session must be in the range: a session outside it and a missing session both fail with
@@ -539,7 +539,7 @@ func (s *Store) sendToSession(ctx context.Context, tx *sql.Tx, sender Session, s
 
 func (s *Store) sendToRoom(ctx context.Context, tx *sql.Tx, sender Session, sc Scope, room, body string) (Sent, error) {
 	now := millis(s.now())
-	// The lounge of a scope is created at its first message (the lounge of a user is created
+	// The watercooler of a scope is created at its first message (the watercooler of a user is created
 	// together with the user). Other rooms are created only by CreateRoom.
 	roomID, ok, err := findRoom(ctx, tx, sender, sc, room, now)
 	switch {
@@ -548,10 +548,10 @@ func (s *Store) sendToRoom(ctx context.Context, tx *sql.Tx, sender Session, sc S
 	case !ok:
 		return Sent{}, ErrNoSuchRoom
 	}
-	// The lounge reaches every other session of the range. A created room reaches its members
+	// The watercooler reaches every other session of the range. A created room reaches its members
 	// in the range, and posting to it makes the sender a member, so that it gets the replies.
 	extra, args := "s.id <> ?", []any{sender.ID}
-	if room != LoungeRoom {
+	if room != WatercoolerRoom {
 		if err := joinRoom(ctx, tx, roomID, sender.ID, now); err != nil {
 			return Sent{}, err
 		}

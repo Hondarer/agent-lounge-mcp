@@ -25,7 +25,7 @@ func TestValidate(t *testing.T) {
 			t.Errorf("--listen %s was accepted", listen)
 		}
 	}
-	for _, db := range []string{"", "lounge.db?mode=memory"} {
+	for _, db := range []string{"", "watercooler.db?mode=memory"} {
 		cfg := Default()
 		cfg.DBPath = db
 		if err := cfg.Validate(); err == nil {
@@ -82,7 +82,7 @@ func TestTokenRequired(t *testing.T) {
 		t.Error("--require-token does not require a token")
 	}
 	cfg = Default()
-	cfg.AllowedHosts = []string{"lounge.example.com"}
+	cfg.AllowedHosts = []string{"watercooler.example.com"}
 	if err := cfg.Validate(); err != nil || !cfg.TokenRequired() {
 		t.Errorf("--allowed-host: %v, token required %v", err, cfg.TokenRequired())
 	}
@@ -92,7 +92,7 @@ func TestTokenRequired(t *testing.T) {
 			t.Errorf("--allowed-host %q was accepted", h)
 		}
 	}
-	for _, h := range []string{"lounge.example.com", "192.0.2.1", "[2001:db8::1]", "my_host"} {
+	for _, h := range []string{"watercooler.example.com", "192.0.2.1", "[2001:db8::1]", "my_host"} {
 		cfg.AllowedHosts = []string{h}
 		if err := cfg.Validate(); err != nil {
 			t.Errorf("--allowed-host %q: %v", h, err)

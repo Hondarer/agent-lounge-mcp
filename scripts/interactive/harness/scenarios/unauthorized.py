@@ -39,7 +39,7 @@ def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float =
                                      model=ctx.kiro_model)
         env = adapter.environment(env, token_override=token)
     else:
-        env["AGENT_LOUNGE_TOKEN"] = token  # Codex reads the token from this variable
+        env["AGENTS_WATERCOOLER_TOKEN"] = token  # Codex reads the token from this variable
         args = [*ctx.definition.one_shot_args(prompt), *ctx.definition.settings_args(str(cwd))]
     began = time.monotonic()
     try:
@@ -105,10 +105,10 @@ def token_stopped(ctx: Context) -> None:
     v = ctx.result.values
     try:
         _register(ctx, token)
-        prompt = (f'Use the agent-lounge MCP server: call lounge_join with the name "{ctx.session}" and no profile '
+        prompt = (f'Use the agents-watercooler MCP server: call watercooler_join with the name "{ctx.session}" and no profile '
                   "values, and tell me the result.")
         first = _one_shot(ctx, token, prompt, folder)
-        v["joined_before"] = bool(server.tool_calls("lounge_join"))
+        v["joined_before"] = bool(server.tool_calls("watercooler_join"))
         ctx.save("before.txt", first["text"])
         if not v["joined_before"]:
             # Without a join with the valid token, the run after the rotation shows nothing
@@ -119,7 +119,7 @@ def token_stopped(ctx: Context) -> None:
         mark = time.monotonic()
         second = _one_shot(ctx, token, prompt, folder)
         ctx.save("after.txt", second["text"])
-        v["joined_after"] = bool(server.tool_calls("lounge_join", mark))
+        v["joined_after"] = bool(server.tool_calls("watercooler_join", mark))
         v["reports_authentication"] = bool(_AUTH_WORDS.search(second["text"]))
         v["mentions_oauth"] = bool(_OAUTH_WORDS.search(second["text"]))
         v["timed_out"] = second["timed_out"]

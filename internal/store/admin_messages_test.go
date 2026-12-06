@@ -160,7 +160,7 @@ func buildMessageFixture(t *testing.T) messageFixture {
 	}
 	mustRoom := func(sender Session, scope, body string) Sent {
 		t.Helper()
-		sent, err := sendRoom(s, sender, scope, LoungeRoom, body)
+		sent, err := sendRoom(s, sender, scope, WatercoolerRoom, body)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -306,13 +306,13 @@ func TestMessageListShowAndFilters(t *testing.T) {
 		t.Errorf("expired direct: %+v", expire)
 	}
 	solo := findAdmin(t, all, f.solo.MessageID)
-	if solo.Room != LoungeRoom || solo.ToUser != "" || solo.Scope != (Scope{ScopeUser, "only"}) ||
+	if solo.Room != WatercoolerRoom || solo.ToUser != "" || solo.Scope != (Scope{ScopeUser, "only"}) ||
 		solo.Queued != 0 || solo.Delivered != 0 || solo.Acked != 0 || solo.Expired != 0 ||
 		solo.Deliveries == nil || len(solo.Deliveries) != 0 {
 		t.Errorf("message with no recipient: %+v", solo)
 	}
 	room := findAdmin(t, all, f.room.MessageID)
-	if room.Room != LoungeRoom || room.Scope != (Scope{ScopeBranch, "github.com/org/a:main"}) ||
+	if room.Room != WatercoolerRoom || room.Scope != (Scope{ScopeBranch, "github.com/org/a:main"}) ||
 		room.Queued != 1 || room.Delivered != 1 || room.Acked != 1 || room.Expired != 1 ||
 		!sameRecips(room.Deliveries, []AdminRecipient{
 			{User: "bob", Name: "review", State: StateQueued, At: f.tRoom},

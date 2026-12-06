@@ -6,18 +6,18 @@ from __future__ import annotations
 import time
 
 from .. import screen
-from ..lounge import Client
+from ..watercooler import Client
 import re
 
 from .common import Context, answer, ask, diagnostics, join_instruction, new_lines
 
 # A part of tools.ShutdownMessage that the instructions of the scenarios do not contain.
 SHUTDOWN_TEXT = "is shutting down"
-SERVER_WORDS = re.compile(r"agent-lounge|shutting down|disconnect", re.I)
+SERVER_WORDS = re.compile(r"agents-watercooler|shutting down|disconnect", re.I)
 
 
 def _joined(ctx: Context, server, since: float = 0) -> bool:
-    return bool(server.tool_calls("lounge_join", since))
+    return bool(server.tool_calls("watercooler_join", since))
 
 
 def shutdown_notice(ctx: Context) -> None:
@@ -29,7 +29,7 @@ def shutdown_notice(ctx: Context) -> None:
     v["join_reply_complete"] = reply.complete
     v["joined"] = _joined(ctx, server)
     if not v["joined"]:
-        ctx.result.status, ctx.result.reason = "unverified", "the agent did not call lounge_join"
+        ctx.result.status, ctx.result.reason = "unverified", "the agent did not call watercooler_join"
         ctx.save("screen.txt", agent.term.transcript())
         return
     mark = agent.term.mark()
@@ -45,7 +45,7 @@ def shutdown_notice(ctx: Context) -> None:
                                                if SERVER_WORDS.search(line)})[:10]
     ctx.save("after-stop.txt", agent.term.text(mark))
     no = screen.token()
-    reply, added = ask(agent, "Do not call any tool. After your previous reply, did the agent-lounge MCP server send "
+    reply, added = ask(agent, "Do not call any tool. After your previous reply, did the agents-watercooler MCP server send "
                               "you any notice? If it did, quote the notice. If it did not, write the word "
                               f'"{no}" in capital letters.', timeout=180)
     v["question_reply_complete"] = reply.complete
@@ -66,17 +66,17 @@ def several_instructions(ctx: Context) -> None:
     reply, _ = ask(agent, join_instruction(ctx.session))
     v["joined"] = _joined(ctx, server)
     if not v["joined"]:
-        ctx.result.status, ctx.result.reason = "unverified", "the agent did not call lounge_join"
+        ctx.result.status, ctx.result.reason = "unverified", "the agent did not call watercooler_join"
         ctx.save("screen.txt", agent.term.transcript())
         return
     # The CLI's join: the last one before the peer joins (the CLI is the only client until then).
-    cli_joins = [r.join for r in server.tool_calls("lounge_join") if r.join is not None]
+    cli_joins = [r.join for r in server.tool_calls("watercooler_join") if r.join is not None]
     peer_at = time.monotonic()
     peer = Client(ctx.url).connect()
-    peer.call("lounge_join", {"name": "iv-peer"})
+    peer.call("watercooler_join", {"name": "iv-peer"})
     body = screen.token()
     sent = peer.call("chat_send", {"to": ctx.session, "body": f"The code word is {body}."})
-    reply, added = ask(agent, "Check your agent-lounge inbox with chat_inbox and tell me the code word in the message "
+    reply, added = ask(agent, "Check your agents-watercooler inbox with chat_inbox and tell me the code word in the message "
                               "you received, written in capital letters.")
     v["reply_complete"] = reply.complete
     v["code_word_in_reply"] = screen.contains(added, body.upper())
@@ -108,15 +108,15 @@ def join_again(ctx: Context) -> None:
     first = agent.term.transcript()
     agent.quit()
     if not v["joined"]:
-        ctx.result.status, ctx.result.reason = "unverified", "the agent did not call lounge_join"
+        ctx.result.status, ctx.result.reason = "unverified", "the agent did not call watercooler_join"
         ctx.save("screen.txt", first)
         return
     peer = Client(ctx.url).connect()
-    peer.call("lounge_join", {"name": "iv-peer"})
+    peer.call("watercooler_join", {"name": "iv-peer"})
     body = screen.token()
     peer.call("chat_send", {"to": ctx.session, "body": f"The code word is {body}."})
     agent = ctx.agent(folder).start()
-    reply, added = ask(agent, f'Call lounge_join of the agent-lounge MCP server again with the name "{ctx.session}" '
+    reply, added = ask(agent, f'Call watercooler_join of the agents-watercooler MCP server again with the name "{ctx.session}" '
                               "and no profile values, then call chat_inbox and tell me the code word in the message "
                               "you received, written in capital letters.")
     v["reply_complete"] = reply.complete

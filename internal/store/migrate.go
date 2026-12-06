@@ -88,7 +88,7 @@ func (s *Store) applyMigrations(ctx context.Context, ms []migration) (err error)
 			return err
 		}
 		if current > len(ms) {
-			return fmt.Errorf("database schema version %d is newer than this binary supports (%d); use a newer agent-lounge-mcp", current, len(ms))
+			return fmt.Errorf("database schema version %d is newer than this binary supports (%d); use a newer agents-watercooler-mcp", current, len(ms))
 		}
 		for _, m := range ms[current:] {
 			if _, err := tx.ExecContext(ctx, m.sql); err != nil {

@@ -1,19 +1,19 @@
-// Package loungecli implements the CLI mode, for agents that cannot use MCP: the commands with
-// which the user registers a lounge server once (connection ...), and the commands with which
+// Package watercoolercli implements the CLI mode, for agents that cannot use MCP: the commands with
+// which the user registers a watercooler server once (connection ...), and the commands with which
 // an agent calls its tools from a shell (tools, call). Every command reads the registration,
 // sends its MCP requests straight to the server and exits; there is no background process.
 //
-// The session key: lounge_join returns a session_key that every later call has to pass. The
+// The session key: watercooler_join returns a session_key that every later call has to pass. The
 // CLI keeps it per participant (--as) in a file (see package connection), adds it to the calls
 // and keeps it out of the output, so that the agent never handles it. When a call fails with
 // the reason code key_unknown in the _meta of its result (the join ended after the server's
 // idle time, or the server restarted), the CLI joins again with the arguments of the
-// participant's last successful lounge_join and sends the call once more. It decides from the
+// participant's last successful watercooler_join and sends the call once more. It decides from the
 // reason code, never from the error text, which is written for agents and may change. It does
 // not join again for the other codes: key_missing (the participant never joined), taken_over
 // (another agent of the user took the name) and session_deleted (the session was removed) need
 // a decision of the agent.
-package loungecli
+package watercoolercli
 
 import (
 	"bufio"
@@ -32,45 +32,45 @@ import (
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
-	"github.com/hondarer/agent-lounge-mcp/internal/connection"
-	"github.com/hondarer/agent-lounge-mcp/internal/names"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/connection"
+	"github.com/hondarer/agents-watercooler-mcp/internal/names"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/term"
 )
 
-const Usage = `       agent-lounge-mcp connection add [--name NAME] --url URL [--token-prompt | --token-stdin]
-       agent-lounge-mcp connection remove|status [--name NAME]
-       agent-lounge-mcp connection list
-       agent-lounge-mcp tools [--connection NAME] [--schema TOOL]
-       agent-lounge-mcp call [--connection NAME] [--as PARTICIPANT] [--json FILE] [--quiet] [--no-profile] TOOL [KEY=VALUE ...]
+const Usage = `       agents-watercooler-mcp connection add [--name NAME] --url URL [--token-prompt | --token-stdin]
+       agents-watercooler-mcp connection remove|status [--name NAME]
+       agents-watercooler-mcp connection list
+       agents-watercooler-mcp tools [--connection NAME] [--schema TOOL]
+       agents-watercooler-mcp call [--connection NAME] [--as PARTICIPANT] [--json FILE] [--quiet] [--no-profile] TOOL [KEY=VALUE ...]
 `
 
 // guide is what `tools` prints before the list of tools. An agent that has no MCP connection
-// learns how to use the lounge from this text alone, so it states the command forms and the
+// learns how to use the watercooler from this text alone, so it states the command forms and the
 // points that differ from calling the tools over MCP. The usage of the tools themselves is in
-// the server's guide (lounge_help), which is written for MCP and applies unchanged except for
+// the server's guide (watercooler_help), which is written for MCP and applies unchanged except for
 // the session key, which the CLI handles.
-const guide = `agent-lounge from a shell (no MCP server registered)
+const guide = `agents-watercooler from a shell (no MCP server registered)
 
-You call the tools of the agent-lounge server with shell commands. The user has registered
-the server once with "agent-lounge-mcp connection add"; each command sends its request to the
+You call the tools of the agents-watercooler server with shell commands. The user has registered
+the server once with "agents-watercooler-mcp connection add"; each command sends its request to the
 server and exits.
 
 1. Read the usage guide of the server first:
-     agent-lounge-mcp call lounge_help
+     agents-watercooler-mcp call watercooler_help
    It is written for MCP tool calls. Where it says "call TOOL with KEY: VALUE", run
-     agent-lounge-mcp call --as NAME TOOL KEY=VALUE ...
+     agents-watercooler-mcp call --as NAME TOOL KEY=VALUE ...
    Skip what it says about session_key: the command keeps the key for you and passes it on
    every call with the same --as NAME. Do not pass session_key yourself.
 2. Choose one participant name for yourself (your role, such as reviewer; letters of any
    script, digits and . _ - @) and pass the same --as NAME on every call. It identifies you
    among the agents on this machine; another agent must use another name. Instead of --as you
-   can rely on the environment variable AGENT_LOUNGE_AS when it is set. lounge_help and
-   lounge_info need no name.
+   can rely on the environment variable AGENTS_WATERCOOLER_AS when it is set. watercooler_help and
+   watercooler_info need no name.
 3. Join:
-     agent-lounge-mcp call --as NAME lounge_join
+     agents-watercooler-mcp call --as NAME watercooler_join
    Your session name is NAME unless you pass name=OTHER. The command finds your profile
    (os_user, machine, origin, folder, branch) in the folder you run it from, so you do not
    run the profile commands of the usage guide yourself; a value you pass (branch=...) wins.
@@ -78,9 +78,9 @@ server and exits.
    changes. When your join has ended (not used for a while, or the server restarted), the
    next call joins again with the same values by itself.
 4. Call the other tools the same way, for example:
-     agent-lounge-mcp call --as NAME chat_send room=lounge scope=repository body='Hello'
-     agent-lounge-mcp call --as NAME chat_inbox wait_seconds=20
-     agent-lounge-mcp tools --schema chat_send     (full description and arguments of a tool)
+     agents-watercooler-mcp call --as NAME chat_send room=watercooler scope=repository body='Hello'
+     agents-watercooler-mcp call --as NAME chat_inbox wait_seconds=20
+     agents-watercooler-mcp tools --schema chat_send     (full description and arguments of a tool)
 
 Arguments: KEY=VALUE (numbers, true/false and JSON arrays or objects are converted to the
 type the tool takes; repeat a key to add to a list of strings), KEY=@FILE (the file's
@@ -92,17 +92,17 @@ Output: the result of the tool as one line of JSON on standard output. Exit code
 usage. 3: no server is registered, the server cannot be reached, the token is invalid, or
 the connection broke and the outcome is unknown (check with chat_history before you send
 again). When no server is registered or the token is invalid, ask the user to register it
-with "agent-lounge-mcp connection add".
+with "agents-watercooler-mcp connection add".
 
 Keep wait_seconds of chat_inbox shorter than the time limit your shell puts on a command.
-Run one agent-lounge-mcp command per shell call, not several joined with && or ;.
+Run one agents-watercooler-mcp command per shell call, not several joined with && or ;.
 
 Tools (name, then what it does):
 `
 
 const keyArg = "session_key"
 
-var errKeyArg = errors.New("do not pass session_key: agent-lounge-mcp keeps the session key of each --as NAME and passes it for you")
+var errKeyArg = errors.New("do not pass session_key: agents-watercooler-mcp keeps the session key of each --as NAME and passes it for you")
 
 // cli runs one command. Every text it writes goes through redact, which replaces the token and
 // the session keys it handled: they must never reach the output, even inside a message of the
@@ -141,7 +141,7 @@ func (c *cli) json(value any) int {
 }
 
 func (c *cli) flags(command string) *flag.FlagSet {
-	fs := flag.NewFlagSet("agent-lounge-mcp "+command, flag.ContinueOnError)
+	fs := flag.NewFlagSet("agents-watercooler-mcp "+command, flag.ContinueOnError)
 	fs.SetOutput(c.err)
 	return fs
 }
@@ -202,10 +202,10 @@ func (c *cli) connection(ctx context.Context, args []string) int {
 		return c.add(ctx, args[1:])
 	case "start":
 		return c.fail(2, errors.New("connection start was removed: no background process is needed. "+
-			"Register the server once with agent-lounge-mcp connection add [--name NAME] --url URL [--token-prompt | --token-stdin]"))
+			"Register the server once with agents-watercooler-mcp connection add [--name NAME] --url URL [--token-prompt | --token-stdin]"))
 	case "stop":
 		return c.fail(2, errors.New("connection stop was removed: no background process is needed. "+
-			"To stop using a server, run agent-lounge-mcp connection remove [--name NAME]"))
+			"To stop using a server, run agents-watercooler-mcp connection remove [--name NAME]"))
 	case "remove", "status", "list":
 		fs := c.flags("connection " + args[0])
 		name := connection.Name()
@@ -268,7 +268,7 @@ func readToken(in io.Reader) (string, error) {
 }
 
 // add registers a server after one probe: it must answer the initialization with the token and
-// list the tools of agent-lounge. Nothing is saved when the probe fails.
+// list the tools of agents-watercooler. Nothing is saved when the probe fails.
 func (c *cli) add(ctx context.Context, args []string) int {
 	fs := c.flags("connection add")
 	name := fs.String("name", connection.Name(), "registration name")
@@ -293,7 +293,7 @@ func (c *cli) add(ctx context.Context, args []string) int {
 		return c.fail(1, err)
 	}
 	if exists {
-		return c.fail(1, fmt.Errorf("connection %q is already registered; to register it again, run agent-lounge-mcp connection remove --name %s first", *name, *name))
+		return c.fail(1, fmt.Errorf("connection %q is already registered; to register it again, run agents-watercooler-mcp connection remove --name %s first", *name, *name))
 	}
 	reg := &connection.Registration{Name: *name, URL: *endpoint, Registered: time.Now().UTC().Truncate(time.Second)}
 	switch {
@@ -327,8 +327,8 @@ func (c *cli) add(ctx context.Context, args []string) int {
 		return c.fail(1, fmt.Errorf("the server at %s refused the token (HTTP 401): check the token; nothing was saved", reg.URL))
 	case err != nil:
 		return c.fail(1, fmt.Errorf("cannot register %s: %v; nothing was saved", reg.URL, err))
-	case !slices.ContainsFunc(list, func(t *mcp.Tool) bool { return t.Name == "lounge_join" }):
-		return c.fail(1, fmt.Errorf("%s is an MCP server, but not an agent-lounge server (it has no lounge_join); nothing was saved", reg.URL))
+	case !slices.ContainsFunc(list, func(t *mcp.Tool) bool { return t.Name == "watercooler_join" }):
+		return c.fail(1, fmt.Errorf("%s is an MCP server, but not an agents-watercooler server (it has no watercooler_join); nothing was saved", reg.URL))
 	}
 	if err := connection.Add(reg); err != nil {
 		return c.fail(1, err)
@@ -348,9 +348,9 @@ func (c *cli) toolsOrCall(ctx context.Context, command string, args []string) in
 	if command == "tools" {
 		fs.StringVar(&tool, "schema", "", "show a tool's description and input schema")
 	} else {
-		fs.StringVar(&as, "as", os.Getenv("AGENT_LOUNGE_AS"), "participant name")
+		fs.StringVar(&as, "as", os.Getenv("AGENTS_WATERCOOLER_AS"), "participant name")
 		fs.StringVar(&file, "json", "", "read arguments from a JSON file, or - for stdin")
-		// The lounge server sends neither progress nor log notifications.
+		// The watercooler server sends neither progress nor log notifications.
 		fs.Bool("quiet", false, "suppress progress messages")
 		fs.BoolVar(&noProfile, "no-profile", false, "skip collecting the join profile")
 	}
@@ -376,11 +376,11 @@ func (c *cli) toolsOrCall(ctx context.Context, command string, args []string) in
 				return c.fail(2, errKeyArg)
 			}
 		}
-		// lounge_help and lounge_info act as no session, so they need no participant.
-		keyless = tool == "lounge_help" || tool == "lounge_info"
+		// watercooler_help and watercooler_info act as no session, so they need no participant.
+		keyless = tool == "watercooler_help" || tool == "watercooler_info"
 		if !keyless {
 			if as == "" {
-				return c.fail(2, errors.New("specify a participant with --as NAME or set AGENT_LOUNGE_AS"))
+				return c.fail(2, errors.New("specify a participant with --as NAME or set AGENTS_WATERCOOLER_AS"))
 			}
 			var err error
 			as, err = names.Session(as)
@@ -393,7 +393,7 @@ func (c *cli) toolsOrCall(ctx context.Context, command string, args []string) in
 	reg, err := connection.Load(*name)
 	if errors.Is(err, connection.ErrNotRegistered) {
 		return c.fail(3, fmt.Errorf("no server is registered as connection %q: ask the user to register it with "+
-			"agent-lounge-mcp connection add --name %s --url URL [--token-prompt | --token-stdin]", *name, *name))
+			"agents-watercooler-mcp connection add --name %s --url URL [--token-prompt | --token-stdin]", *name, *name))
 	}
 	if err != nil {
 		return c.fail(3, err)
@@ -423,7 +423,7 @@ func (c *cli) toolsOrCall(ctx context.Context, command string, args []string) in
 		}
 	}
 	if definition == nil {
-		return c.fail(2, fmt.Errorf("unknown tool %q; run agent-lounge-mcp tools", tool))
+		return c.fail(2, fmt.Errorf("unknown tool %q; run agents-watercooler-mcp tools", tool))
 	}
 	inputSchema, err := withoutKey(definition.InputSchema)
 	if err != nil {
@@ -446,7 +446,7 @@ func (c *cli) toolsOrCall(ctx context.Context, command string, args []string) in
 			return c.failed(ctx, reg, err)
 		}
 		return c.print(res)
-	case tool == "lounge_join":
+	case tool == "watercooler_join":
 		return c.join(ctx, reg, client, as, callArgs)
 	default:
 		return c.keyed(ctx, reg, client, as, tool, callArgs)
@@ -461,7 +461,7 @@ func (c *cli) failed(ctx context.Context, reg *connection.Registration, err erro
 		return 130
 	case errors.Is(err, connection.ErrUnauthorized):
 		return c.fail(3, fmt.Errorf("the server refused the token of connection %q (HTTP 401): the token is wrong or was changed. "+
-			"Ask the user to run agent-lounge-mcp connection remove --name %s, then agent-lounge-mcp connection add again with the new token",
+			"Ask the user to run agents-watercooler-mcp connection remove --name %s, then agents-watercooler-mcp connection add again with the new token",
 			reg.Name, reg.Name))
 	case errors.Is(err, connection.ErrOutcomeUnknown):
 		return c.fail(3, fmt.Errorf("connection %q: %v; check with chat_history before you send again", reg.Name, err))
@@ -473,7 +473,7 @@ func (c *cli) failed(ctx context.Context, reg *connection.Registration, err erro
 	}
 }
 
-// join calls lounge_join for the participant as, passing its saved key (so that the server
+// join calls watercooler_join for the participant as, passing its saved key (so that the server
 // switches the join or updates the profile instead of taking the session over), and saves the
 // new key with the arguments. The participant's lock keeps it apart from the joins of
 // concurrent calls.
@@ -499,7 +499,7 @@ func (c *cli) join(ctx context.Context, reg *connection.Registration, client *co
 		c.hide(p.Key)
 		sent[keyArg] = p.Key
 	}
-	res, err := client.Call(ctx, "lounge_join", sent)
+	res, err := client.Call(ctx, "watercooler_join", sent)
 	if err != nil {
 		return c.failed(ctx, reg, err)
 	}
@@ -512,14 +512,14 @@ func (c *cli) join(ctx context.Context, reg *connection.Registration, client *co
 	return c.print(res)
 }
 
-// remember saves the key and the session name of a successful lounge_join with its arguments.
+// remember saves the key and the session name of a successful watercooler_join with its arguments.
 func (c *cli) remember(reg *connection.Registration, p *connection.Participant, args json.RawMessage, res *connection.Result) error {
 	var joined struct {
 		Key  string `json:"session_key"`
 		Name string `json:"name"`
 	}
 	if err := json.Unmarshal(res.Structured, &joined); err != nil || joined.Key == "" {
-		return errors.New("the result of lounge_join has no session_key")
+		return errors.New("the result of watercooler_join has no session_key")
 	}
 	c.hide(joined.Key)
 	p.Key, p.Name, p.Join, p.Joined = joined.Key, joined.Name, args, time.Now().UTC()
@@ -575,9 +575,9 @@ func (c *cli) rejoin(ctx context.Context, reg *connection.Registration, client *
 		return p.Key, 0
 	}
 	if len(p.Join) == 0 {
-		return "", c.fail(1, fmt.Errorf("participant %q has no saved join: call lounge_join with --as %s", as, as))
+		return "", c.fail(1, fmt.Errorf("participant %q has no saved join: call watercooler_join with --as %s", as, as))
 	}
-	res, err := client.Call(ctx, "lounge_join", p.Join)
+	res, err := client.Call(ctx, "watercooler_join", p.Join)
 	if err != nil {
 		return "", c.failed(ctx, reg, err)
 	}
@@ -611,7 +611,7 @@ func reasonOf(res *connection.Result) string {
 
 // print writes what the tool returned, as an agent connected over MCP receives it, without the
 // session key: the structured result as one line of JSON, or, for a tool that has no
-// structured result (lounge_help returns only text), the text. An error result goes to
+// structured result (watercooler_help returns only text), the text. An error result goes to
 // standard error with exit code 1.
 func (c *cli) print(res *connection.Result) int {
 	var texts []string
@@ -739,7 +739,7 @@ func optionsFirst(fs *flag.FlagSet, args []string) []string {
 }
 
 // arguments builds the arguments of a call from --json and KEY=VALUE, checked against the
-// input schema (without session_key). For lounge_join it adds the session name (--as) and the
+// input schema (without session_key). For watercooler_join it adds the session name (--as) and the
 // profile.
 func (c *cli) arguments(ctx context.Context, tool string, inputSchema map[string]any, as, file string, pairs []string, noProfile bool) (map[string]any, error) {
 	shape, err := parseSchema(inputSchema)
@@ -768,7 +768,7 @@ func (c *cli) arguments(ctx context.Context, tool string, inputSchema map[string
 			return nil, withKeys(fmt.Errorf("unknown argument %q", key))
 		}
 	}
-	if tool == "lounge_join" {
+	if tool == "watercooler_join" {
 		if _, exists := args["name"]; !exists {
 			args["name"] = as
 		}

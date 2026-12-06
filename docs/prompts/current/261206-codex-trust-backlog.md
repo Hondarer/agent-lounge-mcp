@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-06 23:58:00 JST
+最終更新日時: 2026-12-07 01:09:00 JST
 最終更新エージェント: kiro / セッション ID: sess_5caf6ee8-badc-458d-aff4-9413bbdaa556
 稼働 OS: Linux (WSL)
 上流文書: `261206-codex-trust-overview.md` (全体管理文書)、`261206-codex-trust-design.md` (最終仕様)、`261206-codex-trust-discussion.md` (検討用 Markdown)、`261206-codex-trust-lightadr.md` (簡易 ADR)、`261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-061 を対策)。いずれも削除されている場合があります。
@@ -27,20 +27,20 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-064 | Windows の Codex と agy での、信頼の画面の起動の指定の確認 | 検討時見送り | 低 (基盤だけ) | 未着手 |
-| BL-065 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 低 | 未着手 |
+| BL-064 | Windows での、信頼の画面の起動の指定 (Codex、agy) と、名前を変えたサーバーの登録とシナリオの確認 | 検討時見送り | 低 (基盤だけ) | 未着手 |
+| BL-065 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 低 | 解消 (2026-12-06。案件のコミットの CI が 3 つの OS で成功) |
 
-## BL-064 Windows の Codex と agy での、信頼の画面の起動の指定の確認
+## BL-064 Windows での、信頼の画面の起動の指定 (Codex、agy) と、名前を変えたサーバーの登録とシナリオの確認
 
 ### 概要と問題点
 
-- **現状の事象**: 起動の指定は、Linux x86_64 (WSL 2) だけで観測しました。Codex の `-c 'projects={"<作業フォルダー>"={trust_level="trusted"}}'` (Codex 0.174.0) と、agy の `--settings` の `trustedWorkspaces` (agy 1.5.25) です。Windows の Codex は、起動の経路 (`.cmd` の起動の仕組みで、引用符が残らない場合がある。`agents.py` の既存の注記) と、パスの区切り (`\`) の TOML での扱いが異なり、指定が効くかを確かめていません。Windows の agy は、パスの区切りの扱いと、信頼の記録の保存場所が WSL と同じかを確かめていません。
-- **本来あるべき姿**: Windows の Codex と agy でも、指定が効くか、効かない場合の扱い (画面への応答) が確かめてあります。
+- **現状の事象**: 起動の指定は、Linux x86_64 (WSL 2) だけで観測しました。Codex の `-c 'projects={"<作業フォルダー>"={trust_level="trusted"}}'` (Codex 0.174.0) と、agy の `--settings` の `trustedWorkspaces` (agy 1.5.25) です。Windows の Codex は、起動の経路 (`.cmd` の起動の仕組みで、引用符が残らない場合がある。`agents.py` の既存の注記) と、パスの区切り (`\`) の TOML での扱いが異なり、指定が効くかを確かめていません。Windows の agy は、パスの区切りの扱いと、信頼の記録の保存場所が WSL と同じかを確かめていません。また、名前を `agents-watercooler-mcp` に変えたサーバーでの、6 つの CLI の登録と基盤のシナリオ、保存場所 (`%LOCALAPPDATA%\agents-watercooler-mcp\connections`) も、Windows の実機では確かめていません (案件 `261206-rename-watercooler` から引き継ぎ)。
+- **本来あるべき姿**: Windows の Codex と agy でも、指定が効くか、効かない場合の扱い (画面への応答) が確かめてあります。名前を変えたサーバーで、6 つの CLI の登録と基盤のシナリオ 1 から 6 が、Windows の実機で通ります。
 
 ### 経緯と見送り理由
 
 - **摘出契機**: 案件 `codex-trust` の確認の範囲の決定 (簡易 ADR の LADR-004)。
-- **今回の見送り理由**: 利用者の判断で、確認は自己試験と WSL の実機までです (簡易 ADR の LADR-004)。
+- **今回の見送り理由**: 利用者の判断で、確認は自己試験と WSL の実機までです (簡易 ADR の LADR-004)。名前の変更の案件 `261206-rename-watercooler` も、同じ判断で、Windows の実機の確認をこの項目へ引き継ぎました。
 
 ### 影響範囲とリスク
 
@@ -49,7 +49,7 @@
 
 ### 推奨される対応策
 
-- **恒久対応案**: Windows 11 で、Codex を Git のリポジトリで、agy を信頼されていないフォルダーで起動し、画面の有無と、各 CLI の設定ファイルの差分を確認します。効かない場合は、引用符とパスの書き方を調べます。
+- **恒久対応案**: Windows 11 で、Codex を Git のリポジトリで、agy を信頼されていないフォルダーで起動し、画面の有無と、各 CLI の設定ファイルの差分を確認します。あわせて、`go build` した Windows 向けの実行ファイルで、6 つの CLI の登録と基盤のシナリオ 1 から 6、CLI の方式 (`connection add`) を確かめます。効かない場合は、引用符とパスの書き方を調べます。
 - **参考情報**: 最終仕様 `261206-codex-trust-design.md`。
 
 ## BL-065 この案件の変更の、GitHub Actions の CI の結果の未確認
@@ -73,3 +73,4 @@
 
 - **恒久対応案**: 利用者の指示でコミットとプッシュをした後、`gh run list` と `gh run view` で CI の結果を確かめ、通った場合は、文書の検証済みの範囲に CI の結果を反映します。
 - **参考情報**: 最終仕様 `261206-codex-trust-design.md` の 6 章。
+- **対処の結果**: `main` へのプッシュ (コミット `a88b88c`) の後の CI で、`test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build` がすべて成功しました。`docs/ja/interactive-verification.md` の自己試験の行に、CI の通過を書きました。

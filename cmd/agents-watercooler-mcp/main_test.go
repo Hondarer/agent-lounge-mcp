@@ -20,11 +20,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/server"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
-	"github.com/hondarer/agent-lounge-mcp/internal/tools"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/server"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 func parse(args ...string) (config.Config, error) {
@@ -67,11 +67,11 @@ func TestParseServeFlags(t *testing.T) {
 		t.Errorf("--inbox-wait-max 0: %+v %v", cfg, err)
 	}
 
-	cfg, err = parse("--listen", "0.0.0.0:7788", "--allow-remote", "--require-token", "--allowed-host", "Lounge.Example.com", "--allowed-host", "b.example")
+	cfg, err = parse("--listen", "0.0.0.0:7788", "--allow-remote", "--require-token", "--allowed-host", "Watercooler.Example.com", "--allowed-host", "b.example")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !cfg.AllowRemote || !cfg.RequireToken || !reflect.DeepEqual(cfg.AllowedHosts, []string{"lounge.example.com", "b.example"}) {
+	if !cfg.AllowRemote || !cfg.RequireToken || !reflect.DeepEqual(cfg.AllowedHosts, []string{"watercooler.example.com", "b.example"}) {
 		t.Errorf("got %+v", cfg)
 	}
 	if _, err := parse("--listen", "0.0.0.0:7788"); !errors.Is(err, config.ErrRemoteNotAllowed) {
@@ -154,7 +154,7 @@ func TestServe(t *testing.T) {
 
 	cfg := config.Default()
 	cfg.Listen = "127.0.0.1:0"
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	cfg.ShutdownTimeout = 100 * time.Millisecond
 
 	zero := time.Duration(0)
@@ -184,7 +184,7 @@ func TestServe(t *testing.T) {
 	}
 
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
-	out := testutil.Call[tools.InfoOutput](t, cs, "lounge_info", nil)
+	out := testutil.Call[tools.InfoOutput](t, cs, "watercooler_info", nil)
 	if out.SchemaVersion != 10 || len(out.MemoryRetention) != 4 || out.MemoryRetention[store.ScopeBranch].HalfLife != "0s" {
 		t.Fatalf("got %+v", out)
 	}
@@ -212,7 +212,7 @@ func TestServeStopsWhileWaiting(t *testing.T) {
 
 	cfg := config.Default()
 	cfg.Listen = "127.0.0.1:0"
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	cfg.ShutdownTimeout = 500 * time.Millisecond
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -228,7 +228,7 @@ func TestServeStopsWhileWaiting(t *testing.T) {
 	}
 
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
-	testutil.Call[struct{}](t, cs, "lounge_join", map[string]any{"name": "waiter"})
+	testutil.Call[struct{}](t, cs, "watercooler_join", map[string]any{"name": "waiter"})
 
 	waited := make(chan *mcp.CallToolResult, 1)
 	go func() {
@@ -268,7 +268,7 @@ func TestServeStopsWhileWaiting(t *testing.T) {
 func startServe(t *testing.T, cfg config.Config, force <-chan struct{}) (net.Addr, context.CancelFunc, <-chan error) {
 	t.Helper()
 	cfg.Listen = "127.0.0.1:0"
-	cfg.DBPath = filepath.Join(t.TempDir(), "lounge.db")
+	cfg.DBPath = filepath.Join(t.TempDir(), "watercooler.db")
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	ready := make(chan net.Addr, 1)
@@ -309,7 +309,7 @@ func TestServeGracePeriod(t *testing.T) {
 	addr, stop, done := startServe(t, cfg, nil)
 
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
-	testutil.Call[struct{}](t, cs, "lounge_join", map[string]any{"name": "agent"})
+	testutil.Call[struct{}](t, cs, "watercooler_join", map[string]any{"name": "agent"})
 	if got := healthState(addr); got != "ok" {
 		t.Fatalf("health before the stop = %q", got)
 	}
@@ -317,7 +317,7 @@ func TestServeGracePeriod(t *testing.T) {
 	start := time.Now()
 	stop()
 	testutil.WaitFor(t, func() bool { return healthState(addr) == "stopping" }, "/healthz does not report stopping")
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); msg != tools.ShutdownMessage {
+	if msg := testutil.CallErr(t, cs, "watercooler_who", nil); msg != tools.ShutdownMessage {
 		t.Errorf("tool call while stopping: %q", msg)
 	}
 	if elapsed := time.Since(start); elapsed >= cfg.ShutdownTimeout {
@@ -347,7 +347,7 @@ func TestServeStopsPromptlyWithoutClients(t *testing.T) {
 		t.Fatalf("health = %q", got)
 	}
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
-	testutil.Call[tools.InfoOutput](t, cs, "lounge_info", nil)
+	testutil.Call[tools.InfoOutput](t, cs, "watercooler_info", nil)
 
 	start := time.Now()
 	stop()
@@ -379,7 +379,7 @@ func TestServeSecondSignalStopsNow(t *testing.T) {
 	addr, stop, done := startServe(t, cfg, force)
 
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
-	testutil.Call[struct{}](t, cs, "lounge_join", map[string]any{"name": "agent"})
+	testutil.Call[struct{}](t, cs, "watercooler_join", map[string]any{"name": "agent"})
 
 	stop()
 	testutil.WaitFor(t, func() bool {

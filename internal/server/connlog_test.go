@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
 )
 
 // lines collects the connection diagnostics of a server.
@@ -65,11 +65,11 @@ func TestConnectionLog(t *testing.T) {
 	rpc(t, base, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"old-cli","version":"9"}}}`, nil) // 1
 	rpc(t, base, `{"jsonrpc":"2.0","method":"notifications/initialized"}`, map[string]string{"Mcp-Protocol-Version": v})                                                          // 2
 	rpc(t, base, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, map[string]string{"Mcp-Protocol-Version": v})                                                                  // 3
-	_, j := rawCall(t, base, v, "lounge_join", map[string]any{"name": "secret-session-name"})                                                                                     // 4
+	_, j := rawCall(t, base, v, "watercooler_join", map[string]any{"name": "secret-session-name"})                                                                                // 4
 	key, _ := j.StructuredContent["session_key"].(string)
 	rawCall(t, base, v, "chat_send", map[string]any{"session_key": key, "to": "nobody", "body": "secret body"}) // 5
-	rawCall(t, base, v, "lounge_who", map[string]any{"session_key": "wrong-key"})                               // 6
-	rawCall(t, base, "2026-07-28", "lounge_join", map[string]any{"name": "secret-other"})                       // 7
+	rawCall(t, base, v, "watercooler_who", map[string]any{"session_key": "wrong-key"})                          // 6
+	rawCall(t, base, "2026-07-28", "watercooler_join", map[string]any{"name": "secret-other"})                  // 7
 	body, h := rawRequest("2026-07-28", "server/discover", "", "")
 	rpc(t, base, body, h) // 8
 
@@ -77,12 +77,12 @@ func TestConnectionLog(t *testing.T) {
 		`request 1: initialize protocol=2025-11-25`,
 		`request 1: client="old-cli" version="9"`,
 		`request 3: tools/list protocol=2025-11-25`,
-		`request 4: tools/call lounge_join protocol=2025-11-25`,
+		`request 4: tools/call watercooler_join protocol=2025-11-25`,
 		`request 4: join 1`,
 		`request 5: tools/call chat_send protocol=2025-11-25`,
 		`request 5: join 1`,
-		`request 6: tools/call lounge_who protocol=2025-11-25`,
-		`request 7: tools/call lounge_join protocol=2026-07-28`,
+		`request 6: tools/call watercooler_who protocol=2025-11-25`,
+		`request 7: tools/call watercooler_join protocol=2026-07-28`,
 		`request 7: client="new-cli" version="1"`,
 		`request 7: join 2`,
 		`request 8: server/discover protocol=2026-07-28`,

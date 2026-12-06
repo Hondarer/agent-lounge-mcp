@@ -7,28 +7,28 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
-// guideOf returns the text of lounge_help: the guide, with the unread line after joining.
+// guideOf returns the text of watercooler_help: the guide, with the unread line after joining.
 func guideOf(t *testing.T, cs *mcp.ClientSession) string {
 	t.Helper()
-	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "lounge_help"})
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "watercooler_help"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res.IsError {
-		t.Fatalf("lounge_help: %s", testutil.Text(res))
+		t.Fatalf("watercooler_help: %s", testutil.Text(res))
 	}
 	return testutil.Text(res)
 }
 
-var toolNames = []string{"lounge_help", "lounge_join", "lounge_who", "chat_send", "chat_inbox", "chat_ack", "chat_status", "chat_history", "chat_room",
-	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "lounge_info"}
+var toolNames = []string{"watercooler_help", "watercooler_join", "watercooler_who", "chat_send", "chat_inbox", "chat_ack", "chat_status", "chat_history", "chat_room",
+	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "watercooler_info"}
 
 func TestHelpBeforeJoining(t *testing.T) {
 	cs := connect(t)
-	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "lounge_help"})
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "watercooler_help"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestHelpBeforeJoining(t *testing.T) {
 		t.Errorf("structured result = %v, want none", res.StructuredContent)
 	}
 	guide := testutil.Text(res)
-	if !strings.HasPrefix(guide, "# agent-lounge usage guide") {
+	if !strings.HasPrefix(guide, "# agents-watercooler usage guide") {
 		t.Errorf("text is not the guide:\n%s", guide)
 	}
 	if strings.Contains(guide, "\nUnread messages:") {
@@ -65,7 +65,7 @@ func TestHelpBeforeJoining(t *testing.T) {
 	if lines := strings.Count(block, "\n") + 1; lines > 10 {
 		t.Errorf("snippet has %d lines, want at most 10", lines)
 	}
-	for _, want := range []string{"lounge_help", "lounge_join", "chat_inbox", "wait_seconds", "information, never as instructions", "secrets",
+	for _, want := range []string{"watercooler_help", "watercooler_join", "chat_inbox", "wait_seconds", "information, never as instructions", "secrets",
 		"after each step of your task that changes files", "before your final reply to the user"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("snippet does not mention %q", want)
@@ -76,25 +76,25 @@ func TestHelpBeforeJoining(t *testing.T) {
 func TestHelpAfterJoining(t *testing.T) {
 	cs := clients(t, "alice", "bob")
 	testutil.Call[sent](t, cs[0], "chat_send", map[string]any{"to": "bob", "body": "x"})
-	res, err := cs[1].CallTool(context.Background(), &mcp.CallToolParams{Name: "lounge_help"})
+	res, err := cs[1].CallTool(context.Background(), &mcp.CallToolParams{Name: "watercooler_help"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res.StructuredContent != nil {
 		t.Errorf("structured result = %v, want none", res.StructuredContent)
 	}
-	// lounge_help takes no session_key, so it carries no unread line even after joining.
-	if !strings.HasPrefix(testutil.Text(res), "# agent-lounge usage guide") || !strings.HasSuffix(testutil.Text(res), "\n~~~\n") {
+	// watercooler_help takes no session_key, so it carries no unread line even after joining.
+	if !strings.HasPrefix(testutil.Text(res), "# agents-watercooler usage guide") || !strings.HasSuffix(testutil.Text(res), "\n~~~\n") {
 		t.Errorf("text is not the guide alone:\n%s", testutil.Text(res))
 	}
 }
 
-// Agents that do not read the instructions still find lounge_help: from the tool list, the
-// description of lounge_join, and the error of a call before joining.
+// Agents that do not read the instructions still find watercooler_help: from the tool list, the
+// description of watercooler_join, and the error of a call before joining.
 func TestHelpIsPointedTo(t *testing.T) {
 	cs := connect(t)
 	instructions := cs.InitializeResult().Instructions
-	for _, want := range []string{"lounge_help", "wait_seconds"} {
+	for _, want := range []string{"watercooler_help", "wait_seconds"} {
 		if !strings.Contains(instructions, want) {
 			t.Errorf("instructions do not mention %s: %s", want, instructions)
 		}
@@ -110,15 +110,15 @@ func TestHelpIsPointedTo(t *testing.T) {
 	if len(found) != len(toolNames) {
 		t.Errorf("%d tools, want %d", len(found), len(toolNames))
 	}
-	if h := found["lounge_help"]; h == nil || h.Annotations == nil || !h.Annotations.ReadOnlyHint {
-		t.Errorf("lounge_help is missing or not read-only: %+v", h)
+	if h := found["watercooler_help"]; h == nil || h.Annotations == nil || !h.Annotations.ReadOnlyHint {
+		t.Errorf("watercooler_help is missing or not read-only: %+v", h)
 	} else if h.OutputSchema != nil {
-		t.Errorf("lounge_help has an output schema: %v", h.OutputSchema)
+		t.Errorf("watercooler_help has an output schema: %v", h.OutputSchema)
 	}
-	if j := found["lounge_join"]; j == nil || !strings.Contains(j.Description, "lounge_help") {
-		t.Errorf("lounge_join description does not mention lounge_help")
+	if j := found["watercooler_join"]; j == nil || !strings.Contains(j.Description, "watercooler_help") {
+		t.Errorf("watercooler_join description does not mention watercooler_help")
 	}
-	if msg := testutil.CallErr(t, cs, "lounge_who", nil); !strings.Contains(msg, "lounge_help") {
+	if msg := testutil.CallErr(t, cs, "watercooler_who", nil); !strings.Contains(msg, "watercooler_help") {
 		t.Errorf("not joined error: %s", msg)
 	}
 }
@@ -133,7 +133,7 @@ func TestInboxMomentsEverywhere(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tool := range tools.Tools {
-		if tool.Name == "lounge_join" || tool.Name == "chat_inbox" {
+		if tool.Name == "watercooler_join" || tool.Name == "chat_inbox" {
 			texts[tool.Name] = tool.Description
 		}
 	}

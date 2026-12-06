@@ -28,7 +28,7 @@
 **Context**
 
 - **経緯と背景**: 利用者の指示は「今エージェントだけで進められる案件を一旦進めたい」です。対策元の 13 件を、利用者の操作、外部への送信、新しい環境の用意が要るかで区分しました (全体管理文書の「対象と参照資料」の表)。エージェントだけで進められる候補は、次の 5 件です。
-  - **BL-059**: CLI の方式で保存する参加の引数の末尾の改行。`internal/loungecli/profile.go` で値を整え、自動テストを加えます。動作への影響はありません。WSL だけで完結します。
+  - **BL-059**: CLI の方式で保存する参加の引数の末尾の改行。`internal/watercoolercli/profile.go` で値を整え、自動テストを加えます。動作への影響はありません。WSL だけで完結します。
   - **BL-055**: Copilot CLI が、参加が時間で終わった後の `key_unknown` の後に参加し直さないことがある (3 回中 2 回)。WSL の実機で回数を増やして再現し、接続の診断で、Copilot CLI がツールの一覧を取り直しているかを記録して、Copilot CLI の側の原因かモデルの判断かを切り分けます。サーバーの側でエラーの文を改善できる余地があれば、変える案を最終仕様に含めます。開発元への報告の文面は作りますが、送りません。
   - **BL-058**: 新しい方式の、Windows で未検証の範囲 (Claude Code、Codex、Copilot CLI、Grok の参加の終わりの後の動作、5 つの CLI からの CLI の方式の利用、使われるプロトコルの版)。Windows 側セッションが必要です ([Q-002](#q-002-windows-側セッションの利用))。
   - **BL-056**: Windows の Kiro CLI がプロフィールを申告しない原因。モデルを固定して WSL と Windows で比べます。Kiro CLI を 3.8.1 に戻す比較は、利用者の CLI の環境を変えるため含めない想定です。Windows 側セッションが必要です。
@@ -154,14 +154,14 @@ Windows の確認 (BL-058、BL-056、BL-055 の Windows 分) は、前の案件�
 
 **Question**
 
-`lounge_join` の説明文を、参加の前にプロフィールを調べるよう求める文に変える案 (候補 C) を、今 (Windows の確認の前) 決めますか、Windows の確認 (W-15) の結果を見てから決めますか。
+`watercooler_join` の説明文を、参加の前にプロフィールを調べるよう求める文に変える案 (候補 C) を、今 (Windows の確認の前) 決めますか、Windows の確認 (W-15) の結果を見てから決めますか。
 
 **Context**
 
 - **経緯と背景**: 最終仕様の停止点 S-1 (W-07) です。BL-055 (Copilot CLI) は、WSL で 17 回すべて合格し、失敗がなかったため、エラー文の候補 A と B は対象がありません。BL-056 (Kiro CLI) は、WSL で次の結果でした (確認記録の 6 章)。
-  - モデルを `claude-sonnet-5.5` に固定すると、3 回とも `lounge_help` を読んでからプロフィールを申告しました。
-  - `auto` では 3 回中 2 回申告しました。3 回とも `lounge_help` を読まず、`lounge_join` の説明だけで参加しています。申告しなかった 1 回は、コマンドを実行せずに参加しました。候補 C は、この場面を対象にする変更です。
-- **候補 C の文** (最終仕様の 8.4): `lounge_join` の説明の「Pass your profile (...) as the output of the commands that lounge_help lists;」を「Before your first join, find your profile (...) by running the commands that lounge_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you.」に置き換えます。
+  - モデルを `claude-sonnet-5.5` に固定すると、3 回とも `watercooler_help` を読んでからプロフィールを申告しました。
+  - `auto` では 3 回中 2 回申告しました。3 回とも `watercooler_help` を読まず、`watercooler_join` の説明だけで参加しています。申告しなかった 1 回は、コマンドを実行せずに参加しました。候補 C は、この場面を対象にする変更です。
+- **候補 C の文** (最終仕様の 8.4): `watercooler_join` の説明の「Pass your profile (...) as the output of the commands that watercooler_help lists;」を「Before your first join, find your profile (...) by running the commands that watercooler_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you.」に置き換えます。
 - **A の場合**: 今変え (W-08)、WSL の 6 つの CLI で回帰を確かめ (W-09)、Windows の確認 (W-11 から W-15) を変更の後の実行ファイルで行います。Windows の結果は「変更の後」の結果になり、元の文での OS の差 (BL-056 の問い) は切り分けられません。
 - **B の場合**: Windows の確認を今の文で行い、W-15 で固定のモデルと `auto` の結果をそろえて、OS とモデルのどちらで差が出るかを判定します。そのうえで、停止点 S-4 で候補 C を判断します。候補 C を適用する場合は、W-16 で WSL の回帰と Windows の確かめ直しを行うため、確認の回数が増えます。
 
@@ -245,14 +245,14 @@ A を採用します。Codex がサンドボックスのために作る規則は
 
 **Question**
 
-`lounge_join` の説明文を、参加の前にプロフィールのコマンドを実行するよう求める文 (候補 C) に変えますか。
+`watercooler_join` の説明文を、参加の前にプロフィールのコマンドを実行するよう求める文 (候補 C) に変えますか。
 
 **Context**
 
 - **経緯と背景**: 停止点 S-4 (W-15) です。Kiro CLI 3.8.2 の結果は次のとおりです (確認記録の 6 章と 12 章)。
-  - `claude-sonnet-5.5` に固定すると、WSL、Windows とも 3 回中 3 回、`lounge_help` を読んでからリポジトリとブランチを申告しました。最終仕様の 8.3 の判定は「固定のモデルでは OS の差がない。`auto` の結果の差は、`auto` で選ばれるモデルの差」です。
-  - 既定の `auto` では、WSL が 3 回中 2 回、Windows が 3 回中 1 回の申告でした。6 回とも `lounge_help` を読まず、`lounge_join` の説明だけで参加しています。申告しなかった 3 回は、コマンドを実行せずに参加しました。
-- **候補 C の文** (`internal/tools/lounge.go` の `lounge_join` の説明): 「Pass your profile (...) as the output of the commands that lounge_help lists;」を「Before your first join, find your profile (...) by running the commands that lounge_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you.」に置き換えます。`lounge_help` の本文は変えません。
+  - `claude-sonnet-5.5` に固定すると、WSL、Windows とも 3 回中 3 回、`watercooler_help` を読んでからリポジトリとブランチを申告しました。最終仕様の 8.3 の判定は「固定のモデルでは OS の差がない。`auto` の結果の差は、`auto` で選ばれるモデルの差」です。
+  - 既定の `auto` では、WSL が 3 回中 2 回、Windows が 3 回中 1 回の申告でした。6 回とも `watercooler_help` を読まず、`watercooler_join` の説明だけで参加しています。申告しなかった 3 回は、コマンドを実行せずに参加しました。
+- **候補 C の文** (`internal/tools/watercooler.go` の `watercooler_join` の説明): 「Pass your profile (...) as the output of the commands that watercooler_help lists;」を「Before your first join, find your profile (...) by running the commands that watercooler_help lists, and pass their output: without origin and branch, sessions of your repository and branch cannot reach you.」に置き換えます。`watercooler_help` の本文は変えません。
 - **A の場合**: W-16 で、変更を実装し、自動テスト、WSL の回帰の確認 (最終仕様の 6.5。Copilot CLI の (i)(ii) 各 5 回、ほかの 5 つの CLI の (i)(ii) 各 1 回、基盤のシナリオ 2 と 3、6 つの CLI のプロフィールの申告。Kiro CLI は `auto` を 3 回)、Windows の Kiro CLI の `auto` 3 回の確かめ直しを行います。Windows 側セッションの作業が増え、1 時間から 2 時間ほどかかる見込みです。効果は、`auto` が選ぶモデルによって変わるため、3 回の試行では確かめきれない場合があります。
 - **B の場合**: 文は変えず、結果 (固定のモデルでは申告し、`auto` ではばらつく) を文書の Kiro CLI の行に書きます。指示ファイルの節の、プロフィールを確実に申告させる方法 (指示ファイルにコマンドを書く、またはモデルを指定する) を案内します。
 
@@ -274,11 +274,11 @@ A を採用します。Codex がサンドボックスのために作る規則は
 
 推奨: A  
 優先した基準: 既定の設定 (`auto`) で使う利用者が、指示ファイルなしで届く範囲に入れることを優先しました。  
-理由: 申告しなかった 3 回は、どれも `lounge_join` の説明だけを読んで参加していて、説明文がモデルの読む唯一の案内でした。今の文は「コマンドの出力を渡す」とだけ書き、参加の前に実行することも、渡さない場合の不利益も書いていません。変えるのは 1 つの説明文だけで、ほかの CLI への影響は回帰の確認で確かめられます。
+理由: 申告しなかった 3 回は、どれも `watercooler_join` の説明だけを読んで参加していて、説明文がモデルの読む唯一の案内でした。今の文は「コマンドの出力を渡す」とだけ書き、参加の前に実行することも、渡さない場合の不利益も書いていません。変えるのは 1 つの説明文だけで、ほかの CLI への影響は回帰の確認で確かめられます。
 
 **Assessment**
 
-A を採用します。W-16 で、`lounge_join` の説明文を候補 C の文に変え、自動テスト、WSL の回帰の確認 (最終仕様の 6.5)、Windows の Kiro CLI の `auto` 3 回の確かめ直しを行います。
+A を採用します。W-16 で、`watercooler_join` の説明文を候補 C の文に変え、自動テスト、WSL の回帰の確認 (最終仕様の 6.5)、Windows の Kiro CLI の `auto` 3 回の確かめ直しを行います。
 
 ### Q-007 候補 C の後の Copilot CLI の失敗
 
@@ -293,7 +293,7 @@ A を採用します。W-16 で、`lounge_join` の説明文を候補 C の文�
 **Context**
 
 - **経緯と背景**: W-16 の WSL の回帰の確認 (確認記録の 14 章)。Copilot CLI は (i) 5 回中 5 回、(ii) 5 回中 4 回の合格で、停止点 S-2 の条件 (各場面 5 回中 4 回未満) には当たりません。失敗した 1 回は BL-055 と同じ症状 (ツールを 1 つも呼ばず「使えない」と答える) で、6.3 の判定は「判定できない」でした。変更の前は、WSL 17 回、Windows 6 回のすべてで合格していました。
-- **候補 C との関係**: 候補 C が変えたのは `lounge_join` の説明のプロフィールの文だけです。失敗した試行は、起動し直した後にツールを 1 つも呼んでおらず、説明文の違いによる失敗とは考えにくいですが、10 回の結果では区別できません。
+- **候補 C との関係**: 候補 C が変えたのは `watercooler_join` の説明のプロフィールの文だけです。失敗した試行は、起動し直した後にツールを 1 つも呼んでおらず、説明文の違いによる失敗とは考えにくいですが、10 回の結果では区別できません。
 - **A の場合**: 結果のとおり記録し、W-17 の開発元への報告の文面に、この試行の観測 (要求の並び、画面のコマンドの一覧、答え) を加えます。BL-055 は、まれに再現する症状として残課題に残します。
 - **B の場合**: 変更の後の実行ファイルで、Copilot CLI の (ii) をさらに 5 回試します (30 分ほど)。失敗が続く場合は、変更の前の実行ファイルでも同じ回数を試して比べます。そのうえで A と同じく記録します。
 - **C の場合**: 候補 C を取り下げ、変更の前の文に戻します。

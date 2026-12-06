@@ -1,7 +1,7 @@
-// agent-lounge-mcp is an MCP server that lets coding agents share conversations and short-lived
+// agents-watercooler-mcp is an MCP server that lets coding agents share conversations and short-lived
 // memories. It serves MCP over Streamable HTTP and keeps all data in one SQLite file:
 //
-//	agent-lounge-mcp serve --listen 127.0.0.1:7788 --db lounge.db
+//	agents-watercooler-mcp serve --listen 127.0.0.1:7788 --db watercooler.db
 //
 // Users and their tokens are managed with the user subcommand (see user.go), sessions,
 // messages and memories with the session, message and memory subcommands, and the export
@@ -24,16 +24,16 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/loungecli"
-	"github.com/hondarer/agent-lounge-mcp/internal/server"
-	"github.com/hondarer/agent-lounge-mcp/internal/store"
-	"github.com/hondarer/agent-lounge-mcp/internal/version"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/server"
+	"github.com/hondarer/agents-watercooler-mcp/internal/store"
+	"github.com/hondarer/agents-watercooler-mcp/internal/version"
+	"github.com/hondarer/agents-watercooler-mcp/internal/watercoolercli"
 )
 
 func main() {
 	log.SetOutput(os.Stderr)
-	log.SetPrefix("agent-lounge-mcp: ")
+	log.SetPrefix("agents-watercooler-mcp: ")
 	log.SetFlags(0)
 
 	if len(os.Args) < 2 {
@@ -42,7 +42,7 @@ func main() {
 	}
 	switch os.Args[1] {
 	case "serve":
-		cfg, err := parseServeFlags(flag.NewFlagSet("agent-lounge-mcp serve", flag.ContinueOnError), os.Args[2:])
+		cfg, err := parseServeFlags(flag.NewFlagSet("agents-watercooler-mcp serve", flag.ContinueOnError), os.Args[2:])
 		switch {
 		case errors.Is(err, flag.ErrHelp):
 			return
@@ -59,7 +59,7 @@ func main() {
 			log.Fatal(err)
 		}
 	case "connection", "tools", "call":
-		os.Exit(runLoungeCLI(os.Args[1], os.Args[2:]))
+		os.Exit(runWatercoolerCLI(os.Args[1], os.Args[2:]))
 	case "user":
 		os.Exit(runUser(context.Background(), os.Args[2:], os.Stdout, os.Stderr))
 	case "session":
@@ -71,7 +71,7 @@ func main() {
 	case "export":
 		os.Exit(runExport(context.Background(), os.Args[2:], os.Stdout, os.Stderr))
 	case "version", "--version", "-version":
-		fmt.Println("agent-lounge-mcp", version.Version)
+		fmt.Println("agents-watercooler-mcp", version.Version)
 	case "help", "--help", "-help", "-h":
 		usage(os.Stdout)
 	default:
@@ -81,14 +81,14 @@ func main() {
 	}
 }
 
-func runLoungeCLI(command string, args []string) int {
+func runWatercoolerCLI(command string, args []string) int {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	return loungecli.Run(ctx, command, args, os.Stdin, os.Stdout, os.Stderr)
+	return watercoolercli.Run(ctx, command, args, os.Stdin, os.Stdout, os.Stderr)
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agent-lounge-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--allowed-host NAME]... [--db FILE] [--inbox-wait-max DURATION]")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--allowed-host NAME]... [--db FILE] [--inbox-wait-max DURATION]")
 	fmt.Fprintln(w, "           [--expire-after DURATION] [--retain-for DURATION] [--session-idle DURATION] [--cleanup-interval DURATION]")
 	fmt.Fprintln(w, "           [--max-body-bytes N] [--max-unread N] [--max-sessions-per-user N] [--max-rooms-per-scope N]")
 	fmt.Fprintln(w, "           [--memory-half-life DURATION] [--memory-fade-threshold X] [--memory-grace DURATION]")
@@ -96,14 +96,14 @@ func usage(w io.Writer) {
 		fmt.Fprintf(w, "           [--memory-%[1]s-half-life DURATION] [--memory-%[1]s-fade-threshold X] [--memory-%[1]s-grace DURATION]\n", kind)
 	}
 	fmt.Fprintln(w, "           [--max-memory-bytes N] [--max-memories-per-scope N]")
-	fmt.Fprintln(w, "           start the server; see agent-lounge-mcp serve -h")
-	fmt.Fprintln(w, "       agent-lounge-mcp user add|list|rotate|remove ...  (manage users and their tokens; see agent-lounge-mcp user -h)")
-	fmt.Fprintln(w, "       agent-lounge-mcp session list|remove ...          (list and remove sessions; see agent-lounge-mcp session -h)")
-	fmt.Fprintln(w, "       agent-lounge-mcp memory list|remove ...           (list and remove memories; see agent-lounge-mcp memory -h)")
-	fmt.Fprintln(w, "       agent-lounge-mcp message list|show ...          (list and show messages; see agent-lounge-mcp message -h)")
-	fmt.Fprintln(w, "       agent-lounge-mcp export [filters] --out DIR [--format markdown] [--db FILE]  (write messages and memories as Markdown files)")
-	fmt.Fprint(w, loungecli.Usage)
-	fmt.Fprintln(w, "       agent-lounge-mcp version")
+	fmt.Fprintln(w, "           start the server; see agents-watercooler-mcp serve -h")
+	fmt.Fprintln(w, "       agents-watercooler-mcp user add|list|rotate|remove ...  (manage users and their tokens; see agents-watercooler-mcp user -h)")
+	fmt.Fprintln(w, "       agents-watercooler-mcp session list|remove ...          (list and remove sessions; see agents-watercooler-mcp session -h)")
+	fmt.Fprintln(w, "       agents-watercooler-mcp memory list|remove ...           (list and remove memories; see agents-watercooler-mcp memory -h)")
+	fmt.Fprintln(w, "       agents-watercooler-mcp message list|show ...          (list and show messages; see agents-watercooler-mcp message -h)")
+	fmt.Fprintln(w, "       agents-watercooler-mcp export [filters] --out DIR [--format markdown] [--db FILE]  (write messages and memories as Markdown files)")
+	fmt.Fprint(w, watercoolercli.Usage)
+	fmt.Fprintln(w, "       agents-watercooler-mcp version")
 }
 
 // parseServeFlags builds the server configuration from the command line of the serve subcommand.
@@ -138,7 +138,7 @@ func parseServeFlags(fs *flag.FlagSet, args []string) (config.Config, error) {
 	fs.IntVar(&cfg.MaxUnread, "max-unread", cfg.MaxUnread, "most unread messages one session can hold (1 or more)")
 	fs.IntVar(&cfg.MaxSessionsPerUser, "max-sessions-per-user", cfg.MaxSessionsPerUser, "most sessions one user can have (1 or more)")
 	fs.IntVar(&cfg.MaxRoomsPerScope, "max-rooms-per-scope", cfg.MaxRoomsPerScope,
-		"most rooms one scope can have besides lounge (1 or more); lowering it deletes no room")
+		"most rooms one scope can have besides watercooler (1 or more); lowering it deletes no room")
 	applyRetentionFlags := addMemoryRetentionFlags(fs, &cfg, true)
 	fs.Var(config.DurationValue{D: &cfg.MemoryGrace}, "memory-grace",
 		"time after a memory faded after which the cleanup deletes it (0: never)")
@@ -291,7 +291,7 @@ func serve(ctx context.Context, force <-chan struct{}, cfg config.Config, ready 
 	if cfg.TokenRequired() {
 		log.Print("every request needs a token")
 		if tokenUsers == 0 {
-			log.Printf("no user has a token yet, so every request is rejected: create one with agent-lounge-mcp user add <name> --db %s", cfg.DBPath)
+			log.Printf("no user has a token yet, so every request is rejected: create one with agents-watercooler-mcp user add <name> --db %s", cfg.DBPath)
 		}
 	}
 	if ready != nil {

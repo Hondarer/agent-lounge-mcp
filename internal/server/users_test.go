@@ -8,8 +8,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/hondarer/agent-lounge-mcp/internal/config"
-	"github.com/hondarer/agent-lounge-mcp/internal/testutil"
+	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
 
 type scopeOut struct {
@@ -37,7 +37,7 @@ func joinAs(t *testing.T, base, token string, args map[string]any) *mcp.ClientSe
 	if err != nil {
 		t.Fatal(err)
 	}
-	testutil.Call[joined](t, cs, "lounge_join", args)
+	testutil.Call[joined](t, cs, "watercooler_join", args)
 	return cs
 }
 
@@ -53,10 +53,10 @@ func TestTwoUsers(t *testing.T) {
 	b2 := joinAs(t, base, bobToken, map[string]any{"name": "grok", "origin": "https://github.com/owner/other2.git"})
 	// local (no token) in the same repository: also another user.
 	l1 := testutil.ConnectHTTP(t, base+MCPPath)
-	testutil.Call[joined](t, l1, "lounge_join", map[string]any{"name": "agy", "origin": "https://github.com/owner/repo"})
+	testutil.Call[joined](t, l1, "watercooler_join", map[string]any{"name": "agy", "origin": "https://github.com/owner/repo"})
 
-	// lounge_who from alice's claude.
-	w := testutil.Call[scopedWho](t, a1, "lounge_who", nil)
+	// watercooler_who from alice's claude.
+	w := testutil.Call[scopedWho](t, a1, "watercooler_who", nil)
 	if !slices.Equal(w.Scopes, []scopeOut{{"user", "alice"}, {"repository", repo}, {"shared", ""}}) {
 		t.Errorf("top-level scopes = %+v", w.Scopes)
 	}
@@ -88,7 +88,7 @@ func TestTwoUsers(t *testing.T) {
 	}
 
 	// user + room: alice's other session only.
-	s := testutil.Call[scopedSent](t, a1, "chat_send", map[string]any{"room": "lounge", "body": "user room"})
+	s := testutil.Call[scopedSent](t, a1, "chat_send", map[string]any{"room": "watercooler", "body": "user room"})
 	if !slices.Equal(s.Recipients, []string{"codex"}) || s.Scope != "user" || s.ScopeID != "alice" {
 		t.Errorf("user room: %+v", s)
 	}
@@ -103,7 +103,7 @@ func TestTwoUsers(t *testing.T) {
 		t.Errorf("alice/codex: %+v", s)
 	}
 	// repository + room: across users.
-	s = testutil.Call[scopedSent](t, a1, "chat_send", map[string]any{"room": "lounge", "scope": "repository", "body": "repo room"})
+	s = testutil.Call[scopedSent](t, a1, "chat_send", map[string]any{"room": "watercooler", "scope": "repository", "body": "repo room"})
 	if !slices.Equal(s.Recipients, []string{"local/agy", "bob/claude"}) && !slices.Equal(s.Recipients, []string{"bob/claude", "local/agy"}) {
 		t.Errorf("repository room: %+v", s)
 	}
@@ -131,7 +131,7 @@ func TestTwoUsers(t *testing.T) {
 		return strings.ReplaceAll(testutil.CallErr(t, a1, "chat_send", map[string]any{"to": to, "scope": "repository", "body": "x"}), to, "<to>")
 	}
 	outside, missing, noUser := errFor("bob/grok"), errFor("bob/nobody"), errFor("nobody/claude")
-	if outside != missing || outside != noUser || !strings.Contains(outside, "lounge_who") {
+	if outside != missing || outside != noUser || !strings.Contains(outside, "watercooler_who") {
 		t.Errorf("errors differ:\noutside: %s\nmissing: %s\nno user: %s", outside, missing, noUser)
 	}
 	// alice's codex is in another repository: not reachable in scope repository either.
@@ -149,7 +149,7 @@ func TestTwoUsers(t *testing.T) {
 	if len(in.Messages) != 2 {
 		t.Fatalf("bob's inbox = %+v", in)
 	}
-	for i, room := range []string{"lounge", ""} {
+	for i, room := range []string{"watercooler", ""} {
 		m := in.Messages[i]
 		if m.FromUser != "alice" || m.From != "claude" || m.ReplyTo != "alice/claude" || m.Scope != "repository" || m.ScopeID != repo || m.Room != room {
 			t.Errorf("bob's message %d = %+v", i, m)
@@ -193,11 +193,11 @@ func TestTakeoverStaysWithinUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if j := testutil.Call[joined](t, cs, "lounge_join", map[string]any{"name": "claude"}); j.Resumed || j.User != "bob" {
+	if j := testutil.Call[joined](t, cs, "watercooler_join", map[string]any{"name": "claude"}); j.Resumed || j.User != "bob" {
 		t.Errorf("bob's join = %+v", j)
 	}
 	// The list is ordered by last use, which may tie at the same millisecond: check it by address.
-	w := testutil.Call[scopedWho](t, a, "lounge_who", nil)
+	w := testutil.Call[scopedWho](t, a, "watercooler_who", nil)
 	you := map[string]bool{}
 	for _, s := range w.Sessions {
 		you[s.Address] = s.You
@@ -207,10 +207,10 @@ func TestTakeoverStaysWithinUser(t *testing.T) {
 	}
 	// Within alice's user, the later join takes the name over.
 	a2 := joinAs(t, base, aliceToken, map[string]any{"name": "claude"})
-	if msg := testutil.CallErr(t, a, "lounge_who", nil); !strings.Contains(msg, "took the session over") {
+	if msg := testutil.CallErr(t, a, "watercooler_who", nil); !strings.Contains(msg, "took the session over") {
 		t.Errorf("alice's first connection: %s", msg)
 	}
-	testutil.Call[scopedWho](t, a2, "lounge_who", nil)
+	testutil.Call[scopedWho](t, a2, "watercooler_who", nil)
 }
 
 func TestBodyLimit(t *testing.T) {
@@ -237,7 +237,7 @@ func TestUnreadLimit(t *testing.T) {
 	if msg := testutil.CallErr(t, cs[0], "chat_send", map[string]any{"to": "bob", "body": "x"}); !strings.Contains(msg, "inbox of \"bob\" is full") {
 		t.Errorf("direct to a full inbox: %s", msg)
 	}
-	s := testutil.Call[scopedSent](t, cs[0], "chat_send", map[string]any{"room": "lounge", "body": "room"})
+	s := testutil.Call[scopedSent](t, cs[0], "chat_send", map[string]any{"room": "watercooler", "body": "room"})
 	if !slices.Equal(s.Recipients, []string{"carol"}) || !slices.Equal(s.Skipped, []string{"bob"}) {
 		t.Errorf("room with a full inbox: %+v", s)
 	}
@@ -250,7 +250,7 @@ func TestHelpDescribesUsersAndScopes(t *testing.T) {
 	for _, want := range []string{
 		"## Scopes and targets", "## Users", "user/name", "reply_to", "scope_id", "never inferred",
 		"65536 bytes", "1000 unread", "500 sessions", "401", "decided by the token", "other users",
-		"shared: every session", "chat_room action create", "100 rooms besides lounge",
+		"shared: every session", "chat_room action create", "100 rooms besides watercooler",
 	} {
 		if !strings.Contains(guide, want) {
 			t.Errorf("guide does not mention %q", want)
