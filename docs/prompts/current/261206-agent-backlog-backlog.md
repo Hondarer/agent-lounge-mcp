@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-06 22:06:50 JST
+最終更新日時: 2026-12-06 22:32:50 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SponDCPhq87HoFyKQ
 稼働 OS: Linux (WSL)
 上流文書: `261206-agent-backlog-overview.md` (全体管理文書)、`261206-agent-backlog-design.md` (最終仕様)、`261206-agent-backlog-discussion.md` (検討用 Markdown)、`261206-agent-backlog-lightadr.md` (簡易 ADR)、`261206-agent-backlog-validation.md` (確認記録)、`../past/261205-windows-joint-backlog-backlog.md` (対策元の残課題一覧。未対処の項目をこの文書へ転記済み)。いずれも削除されている場合があります。
@@ -40,7 +40,7 @@
 | BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 並行案件 `kiro-windows` の backlog からの転記 | 低 (基盤だけ) | 未着手 |
 | BL-060 | 名前を agents-watercooler-mcp に変える | 作業中摘出 (利用者の提案) | 中 | 未着手 |
 | BL-061 | 検証の基盤の Codex の定義に Git のリポジトリで出る信頼の画面がなく、CLI の信頼の記録が確認の後に残る | 作業中摘出 | 低 (基盤だけ) | 未着手 |
-| BL-062 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 中 | 未着手 |
+| BL-062 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 中 | 解消 (2026-12-06。案件のコミットの CI が 3 つの OS で成功) |
 
 ## BL-055 Copilot CLI が、`key_unknown` の後に参加し直さないことがまれにある (開発元への報告の送信)
 
@@ -325,3 +325,4 @@
 
 - **恒久対応案**: 利用者の指示でコミットとプッシュをした後、`gh run list` と `gh run view` で CI の 3 つの OS の結果を確かめ、通った場合は文書の CI の分を検証済に書き換えます。
 - **参考情報**: 最終仕様 `261206-agent-backlog-design.md` の 10.2、11 章。
+- **対処の結果**: `main` へのプッシュの後の CI で、`test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build` がすべて成功しました。`docs/ja/cli-without-mcp.md` の「プロフィールの値の前後の空白と改行の除去」の行を検証済に書き換えました。

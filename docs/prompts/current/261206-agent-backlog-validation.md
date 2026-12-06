@@ -333,7 +333,8 @@ All five also passed after the description change on WSL (one trial per scene). 
 | Linux x86_64 (WSL 2)、Go 1.27.4、Python 3.12.15 | 合格 (`GOOS=windows`、`GOOS=darwin` を含む) | `go test -race ./...` 合格 | 合格 |
 | Windows 11 (x64)、Go 1.27.4、Python 3.14.3 | 合格 | `go test ./...` 合格 (12 パッケージ) | 76 件、エラー 0、スキップ 2 |
 
-- macOS: - (実機がないため。`GOOS=darwin` の `go vet` と、プッシュの後の CI の `macos-latest` で確かめる。CI は残課題 BL-062)。
+- macOS: - (実機がないため。`GOOS=darwin` の `go vet` と CI の `macos-latest` で確かめた)。
+- CI: 案件のコミットのプッシュの後、GitHub Actions の `test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build` がすべて成功しました。
 
 ## 17. W-21: 片付け
 
