@@ -158,7 +158,7 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         interactive=["--allowedTools", f"mcp__{SERVER}", "Write", "Read", "Edit"],
         # A shell command that the permission mode of the user does not allow shows this prompt
         # (1. Yes is selected). In the mode the check folders usually start in it does not show.
-        # On Windows the command runs with the PowerShell tool, whose prompt has its own title.
+        # On Windows the heading names the PowerShell tool instead of Bash.
         approvals=[("Bash command\nDo you want to proceed?", [ENTER]),
                    ("PowerShell command\nDo you want to proceed?", [ENTER])],
         one_shot=lambda prompt: ["-p", prompt, "--allowedTools", f"mcp__{SERVER}"],
@@ -210,8 +210,9 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         interactive=["--allow", f"mcp__{SERVER}"],
         one_shot=lambda prompt: ["-p", prompt, "--allow", f"mcp__{SERVER}"],
         # With --permission-mode default, a command asks first; the prompt has no question line,
-        # so the selected answer stands for it (Yes, proceed: once, not for the session).
-        approvals=[("(●) Yes, proceed", [ENTER])],
+        # so the selected answer stands for it (Yes, proceed: once, not for the session). The
+        # selected mark is a filled circle on Linux and a bullet on Windows.
+        approvals=[("(●) Yes, proceed", [ENTER]), ("(•) Yes, proceed", [ENTER])],
         register=_grok_register, unregister=["mcp", "remove", SERVER], list_servers=["mcp", "list"],
         ready=["Shift+Tab:mode", "Ctrl+x:shortcuts", "always-approve", "Resume session"],
         dialogs=[("Yes, I trust this folder", [ENTER]), ("Do you trust the contents of this directory", ["y"])],

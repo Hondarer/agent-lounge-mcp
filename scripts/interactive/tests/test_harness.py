@@ -676,6 +676,48 @@ class ApprovalDefinitionTest(unittest.TestCase):
                 before = "\n".join(l for l in text.split("\n") if "?" not in l and "Yes" not in l)
                 self.assertIsNone(self.prompts(name).new(before))
 
+    def test_claude_prompt_of_the_powershell_tool_is_found_and_allowed(self):
+        # The screen of Claude Code 2.1.333 on Windows: the heading names the PowerShell tool.
+        screen_text = """\
+  Showing hostname and first line of win.ini
+  ⎿  $ hostname; Get-Content C:\\Windows\\win.ini -TotalCount 1
+────────────────────────────────────────────────────────────
+ PowerShell command
+ Show hostname and first line of win.ini
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ hostname; Get-Content C:\\Windows\\win.ini -TotalCount 1
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, allow reading from /c/Windows from this project
+   3. No
+ Esc to cancel · Tab to amend
+"""
+        found = self.prompts("claude").new(screen_text)
+        self.assertIsNotNone(found)
+        self.assertEqual(dict(DEFINITIONS["claude"].approvals)[found], [ENTER])
+        self.assertIsNone(self.prompts("claude").new(screen_text.replace("Do you want to proceed?", "")))
+
+    def test_grok_prompt_with_a_bullet_as_the_selected_mark_is_found_and_allowed(self):
+        # The screen of Grok 1.0.92 on Windows: the selected answer is marked with a bullet.
+        screen_text = """\
+   ♦ Print hostname and first line of win.ini… 2m25s
+
+  │
+  │  >  Print hostname and first line of win.ini
+  │  │ hostname; Get-Content C:\\Windows\\win.ini -TotalCount 1
+  │
+  │  2 (•) Yes, proceed
+  │  3 (○) No, reject (type to add feedback)
+  │  4 (○) Never allow: Get-Content C:\\Windows\\win.ini -TotalCount
+
+  2/5:select  │  Tab:next option  │  ←/→:scope  │  e:edit pattern  │  Ctrl+c:cancel  │  Esc:scrollback
+"""
+        found = self.prompts("grok").new(screen_text)
+        self.assertIsNotNone(found)
+        self.assertEqual(dict(DEFINITIONS["grok"].approvals)[found], [ENTER])
+        self.assertIsNone(self.prompts("grok").new(screen_text.replace("(•) Yes, proceed", "(○) Yes, proceed")))
+
     def test_the_prompt_of_another_cli_is_not_answered(self):
         for name in PERMISSION_SCREENS:
             for other, text in PERMISSION_SCREENS.items():
@@ -764,6 +806,22 @@ class DefinitionTest(unittest.TestCase):
             self.assertEqual(d.interactive_args(True), d.interactive_args(False), name)
             self.assertEqual(d.one_shot_args("hi", True), d.one_shot_args("hi", False), name)
             self.assertEqual(d.one_shot_args("hi"), list(d.one_shot("hi")), name)
+
+    def test_agent_starts_codex_without_the_server_option_when_not_registered(self):
+        captured = {}
+
+        class Term:
+            def start(self, argv, **kwargs):
+                captured["argv"] = list(argv)
+                raise RuntimeError("stop")
+
+        for registered in (True, False):
+            with tempfile.TemporaryDirectory() as tmp, \
+                    patch("harness.agents.open_terminal", return_value=Term()):
+                with self.assertRaises(RuntimeError):
+                    Agent(DEFINITIONS["codex"], tmp, registered=registered).start()
+            has = any("default_tools_approval_mode" in a for a in captured["argv"])
+            self.assertEqual(has, registered)
 
 
 class AgentTest(unittest.TestCase):

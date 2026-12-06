@@ -129,8 +129,8 @@ agy 1.5.21 で、WSL の次の 2 つの場面を、各 3 回、試行ごとに�
 
 | 対象 | 内容 |
 |---|---|
-| `docs/prompts/current/261202-kiro-backlog-validation.md` | 各確認の手順、環境、結果 (日本語のみ) |
-| `docs/prompts/current/261202-kiro-backlog-backlog.md` | 今回扱わなかった項目と、今回の作業で未解消の項目 |
+| `docs/prompts/past/261202-kiro-backlog-validation.md` | 各確認の手順、環境、結果 (日本語のみ) |
+| `docs/prompts/past/261202-kiro-backlog-backlog.md` | 今回扱わなかった項目と、今回の作業で未解消の項目 |
 | `docs/prompts/past/261129-wsl-backlog-backlog.md` | 対象項目の状態と対処内容を、完了のたびに更新 |
 
 ## 10. 受入条件

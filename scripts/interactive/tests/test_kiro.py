@@ -126,7 +126,8 @@ class KiroAdapterTest(unittest.TestCase):
                 adapter.prepare()
             self.assertEqual(list(outside.iterdir()), [])
         finally:
-            (self.root / ".kiro").unlink()
+            if (self.root / ".kiro").is_symlink():
+                (self.root / ".kiro").unlink()
             outside.rmdir()
 
     def test_shell_permissions_must_be_from_the_bounded_allowlist(self):
