@@ -49,7 +49,7 @@
 | BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 並行案件 `kiro-windows` の backlog からの転記 | 低 (基盤だけ) | 未着手 |
 | BL-055 | Copilot CLI が、参加が時間で終わった後の `key_unknown` の後に参加し直さないことがある | 作業中摘出 | 中 | 未着手 |
 | BL-056 | Windows の Kiro CLI が、指示ファイルなしでは Git のリポジトリでプロフィールを申告しない原因 | 作業中摘出 | 低 | 未着手 |
-| BL-057 | 状態を持たない受け口への転換 (BL-036) の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 高 | 未着手 |
+| BL-057 | 状態を持たない受け口への転換 (BL-036) の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 高 |解消 (2026-12-06。統合のコミットの CI が 3 つの OS で成功) |
 | BL-058 | 新しい方式 (BL-036) の、Windows で確かめていない範囲 | 検討時見送り | 低 | 未着手 |
 | BL-059 | CLI の方式で保存する参加の引数に、プロフィールの値の末尾の改行が残る | 作業中摘出 | 低 | 未着手 |
 
@@ -316,6 +316,7 @@
 
 - **恒久対応案**: 利用者の指示でコミットとプッシュをした後、`gh run list` と `gh run view` で CI の 3 つの OS の結果を確かめます。失敗した場合は、原因を調べて直します。通った場合は、検証済みの範囲の CI の分を検証済に書き換えます (方法と環境を記載)。
 - **参考情報**: 最終仕様 `261205-windows-joint-backlog-design.md` の 3 章、9 章、10.2。確認記録 `261205-windows-joint-backlog-validation.md` の 7 章、26 章。
+- **対処の結果**: `main` へのプッシュ (統合のコミット) の後の CI で、`test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build` がすべて成功しました (確認記録の 28 章)。`docs/ja/user-guide.md` と `docs/ja/cli-without-mcp.md` の CI の記載を、通過に書き換えました。
 
 ## BL-058 新しい方式 (BL-036) の、Windows で確かめていない範囲
 

@@ -458,3 +458,4 @@ Table: Kiro CLI 3.8.2 の Windows の結果
 
 - WSL (Linux x86_64、Go 1.27.4、Python 3.12.15): `gofmt -l` は差分なし。`go vet ./...` (Linux、`GOOS=windows`、`GOOS=darwin`)、`go test -race ./...`、`python3 -m unittest discover -s scripts/interactive/tests` (76 件) が通りました。
 - Windows 11 (Python 3.14.3。WSL の作業ツリーを複製): 自己試験は 76 件で、エラー 0、スキップ 2 (`PWD` の試験と、シンボリック リンクを作れない環境でのシンボリック リンクの試験)。CLI は起動していません。
+- GitHub Actions の CI (`main` へのプッシュの後): `test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build` がすべて成功しました。
