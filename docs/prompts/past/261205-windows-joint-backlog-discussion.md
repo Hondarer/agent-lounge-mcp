@@ -27,7 +27,7 @@
 
 **Context**
 
-- **経緯と背景**: 残課題一覧 `../past/261202-kiro-backlog-backlog.md` の 13 件を、実施可能性で区分しました (全体管理文書の「実施可能性の区分」)。これまでの案件は WSL だけで進めたため、Windows が必要な項目を対象外にしてきました。今回は、Windows 側の Claude Code のセッションと共同で進められます。
+- **経緯と背景**: 残課題一覧 `261202-kiro-backlog-backlog.md` の 13 件を、実施可能性で区分しました (全体管理文書の「実施可能性の区分」)。これまでの案件は WSL だけで進めたため、Windows が必要な項目を対象外にしてきました。今回は、Windows 側の Claude Code のセッションと共同で進められます。
 - **候補にしていない項目**: 物理的に別のマシンと WSL 以外の Linux が必要な項目 (BL-030、BL-035 (9)、Kiro CLI native Linux) は [Q-003](#q-003-追加の環境の用意) で、BL-036 は [Q-015](#q-015-bl-036-の扱い) で確認します。BL-035 の (3)、(13)、(17) の残りは、対処の条件 (実機への影響、再発、画面の出現) が起きていないため、候補にしていません。開発元への報告は [Q-012](#q-012-agy-の開発元への報告) と [Q-013](#q-013-codex-の開発元への報告) で確認します。
 - **Windows 側の導入状況**: Windows 側セッションの報告 (2026-12-05。表示だけの確認) では、Windows 11 Pro for Workstations 26H2 (x64) に、go 1.27.4、python 3.14.3 と pywinpty 3.1.2、claude 2.1.336、codex-cli 0.173.0、copilot 1.0.119、grok 1.0.98、agy 1.5.22、kiro-cli 3.8.1 があります。PowerShell 7 (7.7.0) は Microsoft Store 版だけです。D から I に必要な道具は導入されています。各 CLI のログインの状態と利用枠は、未確認です。
 - **作業量の目安**: A から C は WSL だけで完結します。D から I は Windows 側セッションとのやりとりが必要で、D は利用者が Windows の画面を見られる時間に限られます。
@@ -226,7 +226,7 @@ BL-053 (サーバー未登録のとき、承認設定の引数で Codex が起�
 **Context**
 
 - **経緯と背景**: 基盤の Codex の定義は、起動引数に `-c mcp_servers.agent-lounge.default_tools_approval_mode=approve` を常に含みます。`agent-lounge` を登録していない Codex 0.172.0 は、この引数で `Error: invalid transport in mcp_servers.agent-lounge` になり、起動しません。通常のシナリオは登録してから起動するため、影響を受けません。影響を受けるのは、登録せずに基盤の `Agent` で Codex を起動する用途 (許可画面の観測、時間切れの確認) です。残課題一覧の対応策は「用途が増えない場合は、対応しません」としています。今回、Windows での許可画面の観測と時間切れの確認 ([Q-001](#q-001-今回の案件で扱う課題) の H) を扱う場合は、同じ用途がもう一度生じます。
-- **根拠資料**: `scripts/interactive/harness/agents.py` (`_CODEX_APPROVE`、Codex の `interactive` と `one_shot`)、`../past/261202-kiro-backlog-validation.md` の 6.1。
+- **根拠資料**: `scripts/interactive/harness/agents.py` (`_CODEX_APPROVE`、Codex の `interactive` と `one_shot`)、`261202-kiro-backlog-validation.md` の 6.1。
 
 ```python
 # 現状 (agents.py)
@@ -265,7 +265,7 @@ args = without_server_args(DEFINITIONS["codex"].interactive)   # 関数名は例
 
 **Assessment**
 
-A が選択された。補足の理解 (検証基盤の固有課題) は正しい。BL-053 の影響対象は、検証の基盤 `scripts/interactive/harness/agents.py` の Codex の定義 (`interactive` と `one_shot` の起動引数) だけである。製品のサーバー (`cmd/`、`internal/`) と、利用者が Codex にサーバーを登録して使う手順には影響しない。エラーは、基盤が `agent-lounge` を登録していない Codex に承認設定の引数を渡した場合にだけ起きる (出典: `../past/261202-kiro-backlog-validation.md` の 6.1、残課題一覧の BL-053 の「影響範囲とリスク」)。変更するのは基盤と、その自己試験 (`scripts/interactive/tests/`) である。
+A が選択された。補足の理解 (検証基盤の固有課題) は正しい。BL-053 の影響対象は、検証の基盤 `scripts/interactive/harness/agents.py` の Codex の定義 (`interactive` と `one_shot` の起動引数) だけである。製品のサーバー (`cmd/`、`internal/`) と、利用者が Codex にサーバーを登録して使う手順には影響しない。エラーは、基盤が `agent-lounge` を登録していない Codex に承認設定の引数を渡した場合にだけ起きる (出典: `261202-kiro-backlog-validation.md` の 6.1、残課題一覧の BL-053 の「影響範囲とリスク」)。変更するのは基盤と、その自己試験 (`scripts/interactive/tests/`) である。
 
 **Recommendation**
 
@@ -562,7 +562,7 @@ BL-040 (agy が、閉じられた接続の後にツールを呼べない) の開
 
 **Context**
 
-- **経緯と背景**: 報告の文面 (英語) は、案件 `backlog-followup` で作成済みです (`../past/261125-backlog-followup-validation.md` の 1 章)。その後、agy 1.5.19 と 1.5.21 (WSL) でも同じ現象を確認しましたが、文面には反映していません。記録の上では、文面が送られたかどうかは分かりません。
+- **経緯と背景**: 報告の文面 (英語) は、案件 `backlog-followup` で作成済みです (`261125-backlog-followup-validation.md` の 1 章)。その後、agy 1.5.19 と 1.5.21 (WSL) でも同じ現象を確認しましたが、文面には反映していません。記録の上では、文面が送られたかどうかは分かりません。
 - **判断の影響**: 外部への送信は、利用者の行為です。エージェントは送りません。A と B では、文面の版と結果を最新の確認 (WSL の 1.5.21。新しい版での再確認を扱う場合は、1.5.22 の結果) に更新します。A では、利用者が送った後に、送ったこと (送り先と日) を残課題一覧に記録します。
 - **すでに送っている場合**: 「その他の回答 / 補足」に、送った日と送り先を書いてください。
 
@@ -606,7 +606,7 @@ BL-051 (1) (Windows の Codex のサンドボックスが、Microsoft Store 版�
 
 **Context**
 
-- **経緯と背景**: 原因と回避の手順は、案件 `backlog-followup` で調べ、利用ガイドに書きました (`../past/261125-backlog-followup-validation.md` の 3 章)。報告の文面は、まだありません。確認した版は Codex 0.171.0 と 0.172.0 で、公開されている 0.174.0 での動作は未確認です。
+- **経緯と背景**: 原因と回避の手順は、案件 `backlog-followup` で調べ、利用ガイドに書きました (`261125-backlog-followup-validation.md` の 3 章)。報告の文面は、まだありません。確認した版は Codex 0.171.0 と 0.172.0 で、公開されている 0.174.0 での動作は未確認です。
 - **判断の影響**: 外部への送信は、利用者の行為です。エージェントは送りません。A と B では、英語の文面 (現象、再現の手順、版、回避の手順) を確認記録に作ります。文面に書く版は、[Q-007](#q-007-確認後の-codex-の更新) の回答で変わります。Windows の Codex は 0.173.0 に上がっているため、文面を作る前に、同じ現象が今の版で起きることを 1 回確かめます (更新しない場合は、0.174.0 では未確認と書きます)。インストーラー版での結果 ([Q-011](#q-011-インストーラー版-powershell-7-の用意)) があれば、文面に加えます。
 
 **Answer**
@@ -649,7 +649,7 @@ Kiro CLI の Windows での評価を、どの範囲で行いますか。
 
 **Context**
 
-- **経緯と背景**: WSL の評価 (`../past/261129-wsl-backlog-validation.md`) は、K-01 から K-12 (案内、プロフィール、名前、チャット、メモリ、複数ユーザー、`shared` とルーム、認証、回復、CLI 方式) と基盤シナリオを、Kiro CLI 3.7.1 で行いました。残課題は、Windows 11 / PowerShell で同じ評価を行うことです。
+- **経緯と背景**: WSL の評価 (`261129-wsl-backlog-validation.md`) は、K-01 から K-12 (案内、プロフィール、名前、チャット、メモリ、複数ユーザー、`shared` とルーム、認証、回復、CLI 方式) と基盤シナリオを、Kiro CLI 3.7.1 で行いました。残課題は、Windows 11 / PowerShell で同じ評価を行うことです。
 - **前提**: Windows 側には、kiro-cli 3.8.1、python 3.14.3、pywinpty 3.1.2 があります (Windows 側セッションの報告)。Kiro へのログインの状態 (必要な場合は利用者の操作) と利用枠は、未確認です。WSL の評価は 3.7.1 で行ったため、Windows の結果は 3.8.1 の結果として分けて記録します。
 - **判断の影響**: A は項目が多く、Windows 側セッションとのやりとりが最も長くなります。B は、Windows で結果が変わりうる項目 (プロフィールの申告、日本語名、PowerShell でのブランチ、CLI 方式) に絞り、残りを未検証として残します。
 

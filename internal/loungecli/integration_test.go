@@ -649,9 +649,22 @@ func TestJoinProfileFromCallDirectory(t *testing.T) {
 	ctx := t.Context()
 	check(t, run(ctx, "call", "--as", "profile", "lounge_join", "machine=explicit-host"), 0, "example.com/team/repo")
 	args := l.last("lounge_join")
-	if args["machine"] != "explicit-host" || strings.TrimRight(args["origin"].(string), "\r\n") != "https://example.com/Team/Repo.git" ||
-		strings.TrimRight(args["branch"].(string), "\r\n") != "test-branch" || strings.Contains(strings.TrimSpace(args["folder"].(string)), "nested") {
+	if args["machine"] != "explicit-host" || args["origin"] != "https://example.com/Team/Repo.git" ||
+		args["branch"] != "test-branch" || strings.Contains(strings.TrimSpace(args["folder"].(string)), "nested") {
 		t.Fatalf("profile sent = %#v", args)
+	}
+	var saved map[string]any
+	if err := json.Unmarshal(participant(t, "profile").Join, &saved); err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range saved {
+		text, ok := value.(string)
+		if !ok {
+			continue
+		}
+		if strings.Contains(text, "\n") || strings.Contains(text, "\r") {
+			t.Fatalf("saved join %s = %q, want no newline", key, text)
+		}
 	}
 	check(t, run(ctx, "call", "--as", "profile", "--no-profile", "lounge_join", "agent=explicit-agent"), 0, "explicit-agent")
 	if args := l.last("lounge_join"); len(args) != 3 || args["name"] != "profile" || args["agent"] != "explicit-agent" || args["session_key"] == nil {

@@ -110,6 +110,21 @@ func TestGuideSize(t *testing.T) {
 	}
 }
 
+// lounge_join asks for the profile before the first join, including origin and branch.
+func TestJoinDescription(t *testing.T) {
+	var desc string
+	for _, def := range definitions(&Deps{}).tools {
+		if def.tool.Name == toolJoin {
+			desc = def.tool.Description
+		}
+	}
+	for _, want := range []string{"Before your first join", "without origin and branch"} {
+		if !strings.Contains(desc, want) {
+			t.Errorf("lounge_join description does not contain %q", want)
+		}
+	}
+}
+
 func TestGuideBranch(t *testing.T) {
 	g := guide(config.Default())
 	for _, want := range []string{

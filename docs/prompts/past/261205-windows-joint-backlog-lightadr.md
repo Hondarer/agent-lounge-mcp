@@ -39,13 +39,13 @@
 
 ### 背景と課題
 
-残課題一覧 `../past/261202-kiro-backlog-backlog.md` に 13 件が残っています。これまでの案件は WSL だけで進めたため、Windows が必要な項目は対象外でした。次に何を、どの手順と体制で進めるかを決める必要がありました。
+残課題一覧 `261202-kiro-backlog-backlog.md` に 13 件が残っています。これまでの案件は WSL だけで進めたため、Windows が必要な項目は対象外でした。次に何を、どの手順と体制で進めるかを決める必要がありました。
 
 ### 得られた事実
 
-- 対策元の残課題は 13 件です (BL-013、BL-028、BL-030、BL-031、BL-035、BL-036、BL-040、BL-050、BL-051、BL-052、BL-053、Kiro CLI Windows、Kiro CLI native Linux)。出典: `../past/261202-kiro-backlog-backlog.md`。
+- 対策元の残課題は 13 件です (BL-013、BL-028、BL-030、BL-031、BL-035、BL-036、BL-040、BL-050、BL-051、BL-052、BL-053、Kiro CLI Windows、Kiro CLI native Linux)。出典: `261202-kiro-backlog-backlog.md`。
 - 利用者は、Windows 側に Claude Code のセッションを立ち上げていると述べています。出典: 案件の最初の依頼。主セッションは、このセッションから Windows 側の環境の報告を受け取りました (2026-12-05。内容は全体管理文書の「Windows 側の環境」)。
-- 対策元の再開手順は、利用者の承認なしに、外部送信・Windows 実機操作・未合意の機能実装へ進まないことを求めています。出典: `../past/261202-kiro-backlog-backlog.md` のメタ情報。
+- 対策元の再開手順は、利用者の承認なしに、外部送信・Windows 実機操作・未合意の機能実装へ進まないことを求めています。出典: `261202-kiro-backlog-backlog.md` のメタ情報。
 
 ### 決定
 
@@ -124,7 +124,7 @@
 
 ### 得られた事実
 
-- 影響対象は、検証の基盤 `scripts/interactive/harness/agents.py` の Codex の定義 (`interactive`、`one_shot`) だけです。製品のサーバーには影響しません (残課題一覧の BL-053、`../past/261202-kiro-backlog-validation.md` の 6.1)。
+- 影響対象は、検証の基盤 `scripts/interactive/harness/agents.py` の Codex の定義 (`interactive`、`one_shot`) だけです。製品のサーバーには影響しません (残課題一覧の BL-053、`261202-kiro-backlog-validation.md` の 6.1)。
 
 ### 決定
 
@@ -173,7 +173,7 @@ agy の現象 (閉じられた接続の後にツールを呼べない) を、ど
 ### 得られた事実
 
 - agy は、Windows が 1.5.22 (Windows 側セッションの報告)、WSL が 1.5.21 (`agy --version`) です。これまでの確認は、WSL が 1.5.21 まで、Windows が 1.5.17 までです (残課題一覧の BL-040)。
-- 報告の文面 (英語) は `../past/261125-backlog-followup-validation.md` の 1 章にあります。
+- 報告の文面 (英語) は `261125-backlog-followup-validation.md` の 1 章にあります。
 
 ### 決定
 
@@ -226,7 +226,7 @@ Windows の Codex のサンドボックスが Microsoft Store 版の PowerShell 
 
 ### 得られた事実
 
-- 原因と回避の手順は調査済みです (`../past/261125-backlog-followup-validation.md` の 3 章)。報告の文面はありません。
+- 原因と回避の手順は調査済みです (`261125-backlog-followup-validation.md` の 3 章)。報告の文面はありません。
 
 ### 決定
 
@@ -249,7 +249,7 @@ Kiro CLI の Windows での評価を、WSL と同じ全項目で行うか、一�
 
 ### 得られた事実
 
-- Windows 側には kiro-cli 3.8.1、python 3.14.3、pywinpty 3.1.2 があります (Windows 側セッションの報告)。WSL の評価は Kiro CLI 3.7.1 で行いました (`../past/261129-wsl-backlog-validation.md`)。
+- Windows 側には kiro-cli 3.8.1、python 3.14.3、pywinpty 3.1.2 があります (Windows 側セッションの報告)。WSL の評価は Kiro CLI 3.7.1 で行いました (`261129-wsl-backlog-validation.md`)。
 
 ### 決定
 

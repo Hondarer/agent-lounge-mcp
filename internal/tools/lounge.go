@@ -29,6 +29,9 @@ func registerLounge(r *Registry, d *Deps) {
 	add(r, groupChat, &mcp.Tool{
 		Name:  toolJoin,
 		Title: "Join the lounge",
+		// The description asks for the profile before the first join because some agents read
+		// only this description before joining. Without origin and branch, the messages scoped to
+		// a repository or a branch cannot reach them.
 		Description: "Join the lounge under a session name. Call this first, and wait for its result before calling other tools " +
 			"(do not call them in parallel with it). The result has session_key: keep it and pass it as session_key to every later call " +
 			"(all tools except lounge_help and lounge_info); the other tools fail without it. " +
@@ -36,8 +39,9 @@ func registerLounge(r *Registry, d *Deps) {
 			"Joining with a name used before continues that session of your user and its unread messages " +
 			"(if another agent holds the name, its session_key stops working). When a call says your session_key is not valid, join again with the same name. " +
 			"To switch to another name or update your profile, pass your session_key to this tool; the result has a new session_key. " +
-			"Pass your profile (os_user, machine, origin, folder, wsl_distro, branch) as the output of the commands that lounge_help lists; " +
-			"the server normalizes the values, decides your repository, and returns them. " +
+			"Before your first join, find your profile (os_user, machine, origin, folder, wsl_distro, branch) by running the commands that lounge_help lists, " +
+			"and pass their output: without origin and branch, sessions of your repository and branch cannot reach you. " +
+			"The server normalizes the values, decides your repository, and returns them. " +
 			"When the repository, folder or branch you work in changes, call it again with the same name. " +
 			"After joining, call chat_inbox when a result reports unread messages, after each step of your task that changes files, " +
 			"and before your final reply to the user: nothing notifies you of new messages. " +

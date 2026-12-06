@@ -12,10 +12,14 @@ import (
 // Collect only at explicit joins. The call's directory may differ from the
 // agent's work location, so inspecting it on each call could change its profile.
 func collectProfile(ctx context.Context, args map[string]any) {
+	// Command output ends with a newline (CRLF from cmd.exe), and a file such as /etc/hostname
+	// may too. Trim each collected value before it is sent and saved: the participant file keeps
+	// the arguments, and the CLI sends them again when it joins again by itself. Explicit
+	// arguments are passed as given; the server normalizes every value as well.
 	set := func(key string, collect func() (string, bool)) {
 		if _, explicit := args[key]; !explicit {
 			if value, ok := collect(); ok {
-				args[key] = value
+				args[key] = strings.TrimSpace(value)
 			}
 		}
 	}
