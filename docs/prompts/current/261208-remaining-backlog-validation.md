@@ -1,0 +1,164 @@
+<!--
+生成元: agree-before-implement スキル
+文書種別: 確認記録 (validation)
+最終更新日時: 2026-12-08 08:14:15 JST
+最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
+稼働 OS: Linux (WSL)
+上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-design.md` (最終仕様)。いずれも削除されている場合があります。
+再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書は、案件 `remaining-backlog` の実機の確認の結果の記録です。進行位置は、全体管理文書の作業 WBS で確認します。
+-->
+
+# 261208 残課題の続き 確認記録
+
+ファイル名: `261208-remaining-backlog-validation.md`
+
+この文書は、実機の確認の環境、手順、結果を記録します。正本の文書には、ここから結論だけを反映します。
+
+## 1. BL-051 インストーラー版の PowerShell 7 での Codex のサンドボックス
+
+### 1.1 環境
+
+- ホスト: Windows 11 Pro for Workstations。Hyper-V の仮想マシン `test-bed` (第 2 世代、プロセッサ 36、メモリ 8[GB])。
+- ゲスト: Windows 11 Enterprise 10.0.26300.9974。ユーザー `test-bed` (管理者)。接続は SSH (OpenSSH Server、既定のシェルは `cmd`)。WSL からホストの中継を経由します。
+- 作業の前のチェックポイント: `before-remaining-backlog-bl051` (2026-12-08 6:56:29)。
+- 作業の前のゲストの状態: PowerShell 7 なし (Store 版の Appx なし、`C:\Program Files\PowerShell` なし)、Node.js なし、Codex なし。`PATH` に `%LOCALAPPDATA%\Microsoft\WindowsApps` を含みますが、`pwsh` の実行エイリアスはありません。
+- 入れたもの: PowerShell 7.6.10 (MSI、`PowerShell-7.6.10-win-x64.msi`、`ADD_PATH=1`)、Node.js v26.14.0 (MSI)、Codex 0.174.0 (`npm install -g @openai/codex@0.174.0`)。公開されている最新の安定版の PowerShell は 7.7.0 ですが、MSI を配布していない (zip と msixbundle だけ) ため、MSI を配布している最新の安定版 7.6.10 を使いました。
+- `where pwsh`: `C:\Program Files\PowerShell\7\pwsh.exe` だけ。
+- Codex のログイン: `codex login --device-auth`。承認は利用者が行いました。
+
+### 1.2 実行 1 (ゲストの Codex の既定の設定)
+
+- コマンド: 作業フォルダー `C:\bl051\work` で、`codex exec --skip-git-repo-check -s <read-only または workspace-write> "Run the shell command hostname and reply with its exact output only."` を 3 回ずつ。
+- 結果: 6 回とも、Codex は `"C:\Program Files\PowerShell\7\pwsh.exe" -Command hostname` を実行しようとし、許可の要求が拒否されて (`client approval request failed`、`Rejected("approval request failed")`) 実行されませんでした。ゲストの Codex の許可の方針は既定の `on-request` で、`codex exec` は許可の要求をすぐに拒否します。
+- 評価: 許可の方針による失敗で、サンドボックスの中での起動の可否は分かりません。
+
+### 1.3 実行 2 (ホストと同じ許可とサンドボックスの設定)
+
+- ホストの Codex の設定 (`~/.codex/config.toml`) は、`approval_policy = "never"` と `[windows] sandbox = "unelevated"` です。過去の Store 版での確認は、この設定の下で行われました。ゲストの設定ファイルは変えず、起動の指定で同じ設定を与えました。
+- コマンド: `codex exec --skip-git-repo-check -s <read-only または workspace-write> -c approval_policy=never -c windows.sandbox=unelevated "<同じ指示>"` を 3 回ずつ。
+- 結果: 6 回とも、同じ経過でした。
+    1. `"C:\Program Files\PowerShell\7\pwsh.exe" -Command hostname` が、終了コード -1073741502 (0xC0000142、`STATUS_DLL_INIT_FAILED`) で失敗 (0[ms])。
+    2. 同じコマンド (`workspace-write` の一部は `-NoProfile` 付き) が、同じ終了コードで失敗。
+    3. Codex が `"C:\WINDOWS\system32\cmd.exe" /c hostname` に切り替え、成功 (`DESKTOP-7OL5R8O`)。
+- `CreateProcessAsUserW failed: 5` (Store 版の現象) は、一度も出ませんでした。
+
+### 1.4 実行 3 (切り分け)
+
+- `PATH` から `C:\Program Files\PowerShell\7` を外して (Windows PowerShell 5.1 で包まれることを期待して)、`read-only` と `workspace-write` で 1 回ずつ実行しました。
+- 結果: Codex は、`PATH` になくても `C:\Program Files\PowerShell\7\pwsh.exe` を使い、実行 2 と同じ経過 (0xC0000142 で 2 回失敗、`cmd.exe` で成功) でした。この方法では、Windows PowerShell 5.1 との比較はできませんでした。
+
+### 1.5 実行 4 (デスクトップのセッション)
+
+- 方法: ユーザー test-bed がサインインしているデスクトップのセッション (セッション ID 2、Active) の中で実行するため、SSH からタスク スケジューラーに一時的なタスク (`schtasks /Create /IT /RU test-bed`) を作り、すぐに実行しました。確認の後にタスクを消しました ([Q-033](261208-remaining-backlog-discussion.md#q-033-bl-051-のデスクトップのセッションでの確認))。
+- コマンド: 実行 2 と同じ (`-c approval_policy=never -c windows.sandbox=unelevated`、`read-only` と `workspace-write` で各 3 回)。`where pwsh` は `C:\Program Files\PowerShell\7\pwsh.exe` だけです。
+- 結果: 6 回とも、最初のコマンド `"C:\Program Files\PowerShell\7\pwsh.exe" -Command hostname` が成功しました (`DESKTOP-7OL5R8O`、396–1027[ms])。失敗と、`cmd.exe` への切り替えはありませんでした。`CreateProcessAsUserW failed: 5` も出ませんでした。
+
+### 1.6 実行 5 (同じ仮想マシンでの Store 版との比較)
+
+利用者の指示で、Store 版とインストーラー版の違いを、同じ仮想マシンで比べました (調査は Fable に依頼し、出力を確認しました)。
+
+- 追加したもの: Store 版の PowerShell 7.7.0 (最初は公式の msixbundle、その後 `winget --source msstore` で入れ直し)。インストーラー版 7.6.10 と並べて入れました。実行エイリアス `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe` があります。
+- 方法: Codex の利用上限に達したため、モデルを使わない `codex sandbox <-c ...> -- <pwsh> -NoProfile -Command "hostname; $PSHOME"` で比べました。シェルの指定は 3 通り (Store 版のエイリアス、Store 版の実体 `C:\Program Files\WindowsApps\Microsoft.PowerShell_7.7.0.0_x64__8wekyb3d8bbwe\pwsh.exe`、インストーラー版) です。起動元は、デスクトップのセッション (タスク スケジューラー。整合性レベルが中と高) と SSH です。
+- 結果:
+
+| 起動元 | `windows.sandbox` | Store 版のエイリアス | Store 版の実体 | インストーラー版 |
+|---|---|---|---|---|
+| デスクトップ (中) | `unelevated` | 9 回中 9 回成功 | 9 回中 9 回成功 | 9 回中 9 回成功 |
+| デスクトップ (高) | `unelevated` | 3 回中 3 回成功 | 3 回中 3 回成功 | 3 回中 3 回成功 |
+| デスクトップ (中) | 指定なし | 6 回中 6 回成功 | 6 回中 6 回成功 | 6 回中 6 回成功 |
+| デスクトップ (高) | `elevated` | 0 回 (`CreateProcessAsUserW failed: 5`) | 0 回 (同左) | 3 回中 3 回成功 |
+| デスクトップ (中) | `elevated` | 0 回 (`CreateProcessAsUserW failed: 1920`) | 0 回 (`CreateProcessAsUserW failed: 5`) | 3 回中 3 回成功 |
+| SSH | `unelevated` | 0 回 (0xC0000142) | 0 回 (0xC0000142) | 0 回 (0xC0000142) |
+| SSH | `elevated` | 判定できず | 判定できず | 判定できず |
+
+- 補足:
+    - すべての条件で、サンドボックスの中からの `C:\bl051` への書き込みは拒否されました (サンドボックスは効いています)。
+    - 利用上限の前に、`codex exec` (デスクトップ、`unelevated`、`where pwsh` はエイリアスだけ) で、`"C:\Users\test-bed\AppData\Local\Microsoft\WindowsApps\pwsh.exe" -Command hostname` が `read-only` 3 回中 3 回、`workspace-write` 1 回中 1 回成功しました。Codex はエイリアスのパスをそのまま実行します。
+    - SSH と `elevated` の組み合わせは、`timed out after 15000ms connecting runner pipe-in` の後に止まり、判定できませんでした。
+    - `elevated` の失敗の文言は `windows sandbox failed: runner failed during SpawnChild: CreateProcessAsUserW failed: 5` です。ホストの記録の文言は `Failed to create unified exec process: CreateProcessAsUserW failed: 5` で、同じ経路かは確かめていません。
+- ゲストに加えた変更 (チェックポイントへの復元で消えます): Store 版の PowerShell 7.7.0、`elevated` のサンドボックスの準備 (ローカル ユーザー `CodexSandboxOffline` と `CodexSandboxOnline`、ファイアウォールの規則 `codex_sandbox_offline_block_*` 4 件、`~\.codex\.sandbox*`、関連する ACL)、`C:\bl051` の下のファイル。作ったタスクはすべて消しました。
+
+### 1.7 実行 6 (ホストでの切り分け、途中)
+
+利用者の許可を受け、watercooler-sub-Win がホストで実行しました。
+
+- 試す前の状態: Codex 0.174.0。`pwsh` は Store 版だけ (`%LOCALAPPDATA%\Microsoft\WindowsApps\Microsoft.PowerShell_8wekyb3d8bbwe\pwsh.exe` と `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`)。サンドボックス用のローカル ユーザー `CodexSandboxOffline` と `CodexSandboxOnline` がすでにあります (有効)。ファイアウォールの規則 `codex_sandbox*` はありません。`~\.codex` に `.sandbox`、`.sandbox-bin`、`.sandbox-secrets`、`.sandbox_migration` があります。設定は `[windows] sandbox = "unelevated"`。起動元はデスクトップのコンソールのセッション (整合性レベルは中、昇格なし)。
+- `unelevated`: `codex sandbox -c windows.sandbox=unelevated -- "%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe" -NoProfile -Command "hostname; $PSHOME"` (作業フォルダーは `%TEMP%\bl051-host`) は、終了コード 1 で失敗しました。文言は `windows sandbox failed: CreateProcessAsUserW failed: 5 (アクセスが拒否されました。) | ... | env_u16_len=9711 | si_flags=256 | creation_flags=134743040` です。
+- 仮想マシンの同じ条件 (デスクトップ、整合性レベルは中、`unelevated`、Store 版のエイリアス) では成功していて、結果が異なります。
+- `elevated`: 未実施 (watercooler-sub-Win が、そのセッションの利用者の確認を待っています)。
+- 追加の試行 (利用者が承認。すべて `unelevated`、作業フォルダーは同じ):
+    - A1: Windows PowerShell 5.1 (`C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`) は、サンドボックスの中で起動しました (`$PSHOME` を表示、終了コード 0)。`hostname` は `PATH` の先にある Git for Windows の `usr\bin\hostname.exe` が選ばれ、`couldn't create signal pipe, Win32 error 5` で失敗しました。
+    - A2: `cmd.exe /c hostname` は、`cmd.exe` は起動し、`hostname` は A1 と同じ Git の `hostname.exe` で失敗しました (終了コード 0xC0000142)。
+    - B: Store 版の実体のパス (`C:\Program Files\WindowsApps\Microsoft.PowerShell_7.7.0.0_x64__8wekyb3d8bbwe\pwsh.exe`) を直接指定しても、`CreateProcessAsUserW failed: 5` で失敗しました。
+    - C: `PATH` を System32 などだけにし、`PSModulePath` を空にしても (`env_u16_len` は 9711 から 6816)、Store 版のエイリアスは `CreateProcessAsUserW failed: 5` で失敗しました。
+    - 試行の後も、サンドボックス用のユーザー、ファイアウォールの規則、状態ファイル、設定は変わっていません。
+- ホストでは、サンドボックス自体は動き、Store 版の `pwsh` だけが (エイリアスでも実体でも、環境を絞っても) 起動できません。
+- ACL の比較 (読み取りだけ): Store 版のパッケージのフォルダーとその `pwsh.exe` の ACL は、ホストと仮想マシンで同じです。パッケージは、どちらも 7.7.0.0、署名は Store、開発者モードではありません。エイリアスの ACL は、仮想マシンにだけ `CodexSandboxUsers` (読み取りと実行、継承) があります。これは `elevated` の準備で付いたもので、付く前の仮想マシンでも `unelevated` は成功していたため、差の原因ではありません。
+
+### 1.8 実行 7 (起動元のパッケージ ID、仮想マシン)
+
+Fable に追加の調査を依頼しました。デスクトップのセッション (整合性レベルは中)、`codex sandbox -c windows.sandbox=unelevated -- <シェル> -NoProfile -Command hostname`、各 2 回。`GetCurrentPackageFullName` の戻り値で、Codex の起動元がパッケージ ID を持つか (122) 持たないか (15700) を確かめました。
+
+| Codex の起動元 (親) | パッケージ ID | Store 版のエイリアス | Store 版の実体 | インストーラー版 | Windows PowerShell 5.1 |
+|---|---|---|---|---|---|
+| Store 版の `pwsh` | あり | 2 回とも失敗 (`CreateProcessAsUserW failed: 5`) | 2 回とも失敗 (`CreateProcessAsUserW failed: -1073283067`) | 2 回とも成功 | 2 回とも成功 |
+| インストーラー版の `pwsh` | なし | 2 回とも成功 | 2 回とも成功 | 2 回とも成功 | 2 回とも成功 |
+| Windows PowerShell 5.1 | なし | 2 回とも成功 | 2 回とも成功 | 2 回とも成功 | 2 回とも成功 |
+
+- 起動元が Store 版の `pwsh` のときの文言は `windows sandbox failed: CreateProcessAsUserW failed: 5 | cwd=... | cmd=...` で、ホストと同じく `runner failed during SpawnChild` が付きません。間に `cmd /c` を挟んでも、パッケージ ID は引き継がれます。
+- 実体のパスの結果は、ホスト (エラー 5) と仮想マシン (0xC0070005) で異なります。理由は確かめていません。
+- `unelevated` が足す ACL は作業フォルダーだけで、`WindowsApps` には何も足しません。古いサンドボックスの状態も原因ではありません (`elevated` の準備の後でも、起動元にパッケージ ID がなければ成功します)。
+- ゲストに加えた変更: `C:\bl051` の下のファイル。タスクは消しました。
+
+- ホストの確認 (読み取りだけ、watercooler-sub-Win が `codex sandbox` を実行したのと同じシェル): `GetCurrentPackageFullName` は 122 (パッケージ ID あり)。親のプロセスは、上から VS Code (`Code.exe`) → Store 版の `pwsh` (統合ターミナル) → Claude Code (npm 版の `claude.exe`) → `cmd.exe` → Store 版の `pwsh` です。Claude Code の起動元のシェルの時点で、Store 版のパッケージの子孫です。過去のホストの確認も、同じ構成のエージェントが Codex を起動していました。
+
+- ホストの `elevated` (利用者が watercooler-sub-Win のセッションで直接許可。パッケージ ID を持つ同じシェルから): `windows sandbox failed: CreateProcessWithLogonW failed: 267` (ERROR_DIRECTORY) を出し、2 分で終わらず打ち切りました。作業フォルダー (`%TEMP%` の下) がサンドボックス用のユーザーから使えないための失敗とみられ、Store 版の現象の判定には使えません。試行の後も、サンドボックス用のユーザー、ファイアウォールの規則、状態ファイル、設定は変わっていません。試行の終わりごろに、持ち主が tetsuo の `Setup.exe` が 3 つ起動し、2 つが残っています (関係は不明。止めていません)。
+
+### 1.9 評価
+
+- 失敗の条件は、サンドボックスの中のシェルが Store 版の PowerShell 7 (エイリアスでも実体でも) で、次のどちらかの場合です。
+    1. Codex の起動元のプロセスがパッケージ ID を持つ (Store 版の `pwsh` の中で Codex を起動した場合。VS Code の統合ターミナルが Store 版の `pwsh` の場合も含みます)。`unelevated` でも失敗します。仮想マシンで再現し、ホストの過去の失敗もこの条件でした。
+    2. サンドボックスの方式が `elevated`。仮想マシンでは起動元によらず失敗しました (ホストでは、作業フォルダーの別の問題で判定できませんでした)。
+- インストーラー版の PowerShell 7 と Windows PowerShell 5.1 は、どの条件でも (デスクトップのセッションなら) 起動できました。
+- SSH のセッションの 0xC0000142 は、Store 版かインストーラー版かに関係のない、デスクトップのないセッションによる別の現象です。
+- 過去の回避策 (`PATH` から `WindowsApps` を外す) が効いたのは、サンドボックスの中のシェルが Windows PowerShell 5.1 に変わったためです。
+- 未検証: モデルを使う `codex exec` での、パッケージ ID ありと `elevated` の文言 (利用上限のため、`codex sandbox` で確かめました)。Store 版の `pwsh` 以外のパッケージのアプリを起動元にした場合。
+
+### 1.10 報告の文面の案 (Codex、新規)
+
+前の文面 (`docs/prompts/past/261205-windows-joint-backlog-validation.md` の 21.1) を置き換えます。送信はしません (残課題に残します)。
+
+````text
+Title: Windows sandbox: Store PowerShell 7 cannot be started (CreateProcessAsUserW failed: 5) when Codex runs inside a packaged app, or with windows.sandbox=elevated
+
+Environment
+- Windows 11 build 26300, x64 (Pro for Workstations host, and a clean Enterprise VM)
+- Codex CLI 0.174.0 (first seen with 0.171.0 / 0.172.0)
+- PowerShell 7.7.0 from the Microsoft Store; for comparison PowerShell 7.6.10 from the MSI
+
+What happens
+Under the sandbox, Codex runs shell commands through the first pwsh on PATH. When that pwsh is the Store PowerShell 7 (the app execution alias or the real path under C:\Program Files\WindowsApps), it cannot be started in either of these cases, and every command fails:
+1. Codex itself runs with a package identity, i.e. it was started from a packaged app such as the Store PowerShell 7 (for example in a VS Code terminal whose shell is the Store pwsh). This happens with windows.sandbox=unelevated:
+   windows sandbox failed: CreateProcessAsUserW failed: 5 (Access is denied.)
+2. windows.sandbox=elevated, whatever started Codex:
+   windows sandbox failed: runner failed during SpawnChild: CreateProcessAsUserW failed: 5
+Started from a shell without a package identity (Windows PowerShell 5.1, cmd, or the MSI pwsh) with windows.sandbox=unelevated, the Store pwsh works.
+
+Steps to reproduce (clean VM, interactive desktop session)
+1. Install PowerShell 7 from the Microsoft Store.
+2. Open the Store pwsh, and from it run:
+   codex sandbox -c windows.sandbox=unelevated -- "%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe" -NoProfile -Command hostname
+3. It fails with CreateProcessAsUserW failed: 5. Run the same command from Windows PowerShell 5.1: it succeeds.
+
+Results (2 to 9 runs per cell; all failures were consistent)
+| Codex started from | windows.sandbox | Store pwsh | MSI pwsh | Windows PowerShell 5.1 |
+| Store pwsh (has package identity) | unelevated | fails (error 5) | works | works |
+| MSI pwsh / Windows PowerShell 5.1 (no package identity) | unelevated | works | works | works |
+| any, interactive desktop | elevated | fails (error 5, or 1920 for the alias at medium IL) | works | - |
+
+Expected
+The sandbox can start the Store pwsh in these cases, or Codex falls back to another shell (as it already does for some failures, by retrying with cmd.exe), or lets the user choose the shell.
+
+Workaround
+Start Codex from a shell that is not a packaged app (Windows PowerShell 5.1 or cmd), install PowerShell 7 with the MSI, or remove the WindowsApps entries from PATH for the Codex process so that Windows PowerShell 5.1 is used.
+````
