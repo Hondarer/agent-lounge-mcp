@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 20:00:49 JST
+最終更新日時: 2026-12-08 20:09:56 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
@@ -21,7 +21,7 @@
 
 検討用 Markdown の版: 3
 
-状態: 検討中
+状態: 作業中
 
 ## 作業 WBS と進捗管理
 
@@ -37,25 +37,25 @@
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認 (Q-001 から Q-012 はすべて解決済み)
     - ✅ 2.2. 方針・前提条件の合意確定 (LADR-001 から LADR-006 が、解決済みの Q の回答と利用者の指示に一致することを確認)
-- 🔄 3. 最終決定事項 (最終仕様) の作成と承認の受付
+- ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
     - ✅ 3.1. `261208-proxy-harness-followup-design.md` の作成 (項目ごとの章と受入条件。対策元 `261208-remaining-backlog-backlog.md` へ確定方針・状態を反映)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (`verify.py run` の既存のオプション、自己試験の構成、前の案件の手での確認の 16 項目と照合)
-    - 🔄 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
-    - ⏸️ 4.1. 未検証の行 (最終仕様の 7 章)
-        - ⏸️ 4.1.1. WSL の確認 (`cli-without-mcp.md` の終了コードの行、`user-guide.md` の即時終了の行) と、arm64 の行の書き換え
-        - ⏸️ 4.1.2. 文書の更新 (`docs/ja/`、`docs/en/`)、コミット、プッシュ、CI の確認
+    - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (利用者の「承認」)
+- 🔄 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
+    - 🔄 4.1. 未検証の行 (最終仕様の 7 章)
+        - ✅ 4.1.1. WSL の確認 (`cli-without-mcp.md` の終了コードの行、`user-guide.md` の即時終了の行) と、arm64 の行の書き換え (確認記録の 1 章)
+        - 🔄 4.1.2. 文書の更新 (`docs/ja/`、`docs/en/`)、コミット、プッシュ、CI の確認 ← **CURRENT**
     - ⏸️ 4.2. BL-066 と BL-030 の一部 (最終仕様の 3 章)
         - ⏸️ 4.2.1. nginx (podman) とサーバーの準備、WSL からの P1 から P8
         - ⏸️ 4.2.2. Windows のホストからの接続 (watercooler-sub-Win)
         - ⏸️ 4.2.3. 片付け、文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-066、BL-030 を更新)
-    - ⏸️ 4.3. BL-067 (最終仕様の 4 章。watercooler-sub-Win)
-        - ⏸️ 4.3.1. watercooler-sub-Win への依頼と結果の受領
+    - 🔄 4.3. BL-067 (最終仕様の 4 章。watercooler-sub-Win)
+        - 🔄 4.3.1. watercooler-sub-Win への依頼と結果の受領 (依頼済み)
         - ⏸️ 4.3.2. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-067 を更新)
-    - ⏸️ 4.4. 基盤の変更 (最終仕様の 5 章と 6 章。Grok が実装、このセッションと Fable がレビュー)
-        - ⏸️ 4.4.1. `ready_settle` と Codex の定義、偽の CLI の自己試験 (5.2、5.3)
-        - ⏸️ 4.4.2. `model_args` と `verify.py run --model` (5.5)
-        - ⏸️ 4.4.3. `--stack-after` と `stack.txt`、走査の上限 (6.1、6.2)
+    - 🔄 4.4. 基盤の変更 (最終仕様の 5 章と 6 章。Grok が実装、このセッションと Fable がレビュー)
+        - 🔄 4.4.1. `ready_settle` と Codex の定義、偽の CLI の自己試験 (5.2、5.3) (Grok が実施中)
+        - 🔄 4.4.2. `model_args` と `verify.py run --model` (5.5) (Grok が実施中)
+        - 🔄 4.4.3. `--stack-after` と `stack.txt`、走査の上限 (6.1、6.2) (Grok が実施中)
         - ⏸️ 4.4.4. Fable のレビューと指摘の修正、自己試験の全件 (Linux)
         - ⏸️ 4.4.5. 信頼の指定を外した Codex の確認 (Linux)
         - ⏸️ 4.4.6. Windows の確認 (自己試験、信頼の指定を外した Codex、6 つの CLI のシナリオ 1。watercooler-sub-Win)
@@ -114,7 +114,7 @@
 
 検討用 Markdown の合意版 (第 1 ゲート): 版 3
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認 (承認を依頼中)
+最終仕様 (design.md) の合意版 (第 2 ゲート): 2026-12-08 20:07 時点の `261208-proxy-harness-followup-design.md` (利用者の「承認」)
 
 更新予定の成果物: 最終仕様の 1 章の表と 9 章 (`docs/ja/` と `docs/en/` の `user-guide.md`、`cli-without-mcp.md`、`interactive-verification.md`、`scripts/interactive/harness/agents.py`、`scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`、`scripts/interactive/tests/`)
 
@@ -131,6 +131,8 @@
 | 2026-12-08 19:57 | 実現性の事前調査 | ルートレスの podman の nginx (`--network host`) で接続元が保たれることを、セッション用の一時フォルダーで確認 |
 | 2026-12-08 19:58 | 第 1 ゲートの通過 | 未解決の Q と観点がないことを確認し、最終仕様の作成に着手 |
 | 2026-12-08 20:00 | 最終仕様の作成 | `261208-proxy-harness-followup-design.md` を作成し、作業 WBS の 4 を最終仕様の章に合わせて見直し。第 2 ゲートの承認を依頼 |
+| 2026-12-08 20:07 | 第 2 ゲートの承認 | 利用者が最終仕様を承認 (「承認」)。作業に着手 |
+| 2026-12-08 20:09 | 作業の並行 | 基盤の変更 (4.4.1 から 4.4.3) を Grok に、BL-067 (4.3.1) を watercooler-sub-Win に依頼。Grok 1.0.104 では `-p` と `--prompt-file` を併用できないため、`--prompt-file` だけで起動 |
 
 ## 反映と検証の記録
 
