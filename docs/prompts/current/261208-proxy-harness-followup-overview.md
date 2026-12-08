@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 20:22:46 JST
+最終更新日時: 2026-12-08 20:24:39 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
@@ -49,14 +49,14 @@
         - 🔄 4.2.1. nginx (podman) とサーバーの準備、WSL からの P1 から P8 (P1 から P3、P5 は期待どおり。P4 の結果を受けて LADR-007 で nginx の例を上書きの形に変更。新しい例で P4 から P8 を実施) ← **CURRENT**
         - ⏸️ 4.2.2. Windows のホストからの接続 (watercooler-sub-Win)
         - ⏸️ 4.2.3. 片付け、文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-066、BL-030 を更新)
-    - 🚫 4.3. BL-067 (最終仕様の 4 章。watercooler-sub-Win)
+    - 🔄 4.3. BL-067 (最終仕様の 4 章。watercooler-sub-Win)
         - ✅ 4.3.1. watercooler-sub-Win への依頼と結果の受領 (確認記録の 3 章)
-        - 🚫 4.3.1a. 一覧の表示を列をそろえた形に変える (`cmd/agents-watercooler-mcp/`、自動テスト、リファレンス。LADR-008。範囲を [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) で確認中)
-        - 🚫 4.3.2. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-067 を更新) (一覧のコマンドの範囲を [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) で確認中)
-    - 🔄 4.4. 基盤の変更 (最終仕様の 5 章と 6 章。Grok が実装、このセッションと Fable がレビュー)
-        - 🔄 4.4.1. `ready_settle` と Codex の定義、偽の CLI の自己試験 (5.2、5.3) (Grok が実施中)
-        - 🔄 4.4.2. `model_args` と `verify.py run --model` (5.5) (Grok が実施中)
-        - 🔄 4.4.3. `--stack-after` と `stack.txt`、走査の上限 (6.1、6.2) (Grok が実施中)
+        - ⏸️ 4.3.1a. 4 つの一覧のコマンドの表示を列をそろえた形に変える (`cmd/agents-watercooler-mcp/`、自動テスト、リファレンス、基盤の `session list` の読み方。LADR-008)
+        - ⏸️ 4.3.2. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-067 を更新)
+    - 🔄 4.4. 基盤の変更 (最終仕様の 5 章と 6 章。Grok の途中までの実装をこのセッションが引き継ぐ。Fable がレビュー)
+        - 🔄 4.4.1. `ready_settle` と Codex の定義、偽の CLI の自己試験 (5.2、5.3) (Grok が途中まで実装。このセッションが引き継ぐ)
+        - 🔄 4.4.2. `model_args` と `verify.py run --model` (5.5) (Grok が途中まで実装。このセッションが引き継ぐ)
+        - 🔄 4.4.3. `--stack-after` と `stack.txt`、走査の上限 (6.1、6.2) (Grok が途中まで実装。このセッションが引き継ぐ)
         - ⏸️ 4.4.4. Fable のレビューと指摘の修正、自己試験の全件 (Linux)
         - ⏸️ 4.4.5. 信頼の指定を外した Codex の確認 (Linux)
         - ⏸️ 4.4.6. Windows の確認 (自己試験、信頼の指定を外した Codex、6 つの CLI のシナリオ 1。watercooler-sub-Win)
@@ -110,7 +110,7 @@
 | [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | Codex と agy を確かめる対象として動かすか | 解決済み | Q-001、Q-009 | LADR-006 |
 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) | プロキシと同じマシンからの接続元の偽装 (BL-066) | 解決済み | なし | LADR-007 |
 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | user list の列のそろい (BL-067) | 解決済み | Q-015 | LADR-008 |
-| [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) | 列をそろえる一覧のコマンドの範囲 | 未回答 | Q-014 | 未反映 |
+| [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) | 列をそろえる一覧のコマンドの範囲 | 解決済み | Q-014 | LADR-008 |
 
 ## 対象成果物と合意版
 
@@ -139,6 +139,8 @@
 | 2026-12-08 20:09 | 作業の並行 | 基盤の変更 (4.4.1 から 4.4.3) を Grok に、BL-067 (4.3.1) を watercooler-sub-Win に依頼。Grok 1.0.104 では `-p` と `--prompt-file` を併用できないため、`--prompt-file` だけで起動 |
 | 2026-12-08 20:12 | 作業の停止 | 4.1 のコミット 30b35c7 をプッシュ。BL-067 の結果を受領 (16 項目は WSL と一致、確認 C の列のずれ)。P4 で期待と違う結果。最終仕様の 1 章に従い作業を止め、Q-013、Q-014 を追加 (版 4) |
 | 2026-12-08 20:21 | Q-013、Q-014 の回答 | Q-013 は A (LADR-007)、Q-014 は B (LADR-008)。Q-014 の範囲を確かめる Q-015 を追加 (版 5)。BL-066 の確認を再開 |
+| 2026-12-08 20:23 | Q-015 の回答 | B (4 つの一覧のコマンドすべて)。LADR-008 に反映 |
+| 2026-12-08 20:24 | Grok の取りやめ | 利用者の指示 (利用の上限が近い) で Grok を止め、LADR-006 を変更。途中までの基盤の変更 (6 ファイル) をこのセッションが引き継ぐ |
 
 ## 反映と検証の記録
 

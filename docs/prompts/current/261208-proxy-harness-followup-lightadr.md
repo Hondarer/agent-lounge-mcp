@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-08 20:22:46 JST
+最終更新日時: 2026-12-08 20:24:39 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -23,7 +23,7 @@
 | [LADR-005](#ladr-005-残課題にない未検証の行) | 残課題にない未検証の行 | 2026-12-08 | [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い)、[Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) |
 | [LADR-006](#ladr-006-作業の進め方) | 作業の進め方 | 2026-12-08 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)、[Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) |
 | [LADR-007](#ladr-007-nginx-の例と接続元の偽装) | nginx の例と接続元の偽装 | 2026-12-08 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) |
-| [LADR-008](#ladr-008-一覧のコマンドの表示) | 一覧のコマンドの表示 | 2026-12-08 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) |
+| [LADR-008](#ladr-008-一覧のコマンドの表示) | 一覧のコマンドの表示 | 2026-12-08 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲)、[Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) |
 
 ## LADR-001 案件の立案と開始
 
@@ -180,7 +180,7 @@ BL-035 の (3)、(13)、(17) は、対処の条件が起きないまま、複数
 
 ### 決定
 
-- 作業の担い手には Codex と agy を使わず、Grok と Kiro CLI を優先します。このセッションが管理とレビューを行い、複雑な変更は Fable がレビューします。
+- 作業の担い手には Codex と agy を使いません。Grok は、利用の上限が近いため使いません。Kiro CLI を優先し、このセッションも作業を行います。このセッションが管理とレビューを行い、複雑な変更は Fable がレビューします。
 - Codex と agy は、確かめる対象としてだけ、必要な回数を動かします。agy を動かすときは、モデル `claude-sonnet-5-5-medium` を指定します。
 - 最終仕様は 1 回で承認を受け、承認の後は項目ごとにコミットして main にプッシュし、CI を確かめます。Windows の側の作業は watercooler-sub-Win が行い、このセッションが結果を記録します。
 
@@ -190,6 +190,7 @@ BL-035 の (3)、(13)、(17) は、対処の条件が起きないまま、複数
 | --- | --- | --- | --- | --- |
 | 2026-12-08 19:51 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) | B: 変える | 「codex, agy は利用せず、grok, kiro-cli を優先利用する。」 | 新規に決定 (担い手)。確かめる対象としての扱いは Q-012 で確認 |
 | 2026-12-08 19:56 | [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | A: 確かめる対象としては、必要な回数だけ動かす | 「確かめの際は、agy は claude-sonnet-5-5-medium を利用すること。」 | 決定を補足 (確かめる対象と agy のモデル) |
+| 2026-12-08 20:24 | 会話での指示 | - | 「コーディングにgrokを利用するのをやめます。リミットが近いため。」 | 決定を変更 (Grok を担い手から外す。作業中だった基盤の変更を止め、途中までの変更をこのセッションが引き継ぐ) |
 
 ## LADR-007 nginx の例と接続元の偽装
 
@@ -235,10 +236,12 @@ BL-067 の Windows の確認で、`user list` の表示がタブ区切りのた�
 
 ### 決定
 
-- `user list` の表示を、列をそろえた形 (`text/tabwriter`) に変え、リファレンスの記載を変えます。ほかの一覧のコマンドの扱いは、Q-015 で確認中です。
+- 管理コマンドの 4 つの一覧 (`user list`、`session list`、`memory list`、`message list`) の表示を、列をそろえた形 (`text/tabwriter`、列の間は 2 つ以上の空白) に変え、リファレンスの記載を変えます。
+- 検証の基盤の `session list` の読み方を、空白で分ける形に直します。
 
 ### 経緯
 
 | 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
 | --- | --- | --- | --- | --- |
 | 2026-12-08 20:21 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | B: 列をそろえた表示に変える | なし | 新規に決定 |
+| 2026-12-08 20:23 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) | B: 4 つの一覧のコマンドすべてを変える | なし | 決定を補足 (範囲) |
