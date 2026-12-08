@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-08 19:53:42 JST
+最終更新日時: 2026-12-08 19:58:32 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -19,6 +19,9 @@
 | [LADR-001](#ladr-001-案件の立案と開始) | 案件の立案と開始 | 2026-12-08 | 対話での指示 |
 | [LADR-002](#ladr-002-この案件で扱う項目と残す項目) | この案件で扱う項目と残す項目 | 2026-12-08 | [Q-001](261208-proxy-harness-followup-discussion.md#q-001-この案件で扱う項目)、[Q-002](261208-proxy-harness-followup-discussion.md#q-002-物理的に別のマシンからの接続の扱い)、[Q-006](261208-proxy-harness-followup-discussion.md#q-006-wsl-ではない-linux-での確認の扱い) |
 | [LADR-003](#ladr-003-開発元への報告) | 開発元への報告 | 2026-12-08 | [Q-003](261208-proxy-harness-followup-discussion.md#q-003-codex-の開発元への報告-bl-051)、[Q-004](261208-proxy-harness-followup-discussion.md#q-004-copilot-cli-の開発元への報告-bl-055)、[Q-005](261208-proxy-harness-followup-discussion.md#q-005-agy-の開発元への報告-bl-040) |
+| [LADR-004](#ladr-004-再発を待つ基盤の課題) | 再発を待つ基盤の課題 | 2026-12-08 | [Q-007](261208-proxy-harness-followup-discussion.md#q-007-再発を待つ基盤の課題の扱い)、[Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) |
+| [LADR-005](#ladr-005-残課題にない未検証の行) | 残課題にない未検証の行 | 2026-12-08 | [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い)、[Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) |
+| [LADR-006](#ladr-006-作業の進め方) | 作業の進め方 | 2026-12-08 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)、[Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) |
 
 ## LADR-001 案件の立案と開始
 
@@ -103,3 +106,85 @@ Codex (BL-051)、Copilot CLI (BL-055)、agy (BL-040) の開発元への報告の
 | 2026-12-08 19:51 | [Q-003](261208-proxy-harness-followup-discussion.md#q-003-codex-の開発元への報告-bl-051) | C: 送らないと決め、残課題から外す | なし | 新規に決定 (BL-051) |
 | 2026-12-08 19:51 | [Q-004](261208-proxy-harness-followup-discussion.md#q-004-copilot-cli-の開発元への報告-bl-055) | C: 送らないと決め、残課題から外す | なし | 決定を補足 (BL-055) |
 | 2026-12-08 19:51 | [Q-005](261208-proxy-harness-followup-discussion.md#q-005-agy-の開発元への報告-bl-040) | A: 送らないと決め、残課題から外す | なし | 決定を補足 (BL-040) |
+
+## LADR-004 再発を待つ基盤の課題
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-08
+
+### 背景と課題
+
+BL-035 の (3)、(13)、(17) は、対処の条件が起きないまま、複数の案件で転記だけが続いていました。
+
+### 得られた事実
+
+- (3) 端末の画面の再現の相違は、合成出力でいつでも再現する。文書の検証済みの範囲 (`docs/ja/interactive-verification.md` の 237 行、制限あり) と制限事項 (同 273 行) に書いてある。
+- (13) Windows の Copilot CLI のシナリオ 5 の `unverified` は 1 回だけで、再発していない。文書に記載はない。
+- (17) 読み取りだけのコマンドで許可の画面が続く場面は、実機で起きていない。文書には観測の結果 (同 225 行) と再応答の仕様 (同 262 行) がある。
+
+### 決定
+
+- 3 件を残課題から外し、再発したら新しい課題として起こします。
+- (3) の文書の記載は、再現する既知の制約として残します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-08 19:51 | [Q-007](261208-proxy-harness-followup-discussion.md#q-007-再発を待つ基盤の課題の扱い) | C: その他 | 「再発しない不具合の記録自体、正版ドキュメントには残さず再現していないなら案件クローズで再発を待てばいいのでは。」 | 新規に決定 (残課題から外して再発を待つ)。文書の記載の扱いは Q-010 で確認 |
+| 2026-12-08 19:56 | [Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) | A: 記載を残す (再現する既知の制約のため) | なし | 決定を補足 ((3) の文書の記載) |
+
+## LADR-005 残課題にない未検証の行
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-08
+
+### 背景と課題
+
+文書の未検証の行のうち、4 行がどの残課題にも対応していませんでした。
+
+### 得られた事実
+
+- `docs/ja/cli-without-mcp.md` の 309 行 (実行ファイルでの終了コードと `--json -`)、`docs/ja/user-guide.md` の 650 行 (終わっていない参加がないときの即時終了)、651 行 (Linux arm64 の実行ファイル)、676 行 (物理的なキーボードでの Ctrl+C。Windows の行の並び)。
+- `AGENTS.md` は、実機のない macOS を - と理由で書くと定めている。
+
+### 決定
+
+- 309 行と 650 行は、この案件で WSL の実行ファイルで確かめます。
+- 676 行は、この案件で利用者に物理的なキーボードでの Ctrl+C の操作を依頼して確かめます。
+- 651 行は、状態を - にし、理由 (arm64 の実機がなく試験の対象外。クロスビルドだけを確かめている) を書きます。残課題は起こしません。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-08 19:51 | [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い) | D: その他 | 「309 行と 650 行をこの案件で確かめ、651は試験対象外でクローズ、676はユーザーに操作を依頼する。」 | 新規に決定。651 行の書き方は Q-011 で確認 |
+| 2026-12-08 19:56 | [Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) | A: 状態を - にし、理由 (実機がなく試験の対象外) を書く | なし | 決定を補足 (651 行の書き方) |
+
+## LADR-006 作業の進め方
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-08
+
+### 背景と課題
+
+前の案件の進め方 (`261208-remaining-backlog-lightadr.md` の LADR-002、LADR-003、LADR-010) を、この案件でも使うかを決める必要がありました。
+
+### 得られた事実
+
+- BL-068 は Codex の画面への基盤の応答の課題で、実機の確認では Codex を動かす。基盤の変更の Windows の回帰 (6 つの CLI のシナリオ 1) は Codex と agy を含む。
+- agy 1.5.26 は `--model` を持ち、`agy models` に `claude-sonnet-5-5-medium` がある (2026-12-08、WSL)。
+- 今の検証の基盤は、モデルの指定を Kiro CLI でだけ使っている。
+
+### 決定
+
+- 作業の担い手には Codex と agy を使わず、Grok と Kiro CLI を優先します。このセッションが管理とレビューを行い、複雑な変更は Fable がレビューします。
+- Codex と agy は、確かめる対象としてだけ、必要な回数を動かします。agy を動かすときは、モデル `claude-sonnet-5-5-medium` を指定します。
+- 最終仕様は 1 回で承認を受け、承認の後は項目ごとにコミットして main にプッシュし、CI を確かめます。Windows の側の作業は watercooler-sub-Win が行い、このセッションが結果を記録します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-08 19:51 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) | B: 変える | 「codex, agy は利用せず、grok, kiro-cli を優先利用する。」 | 新規に決定 (担い手)。確かめる対象としての扱いは Q-012 で確認 |
+| 2026-12-08 19:56 | [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | A: 確かめる対象としては、必要な回数だけ動かす | 「確かめの際は、agy は claude-sonnet-5-5-medium を利用すること。」 | 決定を補足 (確かめる対象と agy のモデル) |

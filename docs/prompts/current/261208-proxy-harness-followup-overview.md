@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 19:53:42 JST
+最終更新日時: 2026-12-08 20:00:49 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
@@ -19,7 +19,7 @@
 
 検討 ID: `proxy-harness-followup`
 
-検討用 Markdown の版: 2
+検討用 Markdown の版: 3
 
 状態: 検討中
 
@@ -29,25 +29,38 @@
 
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
-- 🔄 1. 検討用 Markdown のための情報収集と質問の実施
+- ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 前提条件と要求事項の調査 (Fable による立案と、このセッションによる根拠の確認。対策元 `261208-remaining-backlog-backlog.md` の 10 件の状態を「検討中」へ更新し、継続案件の開始を記録)
     - ✅ 1.2. 課題・論点の抽出と明確化のための確認項目 ([Q-001](261208-proxy-harness-followup-discussion.md#q-001-この案件で扱う項目) から [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)) の作成
-    - 🔄 1.3. Q&A ターンごとのユーザー回答の受付と記録 (JST 日時、Git ユーザー名または発言者) ← **CURRENT**
-    - ⏸️ 1.4. 回答に基づく前提・制約の検証、簡易 ADR への決定事項の反映、WBS の見直し (ルートレスの podman で nginx の接続元を保てるかの事前調査 (セッション用の一時フォルダーでの試行) と、Windows の側の事実の調査 (watercooler-sub-Win) を含む。対策元 `261208-remaining-backlog-backlog.md` へ合意方針や見送り決定を随時反映)
-- ⏸️ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
-    - ⏸️ 2.1. 全論点に対する未解決事項および質問の解消確認
-    - ⏸️ 2.2. 方針・前提条件の合意確定
-- ⏸️ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ⏸️ 3.1. `261208-proxy-harness-followup-design.md` の作成 (項目ごとの章と受入条件。対策元 `261208-remaining-backlog-backlog.md` へ確定方針・状態を反映)
-    - ⏸️ 3.2. 最終仕様における受入条件と整合性の確認
-    - ⏸️ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
-- ⏸️ 4. 承認された最終仕様に従った作業の実施 (Q-001 の回答で見直し済み。Q-010 から Q-012 の回答で更新する)
-    - ⏸️ 4.1. BL-066 と BL-030 の一部: nginx (podman) の構成、接続元の確認 (WSL と Windows から)、待ち受けと中断の確認、片付け
-    - ⏸️ 4.2. BL-067: Windows の実行ファイルでの手での確認 (watercooler-sub-Win)
-    - ⏸️ 4.3. BL-068: `scripts/interactive/harness/agents.py` と自己試験、Linux と Windows の実機
-    - ⏸️ 4.4. BL-054 の一部: 止まったときの証拠と時間の上限 (`scripts/interactive/`) と自己試験
-    - ⏸️ 4.4a. 未検証の行: `cli-without-mcp.md` の 309 行と `user-guide.md` の 650 行 (WSL の実行ファイル)、676 行 (利用者による物理的なキーボードでの Ctrl+C)
-    - ⏸️ 4.5. 文書の更新 (`docs/ja/` を先に、同じコミットで `docs/en/`)、`go vet ./...`、`go test ./...`、基盤の自己試験、コミット、プッシュ、CI の確認 (対策元の該当項目を随時更新)
+    - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (JST 日時、Git ユーザー名または発言者)
+    - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR への決定事項の反映、WBS の見直し (ルートレスの podman で nginx の接続元を保てるかの事前調査 (セッション用の一時フォルダーでの試行) と、Windows の側の事実の調査 (watercooler-sub-Win) を含む。対策元 `261208-remaining-backlog-backlog.md` へ合意方針や見送り決定を随時反映)
+- ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
+    - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認 (Q-001 から Q-012 はすべて解決済み)
+    - ✅ 2.2. 方針・前提条件の合意確定 (LADR-001 から LADR-006 が、解決済みの Q の回答と利用者の指示に一致することを確認)
+- 🔄 3. 最終決定事項 (最終仕様) の作成と承認の受付
+    - ✅ 3.1. `261208-proxy-harness-followup-design.md` の作成 (項目ごとの章と受入条件。対策元 `261208-remaining-backlog-backlog.md` へ確定方針・状態を反映)
+    - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (`verify.py run` の既存のオプション、自己試験の構成、前の案件の手での確認の 16 項目と照合)
+    - 🔄 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) ← **CURRENT**
+- ⏸️ 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
+    - ⏸️ 4.1. 未検証の行 (最終仕様の 7 章)
+        - ⏸️ 4.1.1. WSL の確認 (`cli-without-mcp.md` の終了コードの行、`user-guide.md` の即時終了の行) と、arm64 の行の書き換え
+        - ⏸️ 4.1.2. 文書の更新 (`docs/ja/`、`docs/en/`)、コミット、プッシュ、CI の確認
+    - ⏸️ 4.2. BL-066 と BL-030 の一部 (最終仕様の 3 章)
+        - ⏸️ 4.2.1. nginx (podman) とサーバーの準備、WSL からの P1 から P8
+        - ⏸️ 4.2.2. Windows のホストからの接続 (watercooler-sub-Win)
+        - ⏸️ 4.2.3. 片付け、文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-066、BL-030 を更新)
+    - ⏸️ 4.3. BL-067 (最終仕様の 4 章。watercooler-sub-Win)
+        - ⏸️ 4.3.1. watercooler-sub-Win への依頼と結果の受領
+        - ⏸️ 4.3.2. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-067 を更新)
+    - ⏸️ 4.4. 基盤の変更 (最終仕様の 5 章と 6 章。Grok が実装、このセッションと Fable がレビュー)
+        - ⏸️ 4.4.1. `ready_settle` と Codex の定義、偽の CLI の自己試験 (5.2、5.3)
+        - ⏸️ 4.4.2. `model_args` と `verify.py run --model` (5.5)
+        - ⏸️ 4.4.3. `--stack-after` と `stack.txt`、走査の上限 (6.1、6.2)
+        - ⏸️ 4.4.4. Fable のレビューと指摘の修正、自己試験の全件 (Linux)
+        - ⏸️ 4.4.5. 信頼の指定を外した Codex の確認 (Linux)
+        - ⏸️ 4.4.6. Windows の確認 (自己試験、信頼の指定を外した Codex、6 つの CLI のシナリオ 1。watercooler-sub-Win)
+        - ⏸️ 4.4.7. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-068、BL-054 を更新)
+    - ⏸️ 4.5. 物理的なキーボードでの Ctrl+C (利用者の操作。watercooler-sub-Win が記録) と、文書の更新、コミット
     - ⏸️ 4.6. 受入条件への適合確認 (全作業の完了確認)
     - ⏸️ 4.7. 簡易 ADR の最終確認
     - ⏸️ 4.8. 残課題一覧 (`261208-proxy-harness-followup-backlog.md`) の再構築と整理 (対策元の未対処項目の転記と、対策元の最終状態の確定。対策元の案件の記録の `../past/` への移動)
@@ -59,7 +72,7 @@
 
 対象成果物: 未確定 (Q-001 の回答で確定)。候補は `docs/ja/user-guide.md` と `docs/en/user-guide.md` の検証済みの範囲、`docs/ja/interactive-verification.md` と `docs/en/interactive-verification.md` の検証済みの範囲と制限事項、`docs/ja/cli-without-mcp.md` と `docs/en/cli-without-mcp.md` の検証済みの範囲、`scripts/interactive/harness/agents.py`、`scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`、`scripts/interactive/tests/`、確認の結果によっては `internal/server/source.go`。
 
-今回の対象範囲: BL-066、BL-030 の一部 (nginx 経由の待ち受けと中断)、BL-067、BL-068、BL-054 の一部、および利用ガイドと CLI の文書の未検証の行のうち `cli-without-mcp.md` の 309 行、`user-guide.md` の 650 行と 676 行 (LADR-002。未検証の行は Q-008 の補足)。BL-051、BL-055、BL-040 は送らないと決めて残課題から外し (LADR-003)、BL-030 の物理的に別のマシン、BL-035 の (1) と (9)、Kiro CLI native Linux は残課題に残します (LADR-002)。
+今回の対象範囲: BL-066、BL-030 の一部 (nginx 経由の待ち受けと中断)、BL-067、BL-068、BL-054 の一部 (LADR-002)、および未検証の行のうち `cli-without-mcp.md` の 309 行、`user-guide.md` の 650 行、651 行 (- に変更)、676 行 (LADR-005)。BL-035 の (3)、(13)、(17) は残課題から外します (LADR-004)。BL-051、BL-055、BL-040 は送らないと決めて残課題から外し (LADR-003)、BL-030 の物理的に別のマシン、BL-035 の (1) と (9)、Kiro CLI native Linux は残課題に残します (LADR-002)。
 
 書き込み可能な検討文書: この文書、検討用 Markdown (`261208-proxy-harness-followup-discussion.md`)、簡易 ADR (`261208-proxy-harness-followup-lightadr.md`)、残課題一覧 (`261208-proxy-harness-followup-backlog.md`、対策元 `261208-remaining-backlog-backlog.md`)
 
@@ -70,11 +83,11 @@
 | 観点 | 状態 | 根拠・関連 Q |
 | --- | --- | --- |
 | 目的・利用者 | 確認済み | 利用者の指示「次の案件をFableに立案させて」「案件開始して」。扱う項目は [Q-001](261208-proxy-harness-followup-discussion.md#q-001-この案件で扱う項目) |
-| 範囲・境界 | 未解決 | 扱う項目と残す項目は LADR-002 で確定。BL-035 の 3 件と未検証の 4 行の扱いは [Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載)、[Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) で確認中 |
+| 範囲・境界 | 確認済み | LADR-002 (扱う項目と残す項目)、LADR-003 (報告)、LADR-004 (再発を待つ課題)、LADR-005 (未検証の行) |
 | 入力・根拠 | 確認済み | 対策元の残課題一覧と、文書の行 (利用ガイドの 683、743、744 行など) をこのセッションで確かめた |
-| 整合性・依存関係 | 未解決 | [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) (Codex と agy を確かめる対象として動かすか)。`AGENTS.md` の状態の書き方は [Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方)、文書の制限事項は [Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) |
-| 実現性・例外 | 未解決 | ルートレスの podman で接続元を保てるか (1.4 で調査)、Codex と agy の利用枠 |
-| 受入条件・検証 | 未解決 | Q-001 の回答の後に、項目ごとに最終仕様で定める |
+| 整合性・依存関係 | 確認済み | LADR-006 (進め方。Codex と agy は確かめる対象としてだけ動かす)。`AGENTS.md` の状態の書き方 (LADR-005 の 651 行) と制限事項 (LADR-004 の (3)) と整合する |
+| 実現性・例外 | 確認済み | ルートレスの podman 4.9.4 (CNI) の nginx を `--network host` で動かすと、接続元 (127.0.0.1、WSL の eth0 のアドレス、`::1`) が `X-Forwarded-For` に載ることを、セッション用の一時フォルダーで確かめた (2026-12-08。コンテナーは削除済み)。Windows から WSL のアドレスへの接続元は NAT のアドレスになる見込みで、作業で確かめて条件を記録する。agy の `--model` とモデル `claude-sonnet-5-5-medium` の存在を確かめた。Codex と agy の利用枠が足りない場合は回復を待つ |
+| 受入条件・検証 | 確認済み | 項目ごとの受入条件を最終仕様で定める (検証の方法と環境は LADR-002、LADR-005、LADR-006 で確定) |
 
 ## 質問一覧
 
@@ -88,24 +101,24 @@
 | [Q-004](261208-proxy-harness-followup-discussion.md#q-004-copilot-cli-の開発元への報告-bl-055) | Copilot CLI の開発元への報告 (BL-055) | 解決済み | Q-001 | LADR-003 |
 | [Q-005](261208-proxy-harness-followup-discussion.md#q-005-agy-の開発元への報告-bl-040) | agy の開発元への報告 (BL-040) | 解決済み | Q-001 | LADR-003 |
 | [Q-006](261208-proxy-harness-followup-discussion.md#q-006-wsl-ではない-linux-での確認の扱い) | WSL ではない Linux での確認の扱い | 解決済み | Q-001 | LADR-002 |
-| [Q-007](261208-proxy-harness-followup-discussion.md#q-007-再発を待つ基盤の課題の扱い) | 再発を待つ基盤の課題の扱い (BL-035 の (3)、(13)、(17)) | 未解決 | Q-001、Q-010 | 未反映 (Q-010 の回答の後) |
-| [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い) | 残課題にない未検証の行の扱い | 未解決 | Q-001、Q-011 | 未反映 (Q-011 の回答の後) |
-| [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) | 作業の進め方 | 未解決 | Q-012 | 未反映 (Q-012 の回答の後) |
-| [Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) | 端末の再現の相違の文書の記載 (BL-035 の (3)) | 未回答 | Q-007 | 未反映 |
-| [Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) | Linux arm64 の行の書き方 | 未回答 | Q-008 | 未反映 |
-| [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | Codex と agy を確かめる対象として動かすか | 未回答 | Q-001、Q-009 | 未反映 |
+| [Q-007](261208-proxy-harness-followup-discussion.md#q-007-再発を待つ基盤の課題の扱い) | 再発を待つ基盤の課題の扱い (BL-035 の (3)、(13)、(17)) | 解決済み | Q-001、Q-010 | LADR-004 |
+| [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い) | 残課題にない未検証の行の扱い | 解決済み | Q-001、Q-011 | LADR-005 |
+| [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) | 作業の進め方 | 解決済み | Q-012 | LADR-006 |
+| [Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) | 端末の再現の相違の文書の記載 (BL-035 の (3)) | 解決済み | Q-007 | LADR-004 |
+| [Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) | Linux arm64 の行の書き方 | 解決済み | Q-008 | LADR-005 |
+| [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | Codex と agy を確かめる対象として動かすか | 解決済み | Q-001、Q-009 | LADR-006 |
 
 ## 対象成果物と合意版
 
 最終決定事項 (最終仕様) の設計書: `261208-proxy-harness-followup-design.md`
 
-検討用 Markdown の合意版 (第 1 ゲート): 未確定
+検討用 Markdown の合意版 (第 1 ゲート): 版 3
 
-最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認
+最終仕様 (design.md) の合意版 (第 2 ゲート): 未承認 (承認を依頼中)
 
-更新予定の成果物: 未確定
+更新予定の成果物: 最終仕様の 1 章の表と 9 章 (`docs/ja/` と `docs/en/` の `user-guide.md`、`cli-without-mcp.md`、`interactive-verification.md`、`scripts/interactive/harness/agents.py`、`scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`、`scripts/interactive/tests/`)
 
-受入条件: 未確定
+受入条件: 最終仕様の 10 章
 
 ## 経緯
 
@@ -114,6 +127,10 @@
 | 2026-12-08 19:29 | 立案 | 利用者の指示「次の案件をFableに立案させて」で、Fable が対策元の 10 件から計画案を作成 (読むだけ)。このセッションが根拠の行を確かめ、未検証の行の 1 件 (`cli-without-mcp.md` の 311 行) の誤りを除いた |
 | 2026-12-08 19:44 | 案件の開始 | 利用者の指示「案件開始して」。全体管理文書と検討用 Markdown (Q-001 から Q-009) を作成し、対策元の 10 件を「検討中」に更新。簡易 ADR の LADR-001 |
 | 2026-12-08 19:51 | 第 1 ターンの回答 | 利用者が Q-001 から Q-009 に回答 (検討用 Markdown の保存時刻)。Q-001 から Q-006 を解決済みにし、簡易 ADR の LADR-002、LADR-003 に反映。Q-007、Q-008、Q-009 は補足との食い違いがあり未解決とし、Q-010 から Q-012 を追加 (版 2)。WBS に 4.4a を追加 |
+| 2026-12-08 19:56 | 第 2 ターンの回答 | 利用者が Q-010 から Q-012 に回答。Q-007 から Q-012 を解決済みにし、簡易 ADR の LADR-004 から LADR-006 に反映 (版 3) |
+| 2026-12-08 19:57 | 実現性の事前調査 | ルートレスの podman の nginx (`--network host`) で接続元が保たれることを、セッション用の一時フォルダーで確認 |
+| 2026-12-08 19:58 | 第 1 ゲートの通過 | 未解決の Q と観点がないことを確認し、最終仕様の作成に着手 |
+| 2026-12-08 20:00 | 最終仕様の作成 | `261208-proxy-harness-followup-design.md` を作成し、作業 WBS の 4 を最終仕様の章に合わせて見直し。第 2 ゲートの承認を依頼 |
 
 ## 反映と検証の記録
 
