@@ -24,6 +24,14 @@ import (
 
 // session runs the session subcommand and returns its exit code, stdout and stderr.
 func session(args ...string) (int, string, string) {
+	if len(args) > 0 && args[0] == "list" {
+		return listed(sessionRaw, args...)
+	}
+	return sessionRaw(args...)
+}
+
+// sessionRaw runs the subcommand without untabling its output.
+func sessionRaw(args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := runSession(context.Background(), args, &stdout, &stderr)
 	return code, stdout.String(), stderr.String()
@@ -270,6 +278,14 @@ func TestStartCleanupRepeats(t *testing.T) {
 
 // memory runs the memory subcommand and returns its exit code, stdout and stderr.
 func memory(args ...string) (int, string, string) {
+	if len(args) > 0 && args[0] == "list" {
+		return listed(memoryRaw, args...)
+	}
+	return memoryRaw(args...)
+}
+
+// memoryRaw runs the subcommand without untabling its output.
+func memoryRaw(args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := runMemory(context.Background(), args, &stdout, &stderr)
 	return code, stdout.String(), stderr.String()

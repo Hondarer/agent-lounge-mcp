@@ -22,6 +22,14 @@ import (
 
 // user runs the user subcommand and returns its exit code, stdout and stderr.
 func user(args ...string) (int, string, string) {
+	if len(args) > 0 && args[0] == "list" {
+		return listed(userRaw, args...)
+	}
+	return userRaw(args...)
+}
+
+// userRaw runs the user subcommand without untabling its output.
+func userRaw(args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := runUser(context.Background(), args, &stdout, &stderr)
 	return code, stdout.String(), stderr.String()

@@ -121,8 +121,8 @@ def join_again(ctx: Context) -> None:
                               "you received, written in capital letters.")
     v["reply_complete"] = reply.complete
     v["code_word_in_reply"] = screen.contains(added, body.upper())
-    # session list prints addresses as user/name.
-    sessions = [line.split("\t")[0].split("/")[-1] for line in server.admin("session", "list").splitlines()[1:]
+    # session list prints addresses as user/name, in columns aligned with spaces.
+    sessions = [line.split()[0].split("/")[-1] for line in server.admin("session", "list").splitlines()[1:]
                 if line.strip()]
     v["sessions"] = sessions
     v["one_session"] = sessions.count(ctx.session) == 1 and len(sessions) == 2

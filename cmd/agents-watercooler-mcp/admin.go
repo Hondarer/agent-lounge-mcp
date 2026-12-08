@@ -150,25 +150,20 @@ func runSession(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	return exitOK
 }
 
-// sessionList prints a header line and one line per session, in address order, separated by
-// tabs: address (user/name), agent, last use (RFC 3339 in UTC), number of unread messages,
+// sessionList prints a header line and one line per session, in address order, in columns
+// aligned with spaces (see table): address (user/name), agent, last use (RFC 3339 in UTC), number of unread messages,
 // repository and branch. An empty value is printed as "-".
 func sessionList(ctx context.Context, st *store.Store, user string, stdout io.Writer) error {
 	sessions, err := st.AllSessions(ctx, user)
 	if err != nil {
 		return err
 	}
-	dash := func(s string) string {
-		if s == "" {
-			return "-"
-		}
-		return s
-	}
-	fmt.Fprintln(stdout, "ADDRESS\tAGENT\tLAST_USED\tUNREAD\tREPOSITORY\tBRANCH")
+	tw := newTable(stdout)
+	fmt.Fprintln(tw, "ADDRESS\tAGENT\tLAST_USED\tUNREAD\tREPOSITORY\tBRANCH")
 	for _, s := range sessions {
-		fmt.Fprintf(stdout, "%s/%s\t%s\t%s\t%d\t%s\t%s\n", s.UserName, s.Name, dash(s.Agent), s.LastSeenAt.Format(time.RFC3339), s.Unread, dash(s.Repository), dash(s.Branch))
+		fmt.Fprintf(tw, "%s/%s\t%s\t%s\t%d\t%s\t%s\n", s.UserName, s.Name, orDash(s.Agent), s.LastSeenAt.Format(time.RFC3339), s.Unread, orDash(s.Repository), orDash(s.Branch))
 	}
-	return nil
+	return tw.Flush()
 }
 
 func describeSessionData(d store.SessionData) string {
@@ -409,14 +404,15 @@ func memoryLabel(m store.Memory) string {
 }
 
 // memoryList prints a header line and one line per memory, in the order scope, scope ID, ID,
-// separated by tabs: ID, scope kind, scope ID, state (pinned, active or faded), retention
+// in columns aligned with spaces (see table): ID, scope kind, scope ID ("-" for none), state (pinned, active or faded), retention
 // score, last update (RFC 3339 in UTC), creator (user/session) and title.
 func memoryList(ctx context.Context, st *store.Store, scope string, scopeID *string, stdout io.Writer) error {
 	ms, err := st.ListMemories(ctx, scope, scopeID)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(stdout, "ID\tSCOPE\tSCOPE_ID\tSTATE\tRETENTION\tUPDATED\tCREATED_BY\tTITLE")
+	tw := newTable(stdout)
+	fmt.Fprintln(tw, "ID\tSCOPE\tSCOPE_ID\tSTATE\tRETENTION\tUPDATED\tCREATED_BY\tTITLE")
 	for _, m := range ms {
 		state := "active"
 		switch {
@@ -425,10 +421,10 @@ func memoryList(ctx context.Context, st *store.Store, scope string, scopeID *str
 		case m.Faded:
 			state = "faded"
 		}
-		fmt.Fprintf(stdout, "%d\t%s\t%s\t%s\t%.2f\t%s\t%s/%s\t%s\n", m.ID, m.Scope.Kind, m.Scope.ID, state, store.RoundRetention(m.Retention),
+		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%.2f\t%s\t%s/%s\t%s\n", m.ID, m.Scope.Kind, orDash(m.Scope.ID), state, store.RoundRetention(m.Retention),
 			m.UpdatedAt.Format(time.RFC3339), m.CreatedBy.User, m.CreatedBy.Session, memoryLabel(m))
 	}
-	return nil
+	return tw.Flush()
 }
 
 func messageUsage(w io.Writer) {
@@ -633,7 +629,10 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
 			return exitFail
 		}
-		writeMessageList(stdout, msgs, *details)
+		if err := writeMessageList(stdout, msgs, *details); err != nil {
+			fmt.Fprintf(stderr, "agents-watercooler-mcp: %v\n", err)
+			return exitFail
+		}
 		return exitOK
 	}
 	m, err := st.MessageAdmin(ctx, id)
@@ -645,16 +644,21 @@ func runMessage(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	return exitOK
 }
 
-func writeMessageList(stdout io.Writer, msgs []store.AdminMessage, details bool) {
-	fmt.Fprintln(stdout, "ID\tSENT\tFROM\tTO\tSCOPE\tSCOPE_ID\tQUEUED\tDELIVERED\tACKED\tEXPIRED")
+// writeMessageList prints a header line and one line per message in columns aligned with
+// spaces (see table), with the recipient lines under each message when details is set.
+func writeMessageList(stdout io.Writer, msgs []store.AdminMessage, details bool) error {
+	tw := newTable(stdout)
+	fmt.Fprintln(tw, "ID\tSENT\tFROM\tTO\tSCOPE\tSCOPE_ID\tQUEUED\tDELIVERED\tACKED\tEXPIRED")
 	for _, m := range msgs {
-		fmt.Fprintf(stdout, "%d\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\n",
+		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\n",
 			m.ID, formatStamp(m.SentAt), messageAddress(m.FromUser, m.FromName), messageTo(m),
-			m.Scope.Kind, m.Scope.ID, m.Queued, m.Delivered, m.Acked, m.Expired)
+			m.Scope.Kind, orDash(m.Scope.ID), m.Queued, m.Delivered, m.Acked, m.Expired)
 		if details {
-			writeRecipients(stdout, m.Deliveries)
+			// The recipient lines start with a tab: the table indents them to the second column.
+			writeRecipients(tw, m.Deliveries)
 		}
 	}
+	return tw.Flush()
 }
 
 func writeMessageShow(stdout io.Writer, m store.AdminMessage) {

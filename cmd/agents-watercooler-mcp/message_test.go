@@ -17,6 +17,14 @@ import (
 )
 
 func messageCmd(args ...string) (int, string, string) {
+	if len(args) > 0 && args[0] == "list" {
+		return listed(messageCmdRaw, args...)
+	}
+	return messageCmdRaw(args...)
+}
+
+// messageCmdRaw runs the subcommand without untabling its output.
+func messageCmdRaw(args ...string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := runMessage(context.Background(), args, &stdout, &stderr)
 	return code, stdout.String(), stderr.String()
@@ -34,7 +42,7 @@ type msgRow struct {
 
 func (r msgRow) line() string {
 	return fmt.Sprintf("%d\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d",
-		r.id, r.sent.UTC().Format(time.RFC3339), r.from, r.to, r.kind, r.scopeID,
+		r.id, r.sent.UTC().Format(time.RFC3339), r.from, r.to, r.kind, orDash(r.scopeID),
 		r.queued, r.delivered, r.acked, r.expired)
 }
 

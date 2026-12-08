@@ -378,8 +378,9 @@ func formatAllowedSources(prefixes []netip.Prefix) string {
 	return strings.Join(parts, ",")
 }
 
-// userList prints one line per user, separated by tabs: name, role, creation time, number of
-// sessions, last use, the expiry of its token, and the addresses the token may connect from.
+// userList prints a header line and one line per user, in columns aligned with spaces (see
+// table): name, role, creation time, number of sessions, last use, the expiry of its token,
+// and the addresses the token may connect from.
 // The role is member or admin. The allow list is the comma-separated canonical prefixes, or
 // "-" when the user may connect from anywhere (the user local has no list). The last use is
 // the later of the last request with the user's token and the last activity of its sessions
@@ -389,7 +390,8 @@ func userList(ctx context.Context, st *store.Store, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(stdout, "NAME\tROLE\tCREATED\tSESSIONS\tLAST_USED\tEXPIRES\tALLOW_FROM")
+	tw := newTable(stdout)
+	fmt.Fprintln(tw, "NAME\tROLE\tCREATED\tSESSIONS\tLAST_USED\tEXPIRES\tALLOW_FROM")
 	for _, u := range users {
 		last := "-"
 		if !u.LastUsedAt.IsZero() {
@@ -399,10 +401,10 @@ func userList(ctx context.Context, st *store.Store, stdout io.Writer) error {
 		if len(u.AllowedSources) > 0 {
 			allow = formatAllowedSources(u.AllowedSources)
 		}
-		fmt.Fprintf(stdout, "%s\t%s\t%s\t%d\t%s\t%s\t%s\n",
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\t%s\t%s\n",
 			u.Name, u.Role, u.CreatedAt.Format(time.RFC3339), u.Sessions, last, formatExpiry(u.TokenExpiresAt), allow)
 	}
-	return nil
+	return tw.Flush()
 }
 
 func userRemove(ctx context.Context, st *store.Store, name string, yes bool, stdout, stderr io.Writer) error {
