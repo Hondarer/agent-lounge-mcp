@@ -1,10 +1,10 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-09 05:36:28 JST
+最終更新日時: 2026-12-09 05:38:58 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
-上流文書: `261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
+上流文書: `../past/261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
 下流文書: `261208-proxy-harness-followup-discussion.md` (検討用 Markdown)、`261208-proxy-harness-followup-lightadr.md` (簡易 ADR)、`261208-proxy-harness-followup-design.md` (最終仕様)、`261208-proxy-harness-followup-backlog.md` (残課題一覧)、`261208-proxy-harness-followup-validation.md` (確認記録)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
@@ -25,20 +25,20 @@
 
 ## 作業 WBS と進捗管理
 
-この案件の作業 WBS です。各ゲートの通過・承認および作業の進行に従って、小項目 (末端項目) 1 件ごとに着手直前と完了直後にこの文書を更新します。決定事項は、Q を解決済みにした時点、またはユーザーが決定を明示した時点で簡易 ADR へ反映します。見送りの決定や範囲外の気付きは、生じた時点で `261208-proxy-harness-followup-backlog.md` に追記します。対策元 `261208-remaining-backlog-backlog.md` の状態と経緯も、案件の開始時から随時更新します。作業 4 の項目は、[Q-001](261208-proxy-harness-followup-discussion.md#q-001-この案件で扱う項目) から [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) の回答に合わせて見直します。
+この案件の作業 WBS です。各ゲートの通過・承認および作業の進行に従って、小項目 (末端項目) 1 件ごとに着手直前と完了直後にこの文書を更新します。決定事項は、Q を解決済みにした時点、またはユーザーが決定を明示した時点で簡易 ADR へ反映します。見送りの決定や範囲外の気付きは、生じた時点で `261208-proxy-harness-followup-backlog.md` に追記します。対策元 `../past/261208-remaining-backlog-backlog.md` の状態と経緯も、案件の開始時から随時更新します。作業 4 の項目は、[Q-001](261208-proxy-harness-followup-discussion.md#q-001-この案件で扱う項目) から [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) の回答に合わせて見直します。
 
 凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
-    - ✅ 1.1. 前提条件と要求事項の調査 (Fable による立案と、このセッションによる根拠の確認。対策元 `261208-remaining-backlog-backlog.md` の 10 件の状態を「検討中」へ更新し、継続案件の開始を記録)
+    - ✅ 1.1. 前提条件と要求事項の調査 (Fable による立案と、このセッションによる根拠の確認。対策元 `../past/261208-remaining-backlog-backlog.md` の 10 件の状態を「検討中」へ更新し、継続案件の開始を記録)
     - ✅ 1.2. 課題・論点の抽出と明確化のための確認項目 ([Q-001](261208-proxy-harness-followup-discussion.md#q-001-この案件で扱う項目) から [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)) の作成
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (JST 日時、Git ユーザー名または発言者)
-    - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR への決定事項の反映、WBS の見直し (ルートレスの podman で nginx の接続元を保てるかの事前調査 (セッション用の一時フォルダーでの試行) と、Windows の側の事実の調査 (watercooler-sub-Win) を含む。対策元 `261208-remaining-backlog-backlog.md` へ合意方針や見送り決定を随時反映)
+    - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR への決定事項の反映、WBS の見直し (ルートレスの podman で nginx の接続元を保てるかの事前調査 (セッション用の一時フォルダーでの試行) と、Windows の側の事実の調査 (watercooler-sub-Win) を含む。対策元 `../past/261208-remaining-backlog-backlog.md` へ合意方針や見送り決定を随時反映)
 - ✅ 2. 前提合意と残懸念の解消 (第 1 ゲート: 最終仕様作成への着手)
     - ✅ 2.1. 全論点に対する未解決事項および質問の解消確認 (Q-001 から Q-012 はすべて解決済み)
     - ✅ 2.2. 方針・前提条件の合意確定 (LADR-001 から LADR-006 が、解決済みの Q の回答と利用者の指示に一致することを確認)
 - ✅ 3. 最終決定事項 (最終仕様) の作成と承認の受付
-    - ✅ 3.1. `261208-proxy-harness-followup-design.md` の作成 (項目ごとの章と受入条件。対策元 `261208-remaining-backlog-backlog.md` へ確定方針・状態を反映)
+    - ✅ 3.1. `261208-proxy-harness-followup-design.md` の作成 (項目ごとの章と受入条件。対策元 `../past/261208-remaining-backlog-backlog.md` へ確定方針・状態を反映)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (`verify.py run` の既存のオプション、自己試験の構成、前の案件の手での確認の 16 項目と照合)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (利用者の「承認」)
 - 🔄 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
@@ -63,22 +63,22 @@
         - ✅ 4.4.7. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-068、BL-054 を更新) (コミット 6d68036、CI は 3 つの OS で成功)
     - ✅ 4.4b. 要求を送っていない接続と停止 (Q-016 A、LADR-009。修正と自動テスト、文書の更新、コミット、CI の確認) (コミット 750ad00、CI は 3 つの OS で成功)
     - ✅ 4.5. 物理的なキーボードでの Ctrl+C (利用者の操作。watercooler-sub-Win が記録) と、文書の更新、コミット (1 回目と 2 回目の Ctrl+C が期待どおり。確認記録の 7 章)
-    - 🔄 4.6. 受入条件への適合確認 (全作業の完了確認) ← **CURRENT**
-    - ⏸️ 4.7. 簡易 ADR の最終確認
-    - ⏸️ 4.8. 残課題一覧 (`261208-proxy-harness-followup-backlog.md`) の再構築と整理 (対策元の未対処項目の転記と、対策元の最終状態の確定。対策元の案件の記録の `../past/` への移動)
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+    - ✅ 4.6. 受入条件への適合確認 (全作業の完了確認) (最終仕様の 10 章の 9 項目に適合。「反映と検証の記録」に記載)
+    - ✅ 4.7. 簡易 ADR の最終確認 (LADR-008 の決定を、実装した表の形に合わせて更新。ほかは案件終了時点の決定と一致)
+    - ✅ 4.8. 残課題一覧 (`261208-proxy-harness-followup-backlog.md`) の再構築と整理 (対策元の未対処項目の転記と、対策元の最終状態の確定。対策元の案件の記録の `../past/` への移動) (BL-030、BL-035 の (1) と (9)、Kiro CLI native Linux、BL-054 を転記。対策元の 10 件は解消 6 件、次フェーズへ転記 4 件。対策元の案件の記録 6 件を `../past/` へ移動)
+- 🔄 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔄 5.1. 成果物・検証結果・残課題の提示 ← **CURRENT**
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
 
 ## 対象と参照資料
 
-対象成果物: 未確定 (Q-001 の回答で確定)。候補は `docs/ja/user-guide.md` と `docs/en/user-guide.md` の検証済みの範囲、`docs/ja/interactive-verification.md` と `docs/en/interactive-verification.md` の検証済みの範囲と制限事項、`docs/ja/cli-without-mcp.md` と `docs/en/cli-without-mcp.md` の検証済みの範囲、`scripts/interactive/harness/agents.py`、`scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`、`scripts/interactive/tests/`、確認の結果によっては `internal/server/source.go`。
+対象成果物: `docs/ja/` と `docs/en/` の `user-guide.md`、`reference.md`、`cli-without-mcp.md`、`interactive-verification.md`。`cmd/agents-watercooler-mcp/` (一覧の表示の `table.go` と各一覧のコマンド、`serve` の停止の処理と試験)。`scripts/interactive/` (`harness/agents.py`、`harness/report.py`、`harness/scenarios/`、`verify.py`、`tests/`)。
 
 今回の対象範囲: BL-066、BL-030 の一部 (nginx 経由の待ち受けと中断)、BL-067、BL-068、BL-054 の一部 (LADR-002)、および未検証の行のうち `cli-without-mcp.md` の 309 行、`user-guide.md` の 650 行、651 行 (- に変更)、676 行 (LADR-005)。BL-035 の (3)、(13)、(17) は残課題から外します (LADR-004)。BL-051、BL-055、BL-040 は送らないと決めて残課題から外し (LADR-003)、BL-030 の物理的に別のマシン、BL-035 の (1) と (9)、Kiro CLI native Linux は残課題に残します (LADR-002)。
 
-書き込み可能な検討文書: この文書、検討用 Markdown (`261208-proxy-harness-followup-discussion.md`)、簡易 ADR (`261208-proxy-harness-followup-lightadr.md`)、残課題一覧 (`261208-proxy-harness-followup-backlog.md`、対策元 `261208-remaining-backlog-backlog.md`)
+書き込み可能な検討文書: この文書、検討用 Markdown (`261208-proxy-harness-followup-discussion.md`)、簡易 ADR (`261208-proxy-harness-followup-lightadr.md`)、残課題一覧 (`261208-proxy-harness-followup-backlog.md`、対策元 `../past/261208-remaining-backlog-backlog.md`)
 
-参照資料と版: リポジトリの `main` (コミット 9ba130a 以降)。`AGENTS.md`、`docs/ja/` の 4 文書、対策元の残課題一覧、前の案件の確認記録 `261208-remaining-backlog-validation.md`、Fable の立案 (このセッションの会話。読むだけで作成)。
+参照資料と版: リポジトリの `main` (コミット 9ba130a 以降)。`AGENTS.md`、`docs/ja/` の 4 文書、対策元の残課題一覧、前の案件の確認記録 `../past/261208-remaining-backlog-validation.md`、Fable の立案 (このセッションの会話。読むだけで作成)。
 
 ## 観点別の確認
 
@@ -122,7 +122,7 @@
 
 最終仕様 (design.md) の合意版 (第 2 ゲート): 2026-12-08 20:07 時点の `261208-proxy-harness-followup-design.md` (利用者の「承認」)
 
-更新予定の成果物: 最終仕様の 1 章の表と 9 章 (`docs/ja/` と `docs/en/` の `user-guide.md`、`cli-without-mcp.md`、`interactive-verification.md`、`scripts/interactive/harness/agents.py`、`scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`、`scripts/interactive/tests/`)
+更新予定の成果物: 最終仕様の 1 章の表と 9 章 (`docs/ja/` と `docs/en/` の `user-guide.md`、`cli-without-mcp.md`、`interactive-verification.md`、`scripts/interactive/harness/agents.py`、`scripts/interactive/harness/scenarios/unauthorized.py`、`scripts/interactive/verify.py`、`scripts/interactive/tests/`)。作業中の Q で加わったもの: `docs/ja/` と `docs/en/` の `reference.md` (LADR-007、LADR-008、LADR-009)、`cmd/agents-watercooler-mcp/` (LADR-008、LADR-009)
 
 受入条件: 最終仕様の 10 章
 
@@ -150,7 +150,19 @@
 | 2026-12-09 04:09 | Q-016 の回答 | A (LADR-009)。`serve` で要求を送っていない接続を参加の待ちの後に閉じる修正と自動テストを追加。修正なしでは新しい試験が 5.01 秒で失敗、修正ありで 2 つの停止の試験の 200 回の繰り返しが成功 |
 | 2026-12-09 05:19 | Windows の確認 | watercooler-sub-Win の報告で、信頼の指定を外した Codex と 6 つの CLI のシナリオ 1 が期待どおり。自己試験の 2 件の後片付けのエラーを直し (71ba6cc)、再実行で通過。検証の手順の文書を更新し、対策元の BL-068 を解消、BL-054 に経過を追記 |
 | 2026-12-09 05:36 | 物理的なキーボードでの Ctrl+C | 利用者が Windows Terminal の Windows PowerShell 5.1 で確かめ、1 回目 (参加なし) と 2 回目 (参加あり) が期待どおり。利用ガイドの行を検証済にした |
+| 2026-12-09 05:38 | 受入確認と整理 | 受入条件の 9 項目に適合。LADR-008 を実装に合わせて更新。残課題一覧を作り 4 件を転記、対策元の残課題の最終状態を確定し、対策元の案件の記録を `../past/` へ移動 |
 
 ## 反映と検証の記録
 
-未着手。
+| 受入条件 (最終仕様の 10 章) | 結果 | 根拠 |
+| --- | --- | --- |
+| 1. コミットの前の `go vet` (3 つの OS) と `go test`、基盤の自己試験 (Linux と Windows) | 適合 | Go を変えたコミット (56d6a30、750ad00) の前に実行。基盤の自己試験は Linux 100 件、Windows 98 件が通過し 2 件は省略 (確認記録の 5.1、5.3) |
+| 2. プッシュの後の CI | 適合 | 各プッシュの CI が 3 つの OS と `build` で成功。76eaded の 1 回目の失敗は Go の試験の不安定で、再実行で成功し、原因を Q-016 (LADR-009、750ad00) で直した |
+| 3. nginx の P1 から P8 と文書 | 適合 | 確認記録の 2 章、4ad6454 |
+| 4. Windows の 16 項目と追加の 3 項目 | 適合 | 確認記録の 3 章、4ad6454 (一覧の表示は LADR-008、56d6a30) |
+| 5. 5.3 の自己試験と 5.4 の確認、5.6 の文書 | 適合 | 確認記録の 5 章、76eaded、71ba6cc、6d68036 |
+| 6. 6.2 の自己試験と 6.3 の文書 | 適合 | 確認記録の 5.1、6d68036。実機の `stack.txt` は止まるシナリオがなく未検証と記載 (BL-054 を転記) |
+| 7. 7 章の 4 行 | 適合 | 309 行と 650 行は検証済 (30b35c7)、651 行は - と理由 (30b35c7)、Ctrl+C の行は検証済 (確認記録の 7 章、de27588) |
+| 8. 文書の方針 | 適合 | 各コミットで `docs/ja/` と `docs/en/` を同時に変更。表の行数は日本語と英語で一致。状態は 検証済 / 未検証 / - |
+| 9. 確認で加えたものの片付け | 適合 | nginx のコンテナーとサーバーのプロセスなし、一時的なデータベースとトークンは削除、CLI の登録の残りは 0 件。Codex の信頼の記録は件数だけを記録 (確認記録の 5.2、5.3) |
+

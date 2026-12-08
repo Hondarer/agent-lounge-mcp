@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-09 04:09:00 JST
+最終更新日時: 2026-12-09 05:37:17 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -23,7 +23,7 @@
 | [LADR-005](#ladr-005-残課題にない未検証の行) | 残課題にない未検証の行 | 2026-12-08 | [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い)、[Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) |
 | [LADR-006](#ladr-006-作業の進め方) | 作業の進め方 | 2026-12-08 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)、[Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) |
 | [LADR-007](#ladr-007-nginx-の例と接続元の偽装) | nginx の例と接続元の偽装 | 2026-12-08 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) |
-| [LADR-008](#ladr-008-一覧のコマンドの表示) | 一覧のコマンドの表示 | 2026-12-08 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲)、[Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) |
+| [LADR-008](#ladr-008-一覧のコマンドの表示) | 一覧のコマンドの表示 | 2026-12-09 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲)、[Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) |
 | [LADR-009](#ladr-009-要求を送っていない接続と停止) | 要求を送っていない接続と停止 | 2026-12-09 | [Q-016](261208-proxy-harness-followup-discussion.md#q-016-停止がまれに-5-秒かかる件-ci-の試験の不安定) |
 
 ## LADR-001 案件の立案と開始
@@ -33,7 +33,7 @@
 
 ### 背景と課題
 
-前の案件 `remaining-backlog` の成果物の承認の後、残課題一覧 `261208-remaining-backlog-backlog.md` に未着手の 10 件が残りました。次に取り組む案件を決める必要がありました。
+前の案件 `remaining-backlog` の成果物の承認の後、残課題一覧 `../past/261208-remaining-backlog-backlog.md` に未着手の 10 件が残りました。次に取り組む案件を決める必要がありました。
 
 ### 得られた事実
 
@@ -94,7 +94,7 @@ Codex (BL-051)、Copilot CLI (BL-055)、agy (BL-040) の開発元への報告の
 
 ### 得られた事実
 
-- BL-051: 条件 (起動元のパッケージ ID、`elevated`) を切り分け済み。文面は `261208-remaining-backlog-validation.md` の 1.10。
+- BL-051: 条件 (起動元のパッケージ ID、`elevated`) を切り分け済み。文面は `../past/261208-remaining-backlog-validation.md` の 1.10。
 - BL-055: 失敗は WSL 2 で 30 回中 1 回、Windows で 6 回中 0 回。原因は確定していない。
 - BL-040: この製品の使い方での影響は、状態を持たない受け口への変更で解消している。
 
@@ -171,7 +171,7 @@ BL-035 の (3)、(13)、(17) は、対処の条件が起きないまま、複数
 
 ### 背景と課題
 
-前の案件の進め方 (`261208-remaining-backlog-lightadr.md` の LADR-002、LADR-003、LADR-010) を、この案件でも使うかを決める必要がありました。
+前の案件の進め方 (`../past/261208-remaining-backlog-lightadr.md` の LADR-002、LADR-003、LADR-010) を、この案件でも使うかを決める必要がありました。
 
 ### 得られた事実
 
@@ -223,7 +223,7 @@ BL-066 の確認で、利用ガイドの nginx の例 (`$proxy_add_x_forwarded_f
 ## LADR-008 一覧のコマンドの表示
 
 決定者: Tetsuo Honda  
-最終更新日: 2026-12-08
+最終更新日: 2026-12-09
 
 ### 背景と課題
 
@@ -234,10 +234,11 @@ BL-067 の Windows の確認で、`user list` の表示がタブ区切りのた�
 - `user list` の出力はタブ区切り (`cmd/agents-watercooler-mcp/user.go`)。Windows PowerShell 5.1 と PowerShell 7.7.0 で、8 桁ごとのタブ位置に見出しと値がずれる (確認記録の 3.2)。
 - `session list`、`memory list`、`message list` も、同じタブ区切り (`cmd/agents-watercooler-mcp/admin.go`)。
 - 検証の基盤が `session list` の出力をタブで分けて読んでいる (`scripts/interactive/harness/scenarios/interactive.py`)。
+- 実装の時に、`text/tabwriter` では `message list` の詳しい行 (タブで始まる行) が列の幅を崩すと分かり、主の行と詳しい行の幅を別に計算する表 (`cmd/agents-watercooler-mcp/table.go`) にした (コミット 56d6a30)。
 
 ### 決定
 
-- 管理コマンドの 4 つの一覧 (`user list`、`session list`、`memory list`、`message list`) の表示を、列をそろえた形 (`text/tabwriter`、列の間は 2 つ以上の空白) に変え、リファレンスの記載を変えます。
+- 管理コマンドの 4 つの一覧 (`user list`、`session list`、`memory list`、`message list`) の表示を、列をそろえた形 (列の間は 2 つ以上の空白、空の識別子は `-`、`message list` の詳しい行は 2 列目にそろえて字下げ) に変え、リファレンスの記載を変えます。
 - 検証の基盤の `session list` の読み方を、空白で分ける形に直します。
 
 ### 経緯

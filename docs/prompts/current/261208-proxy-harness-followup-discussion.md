@@ -27,7 +27,7 @@
 
 **Context**
 
-- **経緯と背景**: 前の案件 `remaining-backlog` の残課題一覧 (`261208-remaining-backlog-backlog.md`) に、未着手の 10 件があります。Fable が立案した計画案は、この環境 (WSL、Windows のホスト、watercooler-sub-Win) だけで確かめを完結でき、利用ガイドなどの「未検証」の行を減らせる項目を選びました。
+- **経緯と背景**: 前の案件 `remaining-backlog` の残課題一覧 (`../past/261208-remaining-backlog-backlog.md`) に、未着手の 10 件があります。Fable が立案した計画案は、この環境 (WSL、Windows のホスト、watercooler-sub-Win) だけで確かめを完結でき、利用ガイドなどの「未検証」の行を減らせる項目を選びました。
 - **各項目の内容**:
     - BL-066: 利用ガイドの nginx の設定例のとおりに、podman のコンテナーで nginx を立て、`--trusted-proxy 127.0.0.1` でサーバーを起動します。許可した接続元から 200、ほかの接続元から 403 になること、クライアントが偽の `X-Forwarded-For` を付けても 403 のままであることを確かめます。接続元は、WSL のループバック、WSL 自身のアドレス、Windows のホストから WSL のアドレス (watercooler-sub-Win の `curl.exe`) です。利用ガイドの「実在のリバース プロキシ ... 未検証」の行 (`docs/ja/user-guide.md` の 743 行) が対象です。
     - BL-030 の一部: 同じ nginx を経由して、`chat_inbox` の長い待ち受け (`wait_seconds`) が受信で返ること、待ち受け中にクライアントを切ると `/healthz` の `waiting` が 0 に戻ることを確かめます。サーバーが状態を持たない受け口に変わった後、プロキシ経由の待ち受けは確かめていません (利用ガイドの 693 行は変更前の結果です)。物理的に別のマシンからの接続は、[Q-002](#q-002-物理的に別のマシンからの接続の扱い) で扱います。
@@ -135,7 +135,7 @@ BL-051 の、Codex の開発元への報告を、どう扱いますか。
 
 **Context**
 
-- **経緯と背景**: Windows の Codex のサンドボックスの中で、Microsoft Store 版の PowerShell 7 が起動できない場合があります。前の案件で、条件を切り分けました。条件は、Codex の起動元がパッケージ ID を持つ場合か、`windows.sandbox` が `elevated` の場合です。報告の文面 (英語) は、前の案件の確認記録 (`261208-remaining-backlog-validation.md` の 1.10) にあります。
+- **経緯と背景**: Windows の Codex のサンドボックスの中で、Microsoft Store 版の PowerShell 7 が起動できない場合があります。前の案件で、条件を切り分けました。条件は、Codex の起動元がパッケージ ID を持つ場合か、`windows.sandbox` が `elevated` の場合です。報告の文面 (英語) は、前の案件の確認記録 (`../past/261208-remaining-backlog-validation.md` の 1.10) にあります。
 - **送信について**: 外部への送信は、利用者が行います (エージェントは送りません)。エージェントの作業は、送る前の文面の最終確認までです。
 - **各案の結果**:
     - A: エージェントが文面を見直し、利用者が `openai/codex` の Issues などへ送ります。送った後、残課題は「対応済み」にします。
@@ -446,7 +446,7 @@ D (その他) が選択され、補足は「309 行と 650 行をこの案件で
 
 **Context**
 
-- **経緯と背景**: 前の案件 `remaining-backlog` では、次のように進めました (簡易 ADR `261208-remaining-backlog-lightadr.md` の LADR-002、LADR-003、LADR-010)。
+- **経緯と背景**: 前の案件 `remaining-backlog` では、次のように進めました (簡易 ADR `../past/261208-remaining-backlog-lightadr.md` の LADR-002、LADR-003、LADR-010)。
     - 最終仕様は、全項目の合意がそろってから 1 回で承認を受ける。
     - 承認の後は、項目ごとにコミットして main にプッシュし、CI を確かめる。
     - Windows の側の作業は watercooler-sub-Win が行い、このセッションが結果を記録する。

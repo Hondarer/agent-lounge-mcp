@@ -116,7 +116,7 @@ watercooler-sub-Win が、Windows 11 Pro for Workstations 10.0.26300 のホス�
 
 ### 3.2 結果
 
-16 項目は、前の案件の WSL の結果 (`261208-remaining-backlog-validation.md` の 2.2) と一致しました。
+16 項目は、前の案件の WSL の結果 (`../past/261208-remaining-backlog-validation.md` の 2.2) と一致しました。
 
 | 確認 | 結果 |
 |---|---|
