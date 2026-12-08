@@ -1,10 +1,10 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 18:25:49 JST
+最終更新日時: 2026-12-08 18:33:52 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
-上流文書: `261206-codex-trust-backlog.md` (対策元の残課題一覧。BL-064 を対策します)、`261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-051、BL-031、BL-013 を対策します)。
+上流文書: `../past/261206-codex-trust-backlog.md` (対策元の残課題一覧。BL-064 を対策します)、`../past/261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-051、BL-031、BL-013 を対策します)。
 下流文書: `261208-remaining-backlog-discussion.md` (検討用 Markdown)、`261208-remaining-backlog-lightadr.md` (簡易 ADR)、`261208-remaining-backlog-design.md` (最終仕様)、`261208-remaining-backlog-validation.md` (確認記録)、`261208-remaining-backlog-backlog.md` (残課題一覧)。未作成の場合や、削除されている場合があります。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。この文書と、ユーザーが編集した最新の検討用 Markdown を読み直し、作業 WBS の `← **CURRENT**` の項目から再開します。最終更新エージェントのセッション情報や稼働 OS・最終更新日時が参照可能であれば再開時のコンテキストや環境差分の把握に利用し、別エージェントや別環境・別 OS からの引き継ぎ、担当変更によりセッションが見つからない場合も異常とせず、文書の記載から継続してください。`← **CURRENT**` の項目は処理が中止された項目である場合があり、どこまで進んでいたかは文書だけでは分かりません。対象成果物の内容を確認して実施済みの範囲を特定してから、作業を再開してください。`← **CURRENT**` がなく、作業 WBS がすべて完了 (✅) であれば、この案件の合意フローは完了しています。
 -->
@@ -30,7 +30,7 @@
 最終仕様は、4 件の合意がそろってから、まとめて 1 回で承認を受けます (LADR-003)。承認の後は、課題ごとにコミットしてプッシュし、CI を確かめます。BL-051 の作業は、test-bed を使う back-wsl の作業の後になります (LADR-005)。Windows の側の作業は、Windows の側のエージェント (watercooler-sub-Win) が実行し、このセッションが結果を記録します (簡易 ADR の LADR-002)。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
-    - ✅ 1.1. 前提条件と要求事項の調査 (対策元 `261206-codex-trust-backlog.md` の BL-064、`261206-agent-backlog-backlog.md` の BL-051、BL-031、BL-013 の状態を「検討中」へ更新し、継続案件の開始を記録)
+    - ✅ 1.1. 前提条件と要求事項の調査 (対策元 `../past/261206-codex-trust-backlog.md` の BL-064、`../past/261206-agent-backlog-backlog.md` の BL-051、BL-031、BL-013 の状態を「検討中」へ更新し、継続案件の開始を記録)
     - ✅ 1.2. 課題・論点の抽出と明確化のための確認項目 ([Q-001](261208-remaining-backlog-discussion.md#q-001-最終仕様の承認の単位) から [Q-017](261208-remaining-backlog-discussion.md#q-017-確認の後の仮想マシンの状態)) の作成と、Windows の側の事実の調査 (watercooler-sub-Win) の反映
     - ✅ 1.3. Q&A ターンごとのユーザー回答の受付と記録 (JST 日時、Git ユーザー名または発言者)
     - ✅ 1.4. 回答に基づく前提・制約の検証、簡易 ADR への決定事項の反映、WBS の見直し (対策元の 2 つの `backlog.md` へ合意方針や見送り決定を随時反映)
@@ -41,8 +41,8 @@
     - ✅ 3.1. `261208-remaining-backlog-design.md` の作成 (課題ごとの章。対策元 `backlog.md` へ確定方針・状態を反映)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート)
-- 🔄 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
-    - 🔄 4.1. BL-031 (最終仕様の 3 章)
+- ✅ 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
+    - ✅ 4.1. BL-031 (最終仕様の 3 章)
         - ✅ 4.1.1. スキーマ `internal/store/schema/0011_user_roles.sql` と `internal/store/users.go` (区分、許可の一覧。Grok が実施し、レビュー済み)
         - ✅ 4.1.2. トークンの接頭辞 (`internal/auth/auth.go`) と、接頭辞を含む既存の試験 (Grok が実施し、レビュー済み)
         - ✅ 4.1.3. 管理コマンド (`cmd/agents-watercooler-mcp/user.go`: `--admin`、`user role`、`user allow-from`、`user list` の列) (Grok が実施し、レビュー済み)
@@ -51,32 +51,32 @@
         - ✅ 4.1.6. 試験 (最終仕様の 3.9) と、`go vet ./...`、`go test ./...`、自己試験 (各手順で追加。Fable の指摘の試験を含む)
         - ✅ 4.1.7. WSL での実行ファイルの手での確認 (受入条件 4) (確認記録の 2 章)
         - ✅ 4.1.8. `docs/ja/reference.md`、`docs/ja/user-guide.md` の更新 (Grok が作成し、レビュー済み。SKILL.md、README.md、cli-without-mcp.md を含む)
-        - ✅ 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `261206-agent-backlog-backlog.md` の BL-031 を更新) (コミット a0cae40、CI 成功)
+        - ✅ 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `../past/261206-agent-backlog-backlog.md` の BL-031 を更新) (コミット a0cae40、CI 成功)
     - ✅ 4.2. BL-064 (最終仕様の 4 章。watercooler-sub-Win)
         - ✅ 4.2.1. watercooler-sub-Win への依頼 (準備、確認の項目) (Codex 以外の 5 つの CLI は全シナリオ done。Codex は信頼の指定が届かず中断し、修正後に再実行)
             - ✅ 4.2.1.1. Q-035 の A: `_codex_trust` を TOML のリテラル文字列に直し、Codex の確認の再実行を依頼 (コミット c06ac5d、CI 成功。Windows で Codex のシナリオ 1〜6 は done)
         - ✅ 4.2.2. 結果の受領と確認記録 `261208-remaining-backlog-validation.md` への記録
         - ✅ 4.2.3. `docs/ja/interactive-verification.md`、`docs/ja/user-guide.md`、`docs/ja/cli-without-mcp.md`、`SKILL.md` の検証済みの範囲の更新
-        - ✅ 4.2.4. コミット、プッシュ、CI の確認 (対策元 `261206-codex-trust-backlog.md` の BL-064 を更新) (コミット f1ef832、CI 成功)
-    - 🔄 4.3. BL-051 (最終仕様の 5 章。back-wsl の作業の後。4.1 と並行)
+        - ✅ 4.2.4. コミット、プッシュ、CI の確認 (対策元 `../past/261206-codex-trust-backlog.md` の BL-064 を更新) (コミット f1ef832、CI 成功)
+    - ✅ 4.3. BL-051 (最終仕様の 5 章。back-wsl の作業の後。4.1 と並行)
         - ✅ 4.3.1. back-wsl の知らせの受領と、チェックポイントの作成 (watercooler-sub-Win。`before-remaining-backlog-bl051`、2026-12-08 6:56:29)
         - ✅ 4.3.2. 仮想マシンの準備 (PowerShell 7 の MSI、Node.js、Codex) と、利用者による Codex のログイン (PowerShell 7.6.10 の MSI、Node.js v26.14.0、Codex 0.174.0。ログインは利用者)
         - ✅ 4.3.3. `hostname` の確認 (`read-only`、`workspace-write` の各 3 回) と確認記録への記録、報告の文面の更新 (SSH、デスクトップのセッション、同じ仮想マシンでの Store 版との比較、ホストでの切り分け。失敗の条件は起動元のパッケージ ID と `elevated`)
         - ✅ 4.3.4. チェックポイントへの復元と停止 (watercooler-sub-Win)、back-wsl への知らせ (利用者が watercooler-sub-Win のセッションで許可して実行。State は Off)
         - ✅ 4.3.5. `docs/ja/user-guide.md` の更新、コミット、プッシュ、CI の確認 (対策元の BL-051 を更新) (コミット 8192317、CI 成功)
-    - 🔄 4.4. BL-013 (最終仕様の 6 章)
+    - ✅ 4.4. BL-013 (最終仕様の 6 章)
         - ✅ 4.4.1. agy による `docs/en/reference.md` の英訳と確認 (Fable の読み比べの指摘 23 件を agy が修正。修正は 13:33 までに済んでいた)
         - ✅ 4.4.2. agy による `docs/en/user-guide.md` の英訳と確認 (Fable の読み比べの指摘 13 件を agy が修正)
         - ✅ 4.4.3. agy による `docs/en/cli-without-mcp.md` の英訳と確認 (指摘 8 件を agy が修正)
         - ✅ 4.4.4. agy による `docs/en/interactive-verification.md` の英訳と確認 (指摘 4 件を agy が修正)
         - ✅ 4.4.5. agy による `README.md`、`docs/README.md` の併記と確認 (確認記録の 4 章)
-        - ✅ 4.4.6. `AGENTS.md`、`SKILL.md` の更新 (未コミット。英訳と同じコミットにする)
-        - 🔄 4.4.7. コミット、プッシュ、CI の確認、GitHub の概要の設定 (対策元の BL-013 を更新) ← **CURRENT**
-    - ⏸️ 4.5. 受入条件への適合確認 (全作業の完了確認)
-    - ⏸️ 4.6. 簡易 ADR の最終確認
-    - ⏸️ 4.7. 残課題一覧 (`261208-remaining-backlog-backlog.md`) の再構築と整理 (対策元の 2 つの `backlog.md` の未対処項目の転記と、対策元の最終状態の確定)
-- ⏸️ 5. 成果物の承認の受付 (第 3 ゲート)
-    - ⏸️ 5.1. 成果物・検証結果・残課題の提示
+        - ✅ 4.4.6. `AGENTS.md`、`SKILL.md` の更新 (英訳と同じコミット 4fca7ed)
+        - ✅ 4.4.7. コミット、プッシュ、CI の確認、GitHub の概要の設定 (対策元の BL-013 を更新) (コミット 4fca7ed、CI 成功。概要は英語の文面に設定済み)
+    - ✅ 4.5. 受入条件への適合確認 (全作業の完了確認) (8 項目に適合。BL-013 のコミットの前にも `go vet` (3 つの OS) と `go test` が通過)
+    - ✅ 4.6. 簡易 ADR の最終確認 (Q-033、Q-035 と、その後の対話での指示 (ホストでの切り分け、追加の試行、agy の回復を待つ) を反映)
+    - ✅ 4.7. 残課題一覧 (`261208-remaining-backlog-backlog.md`) の再構築と整理 (対策元の 2 つの `backlog.md` の未対処項目の転記と、対策元の最終状態の確定) (整理済み、10 件。対策元の 2 案件はすべて対応済みか転記済みのため、記録を `../past/` へ移動)
+- 🔄 5. 成果物の承認の受付 (第 3 ゲート)
+    - 🔄 5.1. 成果物・検証結果・残課題の提示 ← **CURRENT**
     - ⏸️ 5.2. 対話セッションにおける成果物の承認の受付
 
 ## 対象と参照資料
@@ -89,7 +89,7 @@
 
 参照資料と版:
 
-- `261206-codex-trust-backlog.md` の BL-064、`261206-agent-backlog-backlog.md` の BL-051、BL-031、BL-013 (いずれも整理済み)
+- `../past/261206-codex-trust-backlog.md` の BL-064、`../past/261206-agent-backlog-backlog.md` の BL-051、BL-031、BL-013 (いずれも整理済み)
 - リポジトリの `HEAD`: `064346b`
 - `AGENTS.md` (文書の方針、`docs/en/` の規定)
 - この環境 (Linux x86_64、WSL 2): Codex 0.174.0、agy 1.5.25、Claude Code 2.1.337、Copilot CLI 1.0.121、Kiro CLI 3.8.2。Windows の相互運用が使え、Windows 11 Pro for Workstations の側に 6 つの CLI、Python、Go があります。Hyper-V の仮想マシン `test-bed` (停止中) があります。
@@ -145,7 +145,7 @@
 | [Q-032](261208-remaining-backlog-discussion.md#q-032-接続元の制限を設定していないユーザーの扱い) | 接続元の制限を設定していないユーザーの扱い (BL-031) | 解決済み | Q-011 | LADR-007 |
 | [Q-033](261208-remaining-backlog-discussion.md#q-033-bl-051-のデスクトップのセッションでの確認) | BL-051 のデスクトップのセッションでの確認 | 解決済み | Q-026 | LADR-005 |
 | [Q-034](261208-remaining-backlog-discussion.md#q-034-読めない-x-forwarded-for-の扱い-q-030-の見直し) | 読めない X-Forwarded-For の扱い (BL-031) | 解決済み | Q-029、Q-030 | LADR-007 |
-| [Q-035](261208-remaining-backlog-discussion.md#q-035-windows-で-codex-に信頼の指定が届かない件の扱い-bl-064) | Windows で Codex に信頼の指定が届かない件の扱い (BL-064) | 解決済み | Q-033 | - |
+| [Q-035](261208-remaining-backlog-discussion.md#q-035-windows-で-codex-に信頼の指定が届かない件の扱い-bl-064) | Windows で Codex に信頼の指定が届かない件の扱い (BL-064) | 解決済み | Q-033 | LADR-004 |
 
 ## 対象成果物と合意版
 
@@ -190,6 +190,7 @@
 | 2026-12-08 13:34 | agy の利用の上限 | user-guide.md の修正の後、agy が利用の上限 (429、回復は約 4 時間 43 分後) に達し、残りの修正と README の併記が未了。利用者の判断で、agy の回復を待って再開 (Grok、kiro-cli への切り替えはしない) |
 | 2026-12-08 18:20 | agy の作業の再開 | agy の利用の上限の回復を待ち、reference.md、cli-without-mcp.md、interactive-verification.md の指摘の修正と、README 2 つの併記を並行して再開 |
 | 2026-12-08 18:25 | BL-013 の英訳の確認 | 3 文書の修正は 13:33 までに済んでいたことを確認。README 2 つの併記が完了。構成、リンク、日本語の側の文面を確かめ、確認記録の 4 章に記録 |
+| 2026-12-08 18:33 | BL-013 の完了と整理 | コミット 4fca7ed (CI 成功)、GitHub の概要を設定。受入条件の確認、簡易 ADR の最終確認、残課題一覧の整理を行い、対策元の 2 案件の記録を `../past/` へ移動。第 3 ゲートへ |
 
 ## 反映と検証の記録
 

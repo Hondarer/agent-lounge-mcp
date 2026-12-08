@@ -6,7 +6,7 @@
 稼働 OS: Linux (WSL)
 上流文書: `261206-codex-trust-overview.md` (全体管理文書)、`261206-codex-trust-design.md` (最終仕様)、`261206-codex-trust-discussion.md` (検討用 Markdown)、`261206-codex-trust-lightadr.md` (簡易 ADR)、`261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-061 を対策)。いずれも削除されている場合があります。
 下流文書: この残課題一覧を対策する継続作業が開始された場合は、その全体管理文書・検討用 Markdown・最終仕様・残課題一覧のパスを追記します。未作成の場合や、削除されている場合があります。
-継続作業 (BL-064、BL-051、BL-031、BL-013): `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-discussion.md` (検討用 Markdown)、`261208-remaining-backlog-lightadr.md` (簡易 ADR)、`261208-remaining-backlog-design.md` (最終仕様)。
+継続作業 (BL-064、BL-051、BL-031、BL-013): `../current/261208-remaining-backlog-overview.md` (全体管理文書)、`../current/261208-remaining-backlog-discussion.md` (検討用 Markdown)、`../current/261208-remaining-backlog-lightadr.md` (簡易 ADR)、`../current/261208-remaining-backlog-design.md` (最終仕様)。
 再開手順: このファイルを開いたエージェントは、作業の前に agree-before-implement スキルを読み込んでください。「整理状態」が「随時追記中」であれば、案件の作業中です。気付いた事項を追記し、第 3 ゲートの前に文書を再構築して整理します。上流文書が存在する場合は、各課題の背景と見送りの判断を上流文書で確認します。存在しない場合は、この文書を単体の残課題一覧として扱います。このファイルの残課題を参照して新たな成果物の作成または更新を始めるときは、元案件の再開とは別の作業として扱います。その開始には agree-before-implement を原則として使い、新しい全体管理文書と検討用 Markdown から開始してください。継続作業によってこのファイルの残課題を対策する場合は、このファイルや各項目の記載を削除することなく、継続作業の開始時から各段階で、このファイルのメタ情報、各項目の状態、および経緯と対処を随時更新してください。フェーズ分けした対策で対処できていない項目がある場合は、当該継続作業の backlog にも必ず転記してください。
 -->
 
@@ -42,8 +42,8 @@
 
 - **摘出契機**: 案件 `codex-trust` の確認の範囲の決定 (簡易 ADR の LADR-004)。
 - **今回の見送り理由**: 利用者の判断で、確認は自己試験と WSL の実機までです (簡易 ADR の LADR-004)。名前の変更の案件 `261206-rename-watercooler` も、同じ判断で、Windows の実機の確認をこの項目へ引き継ぎました。
-- **継続作業での経緯と対処**: 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 Windows の側の作業は、Windows の側のエージェント (watercooler-sub-Win) が行います。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-004): 信頼の画面の起動の指定、名前を変えたサーバーの 6 つの CLI への登録とシナリオ 1 から 6 と CLI の方式、自己試験の全件を、Windows の実機で確かめます。空の旧名の保存場所は取り除き、確認で CLI の設定に加わる記録は許容します。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。
-- **対処の結果 (2026-12-08)**: Windows 11 (x64) の実機で、自己試験 (84 件中 82 件が通過し、2 件は省略)、agy の信頼の指定、6 つの CLI の登録とシナリオ 1 から 6、CLI の方式の保存場所を確かめ、すべて合格しました。Codex の信頼の指定は、パスを JSON の基本文字列で書いた形が `codex.cmd` を通る間に崩れ、Codex が起動しませんでした。継続案件の Q-035 の A で、TOML のリテラル文字列に直し (コミット c06ac5d)、Windows と WSL の実機で効くことを確かめました。指定がない場合に、Windows の Codex 0.174.0 で基盤が「Trust this folder?」に応答しない件は、継続案件の残課題一覧 `261208-remaining-backlog-backlog.md` の BL-068 へ転記しました。記録は `261208-remaining-backlog-validation.md` の 3 章です。状態は「解消」です。
+- **継続作業での経緯と対処**: 継続案件 `261208-remaining-backlog` (全体管理文書 `../current/261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 Windows の側の作業は、Windows の側のエージェント (watercooler-sub-Win) が行います。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-004): 信頼の画面の起動の指定、名前を変えたサーバーの 6 つの CLI への登録とシナリオ 1 から 6 と CLI の方式、自己試験の全件を、Windows の実機で確かめます。空の旧名の保存場所は取り除き、確認で CLI の設定に加わる記録は許容します。 最終仕様 `../current/261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。
+- **対処の結果 (2026-12-08)**: Windows 11 (x64) の実機で、自己試験 (84 件中 82 件が通過し、2 件は省略)、agy の信頼の指定、6 つの CLI の登録とシナリオ 1 から 6、CLI の方式の保存場所を確かめ、すべて合格しました。Codex の信頼の指定は、パスを JSON の基本文字列で書いた形が `codex.cmd` を通る間に崩れ、Codex が起動しませんでした。継続案件の Q-035 の A で、TOML のリテラル文字列に直し (コミット c06ac5d)、Windows と WSL の実機で効くことを確かめました。指定がない場合に、Windows の Codex 0.174.0 で基盤が「Trust this folder?」に応答しない件は、継続案件の残課題一覧 `../current/261208-remaining-backlog-backlog.md` の BL-068 へ転記しました。記録は `../current/261208-remaining-backlog-validation.md` の 3 章です。状態は「解消」です。
 
 ### 影響範囲とリスク
 

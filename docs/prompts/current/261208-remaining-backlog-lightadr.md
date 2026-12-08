@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-08 06:43:51 JST
+最終更新日時: 2026-12-08 18:27:21 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -21,10 +21,10 @@
 | --- | --- | --- | --- |
 | [LADR-001](#ladr-001-この案件で扱う残課題) | この案件で扱う残課題 | 2026-12-08 | 対話での指示 |
 | [LADR-002](#ladr-002-windows-の側の作業の担い手) | Windows の側の作業の担い手 | 2026-12-08 | 対話での指示、[Q-006](261208-remaining-backlog-discussion.md#q-006-仮想マシン-test-bed-の操作の方法) |
-| [LADR-010](#ladr-010-作業の分担とレビュー) | 作業の分担とレビュー | 2026-12-08 | 対話での指示 (第 2 ゲートの承認) |
+| [LADR-010](#ladr-010-作業の分担とレビュー) | 作業の分担とレビュー | 2026-12-08 | 対話での指示 (第 2 ゲートの承認、agy の利用の上限) |
 | [LADR-003](#ladr-003-承認とコミットの進め方) | 承認とコミットの進め方 | 2026-12-08 | [Q-001](261208-remaining-backlog-discussion.md#q-001-最終仕様の承認の単位)、[Q-002](261208-remaining-backlog-discussion.md#q-002-コミットとプッシュの時期) |
-| [LADR-004](#ladr-004-bl-064-の-windows-の確認の範囲) | BL-064 の Windows の確認の範囲 | 2026-12-08 | [Q-003](261208-remaining-backlog-discussion.md#q-003-bl-064-の確認の範囲)、[Q-004](261208-remaining-backlog-discussion.md#q-004-windows-に残る旧名の登録と保存場所)、[Q-005](261208-remaining-backlog-discussion.md#q-005-windows-の確認で-cli-の設定に加わる記録の扱い) |
-| [LADR-005](#ladr-005-bl-051-の仮想マシンでの確認の方法) | BL-051 の仮想マシンでの確認の方法 | 2026-12-08 | [Q-006](261208-remaining-backlog-discussion.md#q-006-仮想マシン-test-bed-の操作の方法)、[Q-007](261208-remaining-backlog-discussion.md#q-007-仮想マシンに入れるもの)、[Q-008](261208-remaining-backlog-discussion.md#q-008-codex-の開発元への報告の送信)、[Q-017](261208-remaining-backlog-discussion.md#q-017-確認の後の仮想マシンの状態)、[Q-018](261208-remaining-backlog-discussion.md#q-018-test-bed-を戻す先)、[Q-026](261208-remaining-backlog-discussion.md#q-026-ssh-での確認の条件) |
+| [LADR-004](#ladr-004-bl-064-の-windows-の確認の範囲) | BL-064 の Windows の確認の範囲 | 2026-12-08 | [Q-003](261208-remaining-backlog-discussion.md#q-003-bl-064-の確認の範囲)、[Q-004](261208-remaining-backlog-discussion.md#q-004-windows-に残る旧名の登録と保存場所)、[Q-005](261208-remaining-backlog-discussion.md#q-005-windows-の確認で-cli-の設定に加わる記録の扱い)、[Q-035](261208-remaining-backlog-discussion.md#q-035-windows-で-codex-に信頼の指定が届かない件の扱い-bl-064) |
+| [LADR-005](#ladr-005-bl-051-の仮想マシンでの確認の方法) | BL-051 の仮想マシンでの確認の方法 | 2026-12-08 | [Q-006](261208-remaining-backlog-discussion.md#q-006-仮想マシン-test-bed-の操作の方法)、[Q-007](261208-remaining-backlog-discussion.md#q-007-仮想マシンに入れるもの)、[Q-008](261208-remaining-backlog-discussion.md#q-008-codex-の開発元への報告の送信)、[Q-017](261208-remaining-backlog-discussion.md#q-017-確認の後の仮想マシンの状態)、[Q-018](261208-remaining-backlog-discussion.md#q-018-test-bed-を戻す先)、[Q-026](261208-remaining-backlog-discussion.md#q-026-ssh-での確認の条件)、[Q-033](261208-remaining-backlog-discussion.md#q-033-bl-051-のデスクトップのセッションでの確認)、対話での指示 |
 | [LADR-006](#ladr-006-bl-031-の権限の区分) | BL-031 の権限の区分 | 2026-12-08 | [Q-009](261208-remaining-backlog-discussion.md#q-009-bl-031-で扱う機能)、[Q-010](261208-remaining-backlog-discussion.md#q-010-権限の区分で分ける操作)、[Q-019](261208-remaining-backlog-discussion.md#q-019-管理者の区分の指定の方法)、[Q-020](261208-remaining-backlog-discussion.md#q-020-mcp-で提供する管理の操作)、[Q-021](261208-remaining-backlog-discussion.md#q-021-ユーザー-local-の権限の区分) |
 | [LADR-007](#ladr-007-bl-031-の接続元の制限) | BL-031 の接続元の制限 | 2026-12-08 | [Q-011](261208-remaining-backlog-discussion.md#q-011-接続元の制限の単位)、[Q-012](261208-remaining-backlog-discussion.md#q-012-リバース-プロキシ経由の接続元)、[Q-022](261208-remaining-backlog-discussion.md#q-022-プロキシ経由でのユーザーごとの接続元の制限)、[Q-028](261208-remaining-backlog-discussion.md#q-028-信頼するプロキシの指定の形) から [Q-032](261208-remaining-backlog-discussion.md#q-032-接続元の制限を設定していないユーザーの扱い)、[Q-034](261208-remaining-backlog-discussion.md#q-034-読めない-x-forwarded-for-の扱い-q-030-の見直し) |
 | [LADR-008](#ladr-008-トークンの接頭辞) | トークンの接頭辞 | 2026-12-08 | [Q-013](261208-remaining-backlog-discussion.md#q-013-トークンの接頭辞-alm_)、[Q-023](261208-remaining-backlog-discussion.md#q-023-トークンの新しい接頭辞)、[Q-024](261208-remaining-backlog-discussion.md#q-024-旧い接頭辞のトークンの扱い) |
@@ -41,7 +41,7 @@
 
 ### 得られた事実
 
-- 未着手の項目は、`261206-codex-trust-backlog.md` の BL-064 と、`261206-agent-backlog-backlog.md` の BL-055、BL-013、BL-030、BL-031、BL-035、BL-040、BL-051、Kiro CLI native Linux、BL-054 です。
+- 未着手の項目は、`../past/261206-codex-trust-backlog.md` の BL-064 と、`../past/261206-agent-backlog-backlog.md` の BL-055、BL-013、BL-030、BL-031、BL-035、BL-040、BL-051、Kiro CLI native Linux、BL-054 です。
 - この環境 (WSL 2) から、Windows の相互運用でコマンドを実行でき、Windows の側に 6 つの CLI と Python があります。Hyper-V の仮想マシン `test-bed` があります (`Get-VM`)。
 - 物理的に別のマシン (BL-030) と、WSL ではない Linux (BL-035 の一部、Kiro CLI native Linux) の環境はありません。BL-055 と BL-040 の残りは、開発元への報告の送信 (外部への送信) です。BL-054 は再発を待つ項目です。
 
@@ -124,6 +124,7 @@ BL-064 で、Windows の実機で確かめる範囲と、Windows の側の旧名
 - Windows の実機で、(a) 信頼の画面を出さない起動の指定 (Codex、agy)、(b) 名前を変えたサーバーの 6 つの CLI への登録、基盤のシナリオ 1 から 6、CLI の方式 (`connection add`) と保存場所、(c) 基盤の自己試験の全件を確かめます。
 - 空の旧名の保存場所 `%LOCALAPPDATA%\agent-lounge-mcp` を取り除きます。`.claude.json` の記録と Grok の履歴は残します。
 - 確認で各 CLI の設定に加わる記録は許容し、取り除かず、件数を記録します。
+- Windows で Codex に信頼の指定が届かない件 (npm の `codex.cmd` を経由すると、基本文字列の `"` と `\` が崩れる) は、基盤の信頼の指定を TOML のリテラル文字列に直し、Codex の確認をやり直して解消します。信頼の指定がない場合の問いの扱いは、残課題 BL-068 に持ち越します。
 
 ### 経緯
 
@@ -132,6 +133,7 @@ BL-064 で、Windows の実機で確かめる範囲と、Windows の側の旧名
 | 2026-12-08 05:54 | [Q-003](261208-remaining-backlog-discussion.md#q-003-bl-064-の確認の範囲) | A: (a)、(b)、(c) のすべて | なし | 新規に決定 |
 | 2026-12-08 05:54 | [Q-004](261208-remaining-backlog-discussion.md#q-004-windows-に残る旧名の登録と保存場所) | A: 空の旧名の保存場所だけを取り除く | なし | 決定を補足 (旧名の名残) |
 | 2026-12-08 05:54 | [Q-005](261208-remaining-backlog-discussion.md#q-005-windows-の確認で-cli-の設定に加わる記録の扱い) | A: 加わった記録を許容し、取り除かない (件数は記録する) | なし | 決定を補足 (加わる記録) |
+| 2026-12-08 12:41 | [Q-035](261208-remaining-backlog-discussion.md#q-035-windows-で-codex-に信頼の指定が届かない件の扱い-bl-064) | A: 信頼の指定を TOML のリテラル文字列に直し、Windows で Codex の確認を再実行する | 「信頼の指定を直し、Windows で Codex の確認をやり直してください。」 | 決定を補足 (Windows の Codex の信頼の指定) |
 
 ## LADR-005 BL-051 の仮想マシンでの確認の方法
 
@@ -153,6 +155,8 @@ BL-051 の、インストーラー版の PowerShell 7 での Codex のサンド�
 - 準備は可能な限りエージェントが行い、足りないもの (PowerShell 7 の MSI、Node.js、Codex) を入れます。Codex のログインだけを利用者が行います。
 - 確認の結果を Codex の開発元への報告の文面に反映し、送信は残課題に残します。
 - この案件の作業の直前に新しいチェックポイントを作り、確認の結果を記録した後にそこへ戻します (back-wsl の SSH の設定は残ります)。
+- SSH の結果に加えて、エージェントがタスク スケジューラーでデスクトップのセッションの中でも同じ確認を行います。
+- Store 版とインストーラー版の違いが試験の環境によるものでないかを、Fable が掘り下げます。そのためのホストでの切り分けと、追加の試行を行います。
 
 ### 経緯
 
@@ -164,6 +168,10 @@ BL-051 の、インストーラー版の PowerShell 7 での Codex のサンド�
 | 2026-12-08 05:54 | [Q-017](261208-remaining-backlog-discussion.md#q-017-確認の後の仮想マシンの状態) | A: 結果を記録した後、既存のチェックポイントに戻す | なし | 決定を補足 (確認の後に戻す)。戻す先は、back-wsl の利用が分かったため Q-018 で確認中 |
 | 2026-12-08 06:02 | [Q-018](261208-remaining-backlog-discussion.md#q-018-test-bed-を戻す先) | A: 作業の直前に新しいチェックポイントを作り、確認の後にそこへ戻す | なし | 決定を変更 (戻す先を、新しいチェックポイントにした) |
 | 2026-12-08 06:02 | [Q-026](261208-remaining-backlog-discussion.md#q-026-ssh-での確認の条件) | A: SSH のセッションで確かめ、その条件を検証済みの範囲に書く | なし | 決定を補足 (確認の条件) |
+| 2026-12-08 07:31 | [Q-033](261208-remaining-backlog-discussion.md#q-033-bl-051-のデスクトップのセッションでの確認) | A: エージェントが、タスク スケジューラーでデスクトップのセッションの中で確認する | 「Aでやって。」 | 決定を補足 (デスクトップのセッションでの確認) |
+| 2026-12-08 07:43 | 対話での指示 | - | 「ストア版とインストーラ版で挙動が異なるのは納得できない。今回のように試験環境に問題があったのでは。Fableで深堀して」 | 決定を補足 (試験の環境の掘り下げ) |
+| 2026-12-08 07:56 | 対話での指示 | - | 「ホストでの切り分け作業の実施を許可します」 | 決定を補足 (ホストでの切り分け) |
+| 2026-12-08 08:04 | 対話での指示 | - | 「追加の試行を承認します」 | 決定を補足 (追加の試行) |
 
 
 ## LADR-006 BL-031 の権限の区分
@@ -313,6 +321,7 @@ BL-013 で、英訳する文書の範囲、README の言語の構成、作業の
 - Codex (BL-064 のシナリオ、BL-051 の確認) が利用の上限で使えない場合は、回復を待ってから行います。
 - 作業には Grok (推論の強さ High) を活用し、このセッションが作業の管理とレビューを行います。Grok は `--permission-mode bypassPermissions` で起動して構いません (テストの実行を含めて任せます)。agy と Kiro CLI も使えます。英訳は agy が行います (LADR-009)。
 - 複雑な変更 (BL-031 の製品の変更など) は、Fable にレビューを依頼します。
+- agy が利用の上限に達した場合は、Grok や Kiro CLI に切り替えず、agy の回復を待って英訳を続けます。
 
 ### 経緯
 
@@ -320,3 +329,4 @@ BL-013 で、英訳する文書の範囲、README の言語の構成、作業の
 | --- | --- | --- | --- | --- |
 | 2026-12-08 06:33 | 対話での指示 | 最終仕様の承認 | 「承認。Hyper-Vは先行作業と調停すること。codexは5時間リミットが近いので、利用不可の場合は待機して回復後に実施。進行には grok の High も活用し、あなたが管理レビューしてください。その他、agy, kiro-cli も利用可能です。複雑な案件はFableに頼んでレビューしてもらってください。」 | 新規に決定 |
 | 2026-12-08 06:43 | 対話での指示 | - | 「Grok を bypassPermissions で起動することを許可します。」 | 決定を補足 (Grok の起動のモード) |
+| 2026-12-08 14:38 | 対話での選択 | agy の回復を待つ (推奨) | なし | 決定を補足 (agy の利用の上限) |
