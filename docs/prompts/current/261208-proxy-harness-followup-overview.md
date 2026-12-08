@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 22:15:52 JST
+最終更新日時: 2026-12-08 22:25:25 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
@@ -19,7 +19,7 @@
 
 検討 ID: `proxy-harness-followup`
 
-検討用 Markdown の版: 5
+検討用 Markdown の版: 6
 
 状態: 作業中
 
@@ -111,6 +111,7 @@
 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) | プロキシと同じマシンからの接続元の偽装 (BL-066) | 解決済み | なし | LADR-007 |
 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | user list の列のそろい (BL-067) | 解決済み | Q-015 | LADR-008 |
 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) | 列をそろえる一覧のコマンドの範囲 | 解決済み | Q-014 | LADR-008 |
+| [Q-016](261208-proxy-harness-followup-discussion.md#q-016-停止がまれに-5-秒かかる件-ci-の試験の不安定) | 停止がまれに 5 秒かかる件 (CI の試験の不安定) | 未回答 | なし | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -144,6 +145,7 @@
 | 2026-12-08 21:59 | BL-066 の確認と一覧の表示の変更 | 上書きの形の nginx で P1 から P8 と Windows のホストからの接続が期待どおり。一覧の 4 つのコマンドを列をそろえた表示に変更 (コミット 56d6a30) |
 | 2026-12-08 22:07 | 基盤の変更の引き継ぎ | Grok の途中の実装を確かめ、シナリオのフォルダーの計算を `Result.folder` にまとめ、空の `stack.txt` を残さないように修正。自己試験 96 件が成功。Fable にレビューを依頼 |
 | 2026-12-08 22:15 | 基盤のレビューと Linux の確認 | Fable の指摘 5 件を修正し、自己試験 100 件が成功 (コミット 76eaded)。信頼の指定を外した Codex が Linux で完了。Windows の確認を watercooler-sub-Win に依頼 |
+| 2026-12-08 22:25 | CI の失敗の調査 | `76eaded` の CI で Go の試験がまれに失敗 (再実行で成功)。原因を特定し、扱いを確かめる Q-016 を追加 (版 6) |
 
 ## 反映と検証の記録
 
