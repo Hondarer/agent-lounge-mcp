@@ -377,7 +377,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:7788;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;   # 付け足さずに上書きします (プロキシが 1 段の場合)
         proxy_http_version 1.1;
         proxy_buffering off;        # 応答をためずに流します (イベントの受信と、返信の待ち受けのため)
         proxy_read_timeout 600s;    # 返信の待ち受けの上限より長くします
@@ -386,6 +386,8 @@ server {
 ```
 
 `--trusted-proxy` には、サーバーから見たプロキシのアドレスを指定します。指定すると、`X-Forwarded-For` を接続元として読みます。指定がなければ、ヘッダーは読みません。`Forwarded` (RFC 7239) は読みません。`--trusted-proxy` だけでは、トークンは必須になりません。`--allowed-host` を指定すると、必須になります。
+
+例の nginx は、`X-Forwarded-For` を、nginx から見た接続元 (`$remote_addr`) で上書きします。クライアントが付けた `X-Forwarded-For` は、サーバーに届きません。プロキシを多段にする場合は、前段のプロキシのアドレスを `--trusted-proxy` に加え、付け足しの形 (`$proxy_add_x_forwarded_for`) を使います。付け足しの形では、信頼するプロキシと同じアドレスからプロキシにつなぐ利用者 (例: プロキシと同じマシンのループバックからつなぐ利用者) は、`X-Forwarded-For` を付けて接続元を偽れます ([接続元の決め方](reference.md#接続元の決め方))。
 
 ## 会話の手順
 
@@ -690,7 +692,7 @@ Kiro CLI では、作業フォルダーの `AGENTS.md` に文面を置くと、�
 | 実行ファイルで、`probe.sh` と `chat-probe.sh` (メモリの確認を含む)。短い半減期を指定した、薄れる動作、取得での復帰、固定、猶予期間の後の削除 (参照されたメモリは、より後に削除されること)。サーバーの起動中の `memory list`、`memory remove`、メモリの書き出し | 検証済 | 実機。Linux x86_64 (WSL 2)、`linux-amd64` の実行ファイル |
 | 5 つのエージェントでの、案内だけでのメモリの保存 (指示にツール名を含めない。5 つとも、保存の前に検索した)、別の CLI が保存したメモリを検索して答えること、別のユーザーがリポジトリのスコープに保存したメモリを読み、保存した人を示すこと | 検証済 | 実機 (各 CLI の非対話の実行。許可は、agents-watercooler のツールだけ。Codex は `-s read-only` に、agents-watercooler のツールの承認の設定を加えた)。Linux x86_64 (WSL 2)。Claude Code 2.1.326、Codex 0.169.0、Copilot CLI 1.0.113、Grok 1.0.77、agy 1.5.10 |
 | Windows で動くエージェントでの、メモリのツール | - | OS によって変わる部分 (接続、申告、パスの形) を変更していないため、確認は不要です。 |
-| リバース プロキシ (`--allowed-host`) 経由の接続と、nginx の設定の例 (HTTPS の終端、`/mcp` のトークンあり 200 とトークンなし 401、許可していない `Host` の 403、待ち受け中の `chat_inbox` の受信、Claude Code の参加) | 検証済 | 実機。Linux x86_64 (WSL 2)。nginx 1.31.9 (podman 4.9.4 のコンテナー、自己署名の証明書)。設定の例は、待ち受けのアドレス、サーバー名、証明書、転送先のポートだけを変えて使いました。`--allowed-host` を指定した名前での経路は `curl`、待ち受け中の受信を含む `probe.sh` と `chat-probe.sh` と Claude Code は `localhost` で確かめました。Claude Code 2.1.329 |
+| リバース プロキシ (`--allowed-host`) 経由の接続と、nginx の設定の例 (HTTPS の終端、`/mcp` のトークンあり 200 とトークンなし 401、許可していない `Host` の 403、待ち受け中の `chat_inbox` の受信、Claude Code の参加) | 検証済 | 実機。Linux x86_64 (WSL 2)。nginx 1.31.9 (podman 4.9.4 のコンテナー、自己署名の証明書)。設定の例は、待ち受けのアドレス、サーバー名、証明書、転送先のポートだけを変えて使いました。`--allowed-host` を指定した名前での経路は `curl`、待ち受け中の受信を含む `probe.sh` と `chat-probe.sh` と Claude Code は `localhost` で確かめました。Claude Code 2.1.329。`--allowed-host` を指定した名前での Claude Code の参加と送受信は、Claude Code 2.1.339 (`NODE_EXTRA_CA_CERTS` で自己署名の証明書を信頼) で確かめました。 |
 | トークンの有効期限 (有効期限切れの 401 と本文、`user expiry` による延長の後の再利用、待ち受け中の `chat_inbox` の打ち切り、有効期限のないトークンの動作、版 5 のデータベースの移行)、参加していない要求での最後の利用日時 (1 分に 1 回までの書き込み、`local` の表示)、`machine` の拒否 (`sandbox`、`localhost`、`localhost.localdomain`。大文字と小文字を含む)、`watercooler_help` の案内文 (`cat /etc/hostname`、`pwd -W`) | 検証済 | 自動テスト。Linux x86_64 (WSL 2) は `go test -race ./...`、Windows 10.0.26300 は `go test ./...` |
 | Windows の側で起動したサーバーでの、未読のメッセージの期限切れ、メッセージの削除、使われていないセッションの削除、`session list`、`session remove`、`memory list`、`memory remove`、`export` (Windows のパスへの書き出し) | 検証済 | 実機。Windows 10.0.26300、`windows-amd64` の実行ファイル。短い期間のオプションを指定して、ループバックで起動 |
 | Windows の側で起動したサーバーへの、WSL の側のエージェントからの接続 (WSL の既定のゲートウェイのアドレスへの `/healthz`、トークンを付けた `probe.sh` と `chat-probe.sh`、Claude Code の登録、参加、相手役との送受信) | 検証済 | 実機。Windows 11 (x64) で `serve --allow-remote --listen 0.0.0.0:<ポート>` で起動したサーバーに、同じマシンの WSL 2 (2.6.3.0、NAT のネットワーク) から接続。Claude Code 2.1.337。受信を許可するファイアウォールの規則は、プロファイルにパブリックを含める必要がありました (プライベートだけの規則では、応答なしで時間切れ)。手順は [WSL から Windows の側のサーバーに接続する](#wsl-から-windows-の側のサーバーに接続する)。`chat-probe.sh` の 2 人のユーザーの確認と、WSL のミラーのネットワークは未検証です |
@@ -740,8 +742,8 @@ Kiro CLI では、作業フォルダーの `AGENTS.md` に文面を置くと、�
 | 上の対象の GitHub Actions の CI (`ubuntu-latest`、`windows-latest`、`macos-latest`) | 検証済 | CI (`go test ./...`)。3 つの OS で成功しました。 |
 | 実行ファイルでの、管理者の区分 (`user add --admin`、`user role`。`local` は終了コード 1)、接続元の許可 (`user allow-from` の正規の形と終了コード 0、読めない値の終了コード 2、`user list` の見出し `NAME ROLE CREATED SESSIONS LAST_USED EXPIRES ALLOW_FROM`、制限がなければ `ALLOW_FROM` は `-`)、管理の 4 つのツール (管理者の成功。結果にトークンもハッシュも含まないこと。一般と `local` の拒否。`confirm` なしは件数と `removed: false` で削除しないこと。対象が `local` の予約ユーザーのエラー。`expires_in` の `1d`。`198.51.100.9/24` が `198.51.100.0/24` になること)、接続元の制限 (許可に含まれない直接の接続の 403、`X-Forwarded-For` の右の値で決まること、右から読んでアドレスでない値に当たると接続元が `unknown` で 403)、`alm_` で始まるトークンの 401、拒否のログがユーザー名と接続元だけでトークンを含まないこと | 検証済 | 実機 (`curl` で `/mcp` の `tools/call`。プロトコルの版 `2025-11-25`)。Linux x86_64 (WSL 2、Oracle Linux Server 8.10、カーネル 6.18.58.1-microsoft-standard-WSL2)。作業ツリーからビルドした実行ファイル (版 `dev`、スキーマ 11) を `serve --listen 127.0.0.1:18731 --trusted-proxy 127.0.0.1` で起動。プロキシは置かず、ループバックの要求に `X-Forwarded-For` を付けました。待ち受け中の `chat_inbox` の接続元の再確認は、この手での確認には含みません。 |
 | 区分、接続元の制限、管理のツールの、macOS での実機の確認 | - | macOS は実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。この機能の CI は、上の行のとおり成功しています。 |
-| 実在のリバース プロキシ (nginx など) での `X-Forwarded-For` と `--trusted-proxy` | 未検証 | ループバックの要求にヘッダーを付けた確認だけです。 |
-| 区分、接続元の制限、管理のツールの、Windows での手での確認 | 未検証 | |
+| 実在のリバース プロキシ (nginx) での `X-Forwarded-For` と `--trusted-proxy` (接続元ごとの許可と拒否、クライアントが付けた偽の `X-Forwarded-For` の 1 つの値、複数の値、2 行のヘッダーの拒否、トークンなしの 401、許可していない `Host` の 403、待ち受け中の `chat_inbox` の受信、待ち受け中にクライアントを止めたときの待ち受けの解放) | 検証済 | 実機。nginx 1.31.9 (podman 4.9.4、`--network host`、自己署名の証明書) を、上の設定の例 (`$remote_addr`) で Linux x86_64 (WSL 2、Oracle Linux Server 8.10) に置き、サーバーは `--allowed-host` と `--trusted-proxy 127.0.0.1` で起動。接続元は WSL の `127.0.0.1`、`::1`、`eth0` のアドレス (`curl` 7.61.1) と、Windows 11 のホスト (Windows 付属の `curl.exe` 8.23.0。サーバーから見た接続元は WSL の NAT の Windows の側のアドレス)。付け足しの形 (`$proxy_add_x_forwarded_for`) では、プロキシと同じマシンのループバックからの偽の値が通ることも確かめました。 |
+| 区分、接続元の制限、管理のツールの、Windows での手での確認 (上の Linux の行と同じ項目に加えて、`--listen [::1]:<ポート>` での接続元 `::1`、`http://localhost:<ポート>/mcp` での接続、Windows PowerShell 5.1 と PowerShell 7 での `user list` の表示) | 検証済 | 実機 (`curl.exe` で `/mcp` の `initialize` と `tools/call`。プロトコルの版 `2025-11-25`)。Windows 11 Pro for Workstations 10.0.26300 (x64)。Go 1.27.4 windows/amd64 で作った実行ファイル (版 `dev`、スキーマ 11)。Windows 付属の `curl.exe`。Windows PowerShell 5.1.26100.10068、PowerShell 7.7.0。`serve --listen 127.0.0.1:<ポート> --trusted-proxy 127.0.0.1`。`user list` は文字化けせず、2 つの PowerShell で同じ表示でした。列をそろえた今の表示は、自動テストで確かめています。 |
 
 Table: 検証済みの範囲
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-08 20:00:49 JST
+最終更新日時: 2026-12-08 21:59:02 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-design.md` (最終仕様)、`261208-remaining-backlog-discussion.md` (検討用 Markdown)、`261208-remaining-backlog-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -32,8 +32,8 @@
 | Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 過去 backlog からの転記 | 中 | 検討中 (継続案件 `261208-proxy-harness-followup`) |
 | BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 過去 backlog からの転記 | 低 (基盤だけ) | 対応中 (継続案件 `261208-proxy-harness-followup`) |
 | BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 の、開発元への報告の送信 | 過去 backlog からの転記 (一部対応) | 低 | 解消 (報告を送らないと決定。継続案件 `261208-proxy-harness-followup` の LADR-003) |
-| BL-066 | BL-031 の接続元の制限の、実在のリバース プロキシでの確認 | 作業中摘出 | 低 | 対応中 (継続案件 `261208-proxy-harness-followup`) |
-| BL-067 | BL-031 の区分、接続元の制限、管理のツールの、Windows での手での確認 | 作業中摘出 | 低 | 対応中 (継続案件 `261208-proxy-harness-followup`) |
+| BL-066 | BL-031 の接続元の制限の、実在のリバース プロキシでの確認 | 作業中摘出 | 低 | 解消 (継続案件 `261208-proxy-harness-followup`) |
+| BL-067 | BL-031 の区分、接続元の制限、管理のツールの、Windows での手での確認 | 作業中摘出 | 低 | 解消 (継続案件 `261208-proxy-harness-followup`) |
 | BL-068 | 検証の基盤が、Windows の Codex 0.174.0 の「Trust this folder?」に応答しないことがある | 作業中摘出 | 低 (基盤だけ) | 対応中 (継続案件 `261208-proxy-harness-followup`) |
 
 ## BL-055 Copilot CLI が、`key_unknown` の後に参加し直さないことがまれにある (開発元への報告の送信)
@@ -72,7 +72,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (元は前提検討時の見送り。Q-006、Q-010)。
 - **今回の見送り理由**: 物理的に別のマシンとネットワーク環境の用意には利用者の準備が要ります。案件 `windows-joint-backlog` では、利用者の回答 (「一旦先送りする。backlogには残す。」) で、別のマシンを用意せず先送りと決まりました (検討用 Markdown の Q-003、簡易 ADR の LADR-002)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯 (サーバー自身の HTTPS の取り下げを含む) は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` では対象外とし (簡易 ADR `261208-remaining-backlog-lightadr.md` の LADR-001)、対策元 `../past/261206-agent-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-08)。 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): nginx 経由の待ち受けと中断の確認はこの継続案件で行い、物理的に別のマシンからの接続は未検証のまま継続案件の残課題一覧に残します (ほかの課題が片付いた後に利用者が企画)。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯 (サーバー自身の HTTPS の取り下げを含む) は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` では対象外とし (簡易 ADR `261208-remaining-backlog-lightadr.md` の LADR-001)、対策元 `../past/261206-agent-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-08)。 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): nginx 経由の待ち受けと中断の確認はこの継続案件で行い、物理的に別のマシンからの接続は未検証のまま継続案件の残課題一覧に残します (ほかの課題が片付いた後に利用者が企画)。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。 nginx (podman) 経由の待ち受けの受信と、待ち受け中にクライアントを止めたときの待ち受けの解放 (`/healthz` の `waiting` が戻ること)、Claude Code の参加を、WSL で確かめました (継続案件の確認記録の 2.3)。物理的に別のマシンからの接続は未検証のままで、継続案件の残課題一覧に転記します。
 
 ### 影響範囲とリスク
 
@@ -219,7 +219,7 @@
 
 - **摘出契機**: 継続案件 `261208-remaining-backlog` の BL-031 の実装と確認 (確認記録の 2 章)。
 - **今回の見送り理由**: 合意した確認の範囲 (最終仕様 3.9) は、自動テストと WSL での手での確認でした。
-- **継続作業での経緯と対処**: 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): この継続案件で、podman の nginx を使って確かめます。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。
+- **継続作業での経緯と対処**: 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): この継続案件で、podman の nginx を使って確かめます。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。 利用ガイドの例 (付け足しの形) では、nginx と同じマシンのループバックからの偽の `X-Forwarded-For` が通ると分かり、例を上書きの形 (`$remote_addr`) に変え、多段の場合の注意を文書に書くと決めました (2026-12-08、継続案件の LADR-007)。新しい例で、WSL の 3 つの接続元と Windows のホストから、許可と拒否、偽の値の拒否、待ち受けと中断、Claude Code の参加を確かめ、利用ガイドとリファレンスを更新しました (継続案件の確認記録 `261208-proxy-harness-followup-validation.md` の 2 章)。状態は「解消」です。
 
 ### 影響範囲とリスク
 
@@ -242,7 +242,7 @@
 
 - **摘出契機**: 継続案件 `261208-remaining-backlog` の BL-031 の確認。
 - **今回の見送り理由**: 合意した確認の範囲は、自動テストと WSL での手での確認でした。OS に依存する処理 (データベースの場所、アドレスの扱い) は自動テストが CI の Windows で通っています。
-- **継続作業での経緯と対処**: 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): この継続案件で、watercooler-sub-Win が Windows の実行ファイルで確かめます。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。
+- **継続作業での経緯と対処**: 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): この継続案件で、watercooler-sub-Win が Windows の実行ファイルで確かめます。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。 watercooler-sub-Win が 16 項目と Windows に固有の 3 項目を確かめ、16 項目は WSL の結果と一致しました。`user list` の列がタブ区切りでそろわない点は、4 つの一覧のコマンドを列をそろえた表示に変えると決めて変えました (2026-12-08、継続案件の LADR-008)。利用ガイドの検証済みの範囲を更新しました (継続案件の確認記録の 3 章と 4 章)。状態は「解消」です。
 
 ### 影響範囲とリスク
 

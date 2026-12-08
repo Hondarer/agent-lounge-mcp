@@ -341,6 +341,8 @@ The source address is determined in order:
 3. If `A` is a trusted proxy, take all `X-Forwarded-For` header values on the request in the order received, split by commas, and scan from right to left. The first entry that is not a trusted proxy is the source address, and entries to its left are not inspected. If every entry is a trusted proxy, the leftmost entry is the source address.
 4. If `X-Forwarded-For` is absent or whitespace-only, `A` is the source address. If scanning from the right encounters an entry that cannot be parsed as an IP address (such as an entry with a port, an empty entry, or a hostname), the source address is treated as unknown. An unknown source address is rejected for users with an allowlist (403, with `unknown` in the response body) and accepted for users without an allowlist.
 
+When a client connects to the proxy from the same address as a trusted proxy, step 3 skips that address, which the proxy appended to `X-Forwarded-For`. The value the client sent, to its left, becomes the source address, so the client can fake it. With a single proxy, have the proxy overwrite `X-Forwarded-For` with the direct peer address ([the nginx example in the user guide](user-guide.md#serving-https-with-a-reverse-proxy)).
+
 If the direct peer address itself cannot be parsed as an IP address, the source address is also unknown and `X-Forwarded-For` is not read. Before matching, IPv4-mapped IPv6 addresses are converted to IPv4 and zones are stripped. `Forwarded` (RFC 7239) is not read.
 
 `--trusted-proxy` does not alter [When a Token Is Required](#when-a-token-is-required). Specify `--allowed-host` when placing a proxy in front of the server. Connection diagnostics (`--log-connections`) are unchanged.
