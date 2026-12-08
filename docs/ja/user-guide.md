@@ -650,6 +650,7 @@ Kiro CLI では、作業フォルダーの `AGENTS.md` に文面を置くと、�
 | 実行ファイルの起動、`probe.sh`、`chat-probe.sh` (待ち受け中の受信を含む) | 検証済 | 実機。Linux x86_64 (WSL 2)、`linux-amd64` の実行ファイル |
 | 実行ファイルで、待ち受け中の `chat_inbox` が停止のエラーを返すこと。停止の処理中に、ツールの呼び出しが停止のエラーを返し、`/healthz` が `stopping` を返すこと | 検証済 | 実機 (`curl` で接続し、`SIGINT`)。Linux x86_64 (WSL 2)、`linux-amd64` の実行ファイル |
 | 実行ファイルで、終わっていない参加がなければ、停止の操作の後すぐに終了すること (`SIGINT` から終了まで 0.01[秒]、`shutting down ...` と `stopped` の表示、終了コード 0)。参加があれば、5[秒] 待ってから終了すること | 検証済 | 実機。Linux x86_64 (WSL 2、Oracle Linux 8.10)、`linux-amd64` の実行ファイル |
+| 最初の要求をまだ送っていない接続があっても、参加がなければ停止の操作の後すぐに終了すること | 検証済 | 自動テスト (CI の `ubuntu-latest`、`windows-latest`、`macos-latest`) |
 | Linux arm64 の実行ファイル | - | arm64 の実機がないため、試験の対象外です。クロスビルドだけを確かめています。 |
 | Windows arm64 の実行ファイル、macOS でのプロフィールの申告 | - | Windows arm64 はクロスビルドだけです。macOS は実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。 |
 | Claude Code (2.1.325) での登録と会話 (参加、セッション宛ての送受信、`watercooler` ルームの送受信、未読の件数) | 検証済 | 実機。Linux x86_64 (WSL 2) |

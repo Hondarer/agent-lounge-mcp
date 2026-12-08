@@ -22,6 +22,7 @@ import (
 	"os/signal"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -253,6 +254,43 @@ func watchSignals(sigs <-chan os.Signal) (context.Context, <-chan struct{}) {
 	return ctx, force
 }
 
+// freshConns tracks the connections that have not sent a request yet (http.StateNew). After
+// closeAll, it closes them, and every connection accepted later, at once.
+type freshConns struct {
+	mu      sync.Mutex
+	conns   map[net.Conn]struct{}
+	closing bool
+}
+
+// track is the http.Server ConnState hook.
+func (f *freshConns) track(c net.Conn, state http.ConnState) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if state != http.StateNew {
+		delete(f.conns, c)
+		return
+	}
+	if f.closing {
+		c.Close()
+		return
+	}
+	if f.conns == nil {
+		f.conns = make(map[net.Conn]struct{})
+	}
+	f.conns[c] = struct{}{}
+}
+
+// closeAll closes the connections that have not sent a request yet, and those accepted later.
+func (f *freshConns) closeAll() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closing = true
+	for c := range f.conns {
+		c.Close()
+	}
+	clear(f.conns)
+}
+
 // errForced is the cause of the shutdown context when force is closed.
 var errForced = errors.New("stop forced")
 
@@ -294,7 +332,8 @@ func serve(ctx context.Context, force <-chan struct{}, cfg config.Config, ready 
 	srv := server.New(cfg, sess)
 	stopCleanup := startCleanup(ctx, st, cfg)
 	defer stopCleanup()
-	hs := &http.Server{Handler: server.Handler(srv, sess)}
+	var fresh freshConns
+	hs := &http.Server{Handler: server.Handler(srv, sess), ConnState: fresh.track}
 
 	log.Printf("version %s, database %s", version.Version, cfg.DBPath)
 	addr := listenAddr(cfg.Listen, ln.Addr())
@@ -346,6 +385,9 @@ func serve(ctx context.Context, force <-chan struct{}, cfg config.Config, ready 
 	}()
 	srv.BeginShutdown()
 	srv.WaitForJoins(shutdownCtx)
+	// http.Server.Shutdown waits for a connection that has not sent its first request until it
+	// is a few seconds old: close those now, so that stopping without joined sessions is prompt.
+	fresh.closeAll()
 	if err := hs.Shutdown(shutdownCtx); err != nil {
 		hs.Close()
 	}

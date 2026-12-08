@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-08 22:15:52 JST
+最終更新日時: 2026-12-09 04:09:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -165,4 +165,10 @@ watercooler-sub-Win が、Windows 11 Pro for Workstations 10.0.26300 のホス�
 - 方法: 確認用のスクリプト (セッション用の一時フォルダー) で Codex の定義を複製して `folder_args` を外し、新しい Git のリポジトリで `Agent.start` と 1 つの指示を実行しました。
 - 結果: 準備済みの文字列 (`? for shortcuts`) を含む画面の後に「Trust this folder?」が出て、基盤が応答しました。準備済みまで 12.1 秒、指示の応答は完了しました (10.3 秒)。`~/.codex/config.toml` の信頼の記録は、7 件から 8 件になりました (取り除いていません)。
 - 確認用のスクリプトの「問いを見たか」の判定は、画面の記録で空白が詰まっていたため、初回は偽になりました。判定を空白を除いた比較に直しました。基盤の応答には関係しません。
+
+## 6. 要求を送っていない接続と停止 (LADR-009)
+
+- 環境: Linux x86_64 (WSL 2、Oracle Linux Server 8.10)、Go 1.27.4。
+- 方法: 新しい試験 `TestServeStopsPromptlyWithIdleNewConnection` (TCP で接続し、要求を送らずに停止) を、修正の有無で実行しました。`TestServeStopsPromptly` で始まる 2 つの試験を `-count=200` で繰り返しました。
+- 結果: 修正なしでは、新しい試験が失敗しました (停止に 5.01 秒)。修正ありでは、2 つの試験の 200 回の繰り返しがすべて成功し、`go test ./...` と 3 つの OS 向けの `go vet ./...` も成功しました。
 

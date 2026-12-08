@@ -387,6 +387,42 @@ func TestServeStopsPromptlyWithoutClients(t *testing.T) {
 	}
 }
 
+// A connection that has not sent a request does not hold up the stop: http.Server.Shutdown
+// alone would wait until it is a few seconds old.
+func TestServeStopsPromptlyWithIdleNewConnection(t *testing.T) {
+	log.SetOutput(io.Discard)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	addr, stop, done := startServe(t, config.Default(), nil)
+	conn, err := net.Dial("tcp", addr.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	// A request on another connection shows the server has accepted the idle one.
+	if got := healthState(addr); got != "ok" {
+		t.Fatalf("health = %q", got)
+	}
+
+	start := time.Now()
+	stop()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("serve did not stop")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Errorf("stopping with an idle new connection took %s", elapsed)
+	}
+	// The server closed the idle connection.
+	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := conn.Read(make([]byte, 1)); err == nil {
+		t.Error("the idle connection is still open")
+	}
+}
+
 // A second signal during the stop ends it at once instead of waiting for the joined agent, and
 // serve still ends without an error (exit code 0).
 func TestServeSecondSignalStopsNow(t *testing.T) {

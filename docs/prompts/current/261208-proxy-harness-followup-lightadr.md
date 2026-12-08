@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-08 20:24:39 JST
+最終更新日時: 2026-12-09 04:09:00 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -24,6 +24,7 @@
 | [LADR-006](#ladr-006-作業の進め方) | 作業の進め方 | 2026-12-08 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)、[Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) |
 | [LADR-007](#ladr-007-nginx-の例と接続元の偽装) | nginx の例と接続元の偽装 | 2026-12-08 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) |
 | [LADR-008](#ladr-008-一覧のコマンドの表示) | 一覧のコマンドの表示 | 2026-12-08 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲)、[Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) |
+| [LADR-009](#ladr-009-要求を送っていない接続と停止) | 要求を送っていない接続と停止 | 2026-12-09 | [Q-016](261208-proxy-harness-followup-discussion.md#q-016-停止がまれに-5-秒かかる件-ci-の試験の不安定) |
 
 ## LADR-001 案件の立案と開始
 
@@ -245,3 +246,28 @@ BL-067 の Windows の確認で、`user list` の表示がタブ区切りのた�
 | --- | --- | --- | --- | --- |
 | 2026-12-08 20:21 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | B: 列をそろえた表示に変える | なし | 新規に決定 |
 | 2026-12-08 20:23 | [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) | B: 4 つの一覧のコマンドすべてを変える | なし | 決定を補足 (範囲) |
+
+## LADR-009 要求を送っていない接続と停止
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-09
+
+### 背景と課題
+
+CI で Go の試験 `TestServeStopsPromptlyWithoutClients` がまれに失敗しました (停止に 5 秒)。Go のコードを変えないコミットでも起こり、利用ガイドとリファレンスの「参加がなければすぐに終了する」と食い違います。
+
+### 得られた事実
+
+- 停止の直前に開かれ、まだ最初の要求を送っていない接続 (`http.StateNew`) を、Go の `http.Server.Shutdown` は接続から 5 秒たつまで待つ。参加の待ち (`WaitForJoins`) はすぐに終わっている。
+- 手元で 40 回に 1 回ほど再現した。
+
+### 決定
+
+- `serve` で、要求をまだ送っていない接続を `ConnState` で記録し、参加の待ちが終わった時点で閉じます。その後に受け付けた接続も、要求を送る前に閉じます。
+- 要求を送らない接続があっても停止がすぐ終わることの自動テストを加え、リファレンスと利用ガイドの検証済みの範囲に記載します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 04:09 | [Q-016](261208-proxy-harness-followup-discussion.md#q-016-停止がまれに-5-秒かかる件-ci-の試験の不安定) | A: この案件で、サーバーの停止の処理を直す | なし | 新規に決定 |
