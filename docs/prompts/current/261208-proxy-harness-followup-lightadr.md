@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 簡易 ADR (lightadr)
-最終更新日時: 2026-12-08 19:58:32 JST
+最終更新日時: 2026-12-08 20:22:46 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-discussion.md` (検討用 Markdown)。いずれも削除されている場合があります。
@@ -22,6 +22,8 @@
 | [LADR-004](#ladr-004-再発を待つ基盤の課題) | 再発を待つ基盤の課題 | 2026-12-08 | [Q-007](261208-proxy-harness-followup-discussion.md#q-007-再発を待つ基盤の課題の扱い)、[Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) |
 | [LADR-005](#ladr-005-残課題にない未検証の行) | 残課題にない未検証の行 | 2026-12-08 | [Q-008](261208-proxy-harness-followup-discussion.md#q-008-残課題にない未検証の行の扱い)、[Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) |
 | [LADR-006](#ladr-006-作業の進め方) | 作業の進め方 | 2026-12-08 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方)、[Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) |
+| [LADR-007](#ladr-007-nginx-の例と接続元の偽装) | nginx の例と接続元の偽装 | 2026-12-08 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) |
+| [LADR-008](#ladr-008-一覧のコマンドの表示) | 一覧のコマンドの表示 | 2026-12-08 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) |
 
 ## LADR-001 案件の立案と開始
 
@@ -188,3 +190,55 @@ BL-035 の (3)、(13)、(17) は、対処の条件が起きないまま、複数
 | --- | --- | --- | --- | --- |
 | 2026-12-08 19:51 | [Q-009](261208-proxy-harness-followup-discussion.md#q-009-作業の進め方) | B: 変える | 「codex, agy は利用せず、grok, kiro-cli を優先利用する。」 | 新規に決定 (担い手)。確かめる対象としての扱いは Q-012 で確認 |
 | 2026-12-08 19:56 | [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | A: 確かめる対象としては、必要な回数だけ動かす | 「確かめの際は、agy は claude-sonnet-5-5-medium を利用すること。」 | 決定を補足 (確かめる対象と agy のモデル) |
+
+## LADR-007 nginx の例と接続元の偽装
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-08
+
+### 背景と課題
+
+BL-066 の確認で、利用ガイドの nginx の例 (`$proxy_add_x_forwarded_for`、`--trusted-proxy 127.0.0.1`) のとき、nginx と同じマシンのループバックからつなぐ利用者が、偽の `X-Forwarded-For` で接続元を偽れることが分かりました。
+
+### 得られた事実
+
+- `::1` と WSL の `eth0` のアドレスからの偽装は、すべて 403 だった。`127.0.0.1` からの偽装は 3 通りとも成功した (確認記録の 2.2)。
+- サーバーは、リファレンスの「接続元の決め方」の規則 (右から読み、信頼するプロキシでない最初の値) どおりに動いている。本物の接続元 `127.0.0.1` が信頼するプロキシのアドレスと同じため、読み飛ばされる。
+- nginx の設定を `$remote_addr` (上書き) にすると、`127.0.0.1` からの偽装は 403 になり、正当な接続は成功した (一時フォルダーでの試行)。
+
+### 決定
+
+- 利用ガイドの nginx の例を `proxy_set_header X-Forwarded-For $remote_addr;` に変え、プロキシが 1 段の場合の例とします。
+- プロキシを多段にする場合 (付け足しの形) と、その場合にプロキシと同じアドレスからの接続は接続元を偽れることを、リファレンスの「接続元の決め方」と利用ガイドに書きます。
+- サーバーのコードは変えません。P4 を新しい例で確かめ直します。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-08 20:21 | [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) | A: nginx の例を上書きの形に変え、多段の場合の注意を文書に書く (コードは変えない) | なし | 新規に決定 |
+
+## LADR-008 一覧のコマンドの表示
+
+決定者: Tetsuo Honda  
+最終更新日: 2026-12-08
+
+### 背景と課題
+
+BL-067 の Windows の確認で、`user list` の表示がタブ区切りのため、列がそろわないことが分かりました。タブ区切りはリファレンスの仕様です。
+
+### 得られた事実
+
+- `user list` の出力はタブ区切り (`cmd/agents-watercooler-mcp/user.go`)。Windows PowerShell 5.1 と PowerShell 7.7.0 で、8 桁ごとのタブ位置に見出しと値がずれる (確認記録の 3.2)。
+- `session list`、`memory list`、`message list` も、同じタブ区切り (`cmd/agents-watercooler-mcp/admin.go`)。
+- 検証の基盤が `session list` の出力をタブで分けて読んでいる (`scripts/interactive/harness/scenarios/interactive.py`)。
+
+### 決定
+
+- `user list` の表示を、列をそろえた形 (`text/tabwriter`) に変え、リファレンスの記載を変えます。ほかの一覧のコマンドの扱いは、Q-015 で確認中です。
+
+### 経緯
+
+| 日時 (JST) | 源泉 | ユーザーの選択 | ユーザーのコメント | 決定への反映 |
+| --- | --- | --- | --- | --- |
+| 2026-12-08 20:21 | [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | B: 列をそろえた表示に変える | なし | 新規に決定 |

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 検討用 Markdown (discussion)
-最終更新日時: 2026-12-08 20:12:59 JST
+最終更新日時: 2026-12-08 20:22:22 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)。削除されている場合があります。
@@ -661,7 +661,7 @@ A が選択され、補足は「確かめの際は、agy は claude-sonnet-5-5-m
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -691,13 +691,19 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
 選択方式: 単一選択
 
-- [ ] A: (推奨) nginx の例を上書きの形 (`$remote_addr`) に変え、多段の場合の注意を文書に書く (コードは変えない)
+- [x] A: (推奨) nginx の例を上書きの形 (`$remote_addr`) に変え、多段の場合の注意を文書に書く (コードは変えない)
 - [ ] B: 例は変えず、制限事項に書くだけにする
 - [ ] C: サーバーの読み方を、最も右の値だけにする (多段は非対応)
 - [ ] D: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda / 回答日時: 2026-12-08 20:21:20 JST (検討用 Markdown 上のチェックによる回答。回答日時はファイルの保存時刻)
+
+**Assessment**
+
+A が選択され、補足はない。利用ガイドの nginx の例を `proxy_set_header X-Forwarded-For $remote_addr;` (上書き) に変え、プロキシが 1 段の場合の例とする。多段のプロキシの場合 (付け足しの形) と、その場合にプロキシと同じアドレスからの接続は接続元を偽れることを、リファレンスの「接続元の決め方」と利用ガイドに書く。サーバーのコードは変えない。P4 を新しい例で確かめ直す。
 
 **Recommendation**
 
@@ -709,11 +715,15 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
 最終仕様の 3.2 の P4。`docs/ja/reference.md` の「接続元の決め方」
 
+**History**
+
+- 2026-12-08 20:22 JST: 回答を記録しました。
+
 ### Q-014 user list の列のそろい
 
 **Status**
 
-未回答
+解決済み
 
 **Question**
 
@@ -740,12 +750,18 @@ carol   member  2026-12-08T11:08:50Z    0       2026-12-08T11:09:27Z    2026-12-
 選択方式: 単一選択
 
 - [ ] A: (推奨) 仕様どおり (タブ区切り) として受け入れる
-- [ ] B: 列をそろえた表示に変える
+- [x] B: 列をそろえた表示に変える
 - [ ] C: 残課題に起こす
 - [ ] D: その他
 - [ ] X: 意図不明 (詳細な質問内容に再生成すること)
 
 その他の回答 / 補足:
+
+回答者: Tetsuo Honda / 回答日時: 2026-12-08 20:21:20 JST (検討用 Markdown 上のチェックによる回答。回答日時はファイルの保存時刻)
+
+**Assessment**
+
+B が選択され、補足はない。`user list` の表示を、列をそろえた形 (`text/tabwriter`) に変える。リファレンスの「タブ区切り」の記載も変える。同じタブ区切りの一覧のコマンド (`session list`、`memory list`、`message list`) も変えるかは、[Q-015](#q-015-列をそろえる一覧のコマンドの範囲) で確認する。
 
 **Recommendation**
 
@@ -755,4 +771,50 @@ carol   member  2026-12-08T11:08:50Z    0       2026-12-08T11:09:27Z    2026-12-
 
 **Related**
 
-最終仕様の 4 章。`docs/ja/reference.md` の `user list`
+最終仕様の 4 章。`docs/ja/reference.md` の `user list`、[Q-015](#q-015-列をそろえる一覧のコマンドの範囲)
+
+**History**
+
+- 2026-12-08 20:22 JST: 回答を記録しました。
+
+### Q-015 列をそろえる一覧のコマンドの範囲
+
+**Status**
+
+未回答
+
+**Question**
+
+列をそろえた表示に変える一覧のコマンドを、`user list` だけにしますか、同じタブ区切りの 4 つのコマンドすべてにしますか。
+
+**Context**
+
+- **経緯と背景**: [Q-014](#q-014-user-list-の列のそろい) で、`user list` の表示を列をそろえた形に変えると決まりました。管理コマンドには、ほかにも同じタブ区切りの一覧があります (`cmd/agents-watercooler-mcp/admin.go`)。
+    - `session list` (`ADDRESS AGENT LAST_USED UNREAD REPOSITORY BRANCH`)
+    - `memory list` (`ID SCOPE SCOPE_ID STATE RETENTION UPDATED CREATED_BY TITLE`。最後の `TITLE` は空白を含むことがある)
+    - `message list` (`ID SENT FROM TO SCOPE SCOPE_ID QUEUED DELIVERED ACKED EXPIRED`)
+- **出力を読む側**: 検証の基盤が、`session list` の出力をタブで分けて読んでいます (`scripts/interactive/harness/scenarios/interactive.py` の 125 行)。4 つすべてを変える場合は、この読み方も空白で分ける形に直します。リポジトリの中に、ほかの 3 つの出力を読む箇所はありません。
+- **各案の結果**:
+    - A: `user list` だけを変えます。4 つの一覧のうち、`user list` だけが列をそろえた表示になり、ほかはタブ区切りのままです。
+    - B: 4 つすべてを、列をそろえた表示 (列の間は 2 つ以上の空白) に変えます。管理コマンドの一覧の形がそろいます。基盤の `session list` の読み方も直します。リファレンスの 4 つの記載を変えます。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [ ] A: `user list` だけを変える
+- [ ] B: (推奨) 4 つの一覧のコマンドすべてを変える
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+**Recommendation**
+
+推奨: B  
+優先した基準: 管理コマンドの出力の形を統一することを優先しました。  
+理由: 人が読む一覧の形が、コマンドによって違うのを避けられます。変更は同じ書き方 (`text/tabwriter`) で済み、出力を読む箇所はリポジトリの中に 1 か所だけです。A は変更が小さい一方、一覧の形が混在します。
+
+**Related**
+
+[Q-014](#q-014-user-list-の列のそろい)

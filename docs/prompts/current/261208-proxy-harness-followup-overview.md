@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 20:12:59 JST
+最終更新日時: 2026-12-08 20:22:46 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-backlog.md` (対策元の残課題一覧。10 件を検討の対象とします)。
@@ -19,7 +19,7 @@
 
 検討 ID: `proxy-harness-followup`
 
-検討用 Markdown の版: 4
+検討用 Markdown の版: 5
 
 状態: 作業中
 
@@ -41,17 +41,18 @@
     - ✅ 3.1. `261208-proxy-harness-followup-design.md` の作成 (項目ごとの章と受入条件。対策元 `261208-remaining-backlog-backlog.md` へ確定方針・状態を反映)
     - ✅ 3.2. 最終仕様における受入条件と整合性の確認 (`verify.py run` の既存のオプション、自己試験の構成、前の案件の手での確認の 16 項目と照合)
     - ✅ 3.3. 対話セッションにおける最終仕様の承認の受付 (第 2 ゲート) (利用者の「承認」)
-- 🚫 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
-    - 🔄 4.1. 未検証の行 (最終仕様の 7 章)
+- 🔄 4. 承認された最終仕様に従った作業の実施 (最終仕様の 2 章の順序)
+    - ✅ 4.1. 未検証の行 (最終仕様の 7 章)
         - ✅ 4.1.1. WSL の確認 (`cli-without-mcp.md` の終了コードの行、`user-guide.md` の即時終了の行) と、arm64 の行の書き換え (確認記録の 1 章)
-        - 🔄 4.1.2. 文書の更新 (`docs/ja/`、`docs/en/`)、コミット、プッシュ、CI の確認 (コミット 30b35c7。CI の結果待ち)
-    - 🚫 4.2. BL-066 と BL-030 の一部 (最終仕様の 3 章)
-        - 🚫 4.2.1. nginx (podman) とサーバーの準備、WSL からの P1 から P8 (P1 から P3、P5 は期待どおり。P4 で、ループバックからの偽の `X-Forwarded-For` が通った。扱いを [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) で確認中) ← **CURRENT**
+        - ✅ 4.1.2. 文書の更新 (`docs/ja/`、`docs/en/`)、コミット、プッシュ、CI の確認 (コミット 30b35c7、CI 成功)
+    - 🔄 4.2. BL-066 と BL-030 の一部 (最終仕様の 3 章)
+        - 🔄 4.2.1. nginx (podman) とサーバーの準備、WSL からの P1 から P8 (P1 から P3、P5 は期待どおり。P4 の結果を受けて LADR-007 で nginx の例を上書きの形に変更。新しい例で P4 から P8 を実施) ← **CURRENT**
         - ⏸️ 4.2.2. Windows のホストからの接続 (watercooler-sub-Win)
         - ⏸️ 4.2.3. 片付け、文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-066、BL-030 を更新)
     - 🚫 4.3. BL-067 (最終仕様の 4 章。watercooler-sub-Win)
         - ✅ 4.3.1. watercooler-sub-Win への依頼と結果の受領 (確認記録の 3 章)
-        - 🚫 4.3.2. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-067 を更新) (確認 C の `user list` の列の扱いを [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) で確認中)
+        - 🚫 4.3.1a. 一覧の表示を列をそろえた形に変える (`cmd/agents-watercooler-mcp/`、自動テスト、リファレンス。LADR-008。範囲を [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) で確認中)
+        - 🚫 4.3.2. 文書の更新、コミット、プッシュ、CI の確認 (対策元の BL-067 を更新) (一覧のコマンドの範囲を [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) で確認中)
     - 🔄 4.4. 基盤の変更 (最終仕様の 5 章と 6 章。Grok が実装、このセッションと Fable がレビュー)
         - 🔄 4.4.1. `ready_settle` と Codex の定義、偽の CLI の自己試験 (5.2、5.3) (Grok が実施中)
         - 🔄 4.4.2. `model_args` と `verify.py run --model` (5.5) (Grok が実施中)
@@ -107,8 +108,9 @@
 | [Q-010](261208-proxy-harness-followup-discussion.md#q-010-端末の再現の相違の文書の記載) | 端末の再現の相違の文書の記載 (BL-035 の (3)) | 解決済み | Q-007 | LADR-004 |
 | [Q-011](261208-proxy-harness-followup-discussion.md#q-011-linux-arm64-の行の書き方) | Linux arm64 の行の書き方 | 解決済み | Q-008 | LADR-005 |
 | [Q-012](261208-proxy-harness-followup-discussion.md#q-012-codex-と-agy-を確かめる対象として動かすか) | Codex と agy を確かめる対象として動かすか | 解決済み | Q-001、Q-009 | LADR-006 |
-| [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) | プロキシと同じマシンからの接続元の偽装 (BL-066) | 未回答 | なし | 未反映 |
-| [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | user list の列のそろい (BL-067) | 未回答 | なし | 未反映 |
+| [Q-013](261208-proxy-harness-followup-discussion.md#q-013-プロキシと同じマシンからの接続元の偽装) | プロキシと同じマシンからの接続元の偽装 (BL-066) | 解決済み | なし | LADR-007 |
+| [Q-014](261208-proxy-harness-followup-discussion.md#q-014-user-list-の列のそろい) | user list の列のそろい (BL-067) | 解決済み | Q-015 | LADR-008 |
+| [Q-015](261208-proxy-harness-followup-discussion.md#q-015-列をそろえる一覧のコマンドの範囲) | 列をそろえる一覧のコマンドの範囲 | 未回答 | Q-014 | 未反映 |
 
 ## 対象成果物と合意版
 
@@ -136,6 +138,7 @@
 | 2026-12-08 20:07 | 第 2 ゲートの承認 | 利用者が最終仕様を承認 (「承認」)。作業に着手 |
 | 2026-12-08 20:09 | 作業の並行 | 基盤の変更 (4.4.1 から 4.4.3) を Grok に、BL-067 (4.3.1) を watercooler-sub-Win に依頼。Grok 1.0.104 では `-p` と `--prompt-file` を併用できないため、`--prompt-file` だけで起動 |
 | 2026-12-08 20:12 | 作業の停止 | 4.1 のコミット 30b35c7 をプッシュ。BL-067 の結果を受領 (16 項目は WSL と一致、確認 C の列のずれ)。P4 で期待と違う結果。最終仕様の 1 章に従い作業を止め、Q-013、Q-014 を追加 (版 4) |
+| 2026-12-08 20:21 | Q-013、Q-014 の回答 | Q-013 は A (LADR-007)、Q-014 は B (LADR-008)。Q-014 の範囲を確かめる Q-015 を追加 (版 5)。BL-066 の確認を再開 |
 
 ## 反映と検証の記録
 
