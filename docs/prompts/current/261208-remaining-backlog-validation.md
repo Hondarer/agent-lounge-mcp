@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-08 08:47:04 JST
+最終更新日時: 2026-12-08 13:15:54 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -194,3 +194,54 @@ Start Codex from a shell that is not a packaged app (Windows PowerShell 5.1 or c
 
 - 待機中の `chat_inbox` での接続元の再確認は、自動テスト (`internal/server/source_wait_test.go`) で確かめ、手では確かめていません。
 
+
+## 3. BL-064 Windows の実機の確認
+
+### 3.1 環境と方法
+
+- 実施: watercooler-sub-Win。Windows 11 Pro for Workstations 10.0.26300 (x64)。Python 3.14.3、pywinpty 3.1.2。
+- サーバー: Windows の Go (go1.27.4 windows/amd64) で作った `dist\agents-watercooler-mcp.exe` (版 `agents-watercooler-mcp a0cae40`)。
+- CLI: Claude Code 2.1.337、Codex 0.174.0、Copilot CLI 1.0.121 と 1.0.122、Grok 1.0.104 と 1.0.106、agy 1.5.25、Kiro CLI 3.8.2 (クライアントの識別は `kiro/0.66.145`)。
+  - Copilot CLI と Grok は、実行中に自動で更新されました。シナリオ 1 は旧版で、シナリオ 2 以降は新版で動きました。
+- 基盤: 最初は `a0cae40` の基盤で実行しました。Codex は、Q-035 の修正 (`c06ac5d`) の後に、やり直しました。
+- 作業フォルダー: `D:\Users\tetsuo\Local\iv-bl064` の下に作りました。`C:\Users\tetsuo` は agy で信頼済みのため、使っていません。
+
+### 3.2 準備
+
+- 旧名の保存場所 `%LOCALAPPDATA%\agent-lounge-mcp` を、中が空のフォルダーだけであることを確かめてから取り除きました。取り除いた後、`Test-Path` は False でした。
+- `.claude.json` の記録と Grok の履歴は残しています。
+
+### 3.3 結果
+
+| 項目 | 結果 | 合格の条件との照合 |
+|---|---|---|
+| (c) 自己試験 (`c06ac5d`、84 件) | OK。2 件は省略しました。<br>- `test_pwd_names_the_working_folder`: `PWD` は POSIX の仕組みのためです。<br>- `test_symlinked_agent_directory_is_refused_without_touching_target`: シンボリック リンクを作る特権がないためです (WinError 1314)。 | 合格 |
+| (a) Codex、信頼の指定あり (`a0cae40`) | 起動時に、``invalid type: string "...", expected a map in `projects` `` で止まり、AgentNotReady になりました。指定の引用符が `codex.cmd` を経由する間に崩れ、Codex が値を文字列として扱ったためです。`config.toml` は変わりませんでした。 | 不合格。Q-035 で修正しました |
+| (a) Codex、信頼の指定あり (`c06ac5d`、新しい Git のリポジトリ) | 2.5[s] で ready になり、「Trust this folder?」は出ませんでした。応答は 12.2[s] で完了しました。approvals は 0 です。`config.toml` は、projects が 22 件のままで、hash も同じでした。 | 合格 |
+| (a) Codex、信頼の指定なし (`a0cae40`) | 2.5[s] で ready と判定されましたが、応答は完了せず、240[s] で時間切れになりました。<br>- 画面には「Trust this folder? ... 1. Trust and continue / 2. Back to Agent Command Center」が出ていましたが、harness はこれに応答していませんでした。<br>- 問いが描かれる前に、応答できる状態の文字列で ready と判定したと考えられます。<br>- `config.toml` は変わりませんでした。 | 不合格。指定ありが効くため、持ち越しとしました (Q-035) |
+| (a) agy、信頼の指定あり | 信頼の画面は出ませんでした。7.3[s] で ready になり、応答は完了しました。approvals は 0 です。`trustedWorkspaces` は 5 件のままで、`settings.json` は変わりませんでした。 | 合格 |
+| (a) agy、信頼の指定なし | harness が信頼の画面に応答し、9.4[s] で ready になりました。応答は完了しました。`trustedWorkspaces` は 5 件から 6 件になりました (`agy-without` が加わりました)。 | 合格 |
+| (b) シナリオ 1 から 6 (Claude Code、Copilot CLI、Grok、agy、Kiro CLI。`run1`) | すべて `done` でした。<br>- シナリオ 2 と 3 は、5 つとも `passed: true` でした (`same_join`、`one_session` も真)。<br>- シナリオ 6 (Copilot CLI、agy、Kiro CLI) は、`token_left_in` が 3 つとも空でした。 | 合格 |
+| (b) Codex のシナリオ 1 (`a0cae40`、`run2`) | `unverified` でした。理由は、上の `projects` のエラーです。取り決めに従い、シナリオ 2 から 6 は実行していません。 | 中断しました |
+| (b) Codex のシナリオ 1 から 6 (`c06ac5d`、`run3`) | 6 つとも `done` でした。<br>- シナリオ 2 と 3 は `passed: true` でした。<br>- シナリオ 6 は `token_left_in` が空でした。<br>- 実行後も `config.toml` は、projects が 22 件で、hash も同じでした。 | 合格 |
+| (b) 6 つの CLI の登録 (利用ガイドの手順。Claude Code は `--scope user`、Kiro CLI は `--scope global`。Codex は最後) | 6 つとも、それぞれの `mcp list` に `agents-watercooler` が出ました。<br>- Claude Code は、サーバーを起動していないため ECONNREFUSED と表示しました。<br>- Codex は enabled、agy は enabled http と表示しました。 | 合格 |
+| (b) CLI の方式 (サーバーは `127.0.0.1:7790` で一時的に起動) | 各コマンドは次のとおりでした。<br>- `connection add`: 成功しました。`connection list` では `has_token` が false でした。<br>- `tools`: 成功し、65 行を出力しました。<br>- `call`: 2 つの名前で参加しました。user のスコープのルームと repository のスコープのルームで、相互に送受信しました。終了コードはすべて 0 でした。<br>- 保存場所: `%LOCALAPPDATA%\agents-watercooler-mcp\connections\registrations\default\` に、`registration.json`、`p-*.json`、`p-*.lock` ができました。<br>- `connection remove`: ファイルは 0 件になりました。空のフォルダー `connections` と `registrations` は残りました。 | 合格 |
+
+### 3.4 各 CLI の設定に加わった記録 (検証の前との比較、件数だけ)
+
+| CLI | 信頼の記録 | MCP の登録 |
+|---|---|---|
+| Claude Code | `projects` 17 → 27 (+10) | user の `mcpServers` +1 |
+| Codex | `projects` 22 → 22 (+0) | `mcp_servers` +1 |
+| Copilot CLI | `trusted_folders` 1 → 1 (+0) | `mcpServers` +1 |
+| Grok | `trusted_folders.toml` 45 行 → 63 行 (+18 行) | `~/.grok/config.toml` +1 |
+| agy | `trustedWorkspaces` 5 → 6 (+1。(a) の指定なしの実行による) | +1 |
+| Kiro CLI | `workspace-roots` 5 → 5 (+0) | `~/.kiro/settings/mcp.json` +1 |
+
+取り決めに従い、記録はすべて残しています。
+
+### 3.5 評価
+
+- 最終仕様 4.2 の合格の条件は、Codex の信頼の指定なしの応答を除いて、すべて満たしました。
+- Codex の信頼の指定は、`c06ac5d` の修正 (TOML のリテラル文字列) で、Windows でも効きました。修正後の形は、Linux x86_64 (WSL 2) でも Codex 0.174.0 で確かめました。新しい Git のリポジトリで問いが出ず、応答が完了し、`config.toml` は変わりませんでした。
+- 次の件は、新しい残課題に持ち越します。指定がない場合に、Codex 0.174.0 の「Trust this folder?」が描かれる前に ready と判定する件です。指定が効く今の基盤では、この画面は出ません。

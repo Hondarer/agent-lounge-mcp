@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-08 06:33:36 JST
+最終更新日時: 2026-12-08 13:15:54 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261206-codex-trust-overview.md` (全体管理文書)、`261206-codex-trust-design.md` (最終仕様)、`261206-codex-trust-discussion.md` (検討用 Markdown)、`261206-codex-trust-lightadr.md` (簡易 ADR)、`261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-061 を対策)。いずれも削除されている場合があります。
@@ -28,7 +28,7 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-064 | Windows での、信頼の画面の起動の指定 (Codex、agy) と、名前を変えたサーバーの登録とシナリオの確認 | 検討時見送り | 低 (基盤だけ) | 対応中 (継続案件 `261208-remaining-backlog`) |
+| BL-064 | Windows での、信頼の画面の起動の指定 (Codex、agy) と、名前を変えたサーバーの登録とシナリオの確認 | 検討時見送り | 低 (基盤だけ) | 解消 (2026-12-08。継続案件 `261208-remaining-backlog`。指定が効かない場合の Windows での応答は、同案件の残課題へ持ち越し) |
 | BL-065 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 低 | 解消 (2026-12-06。案件のコミットの CI が 3 つの OS で成功) |
 
 ## BL-064 Windows での、信頼の画面の起動の指定 (Codex、agy) と、名前を変えたサーバーの登録とシナリオの確認
@@ -43,6 +43,7 @@
 - **摘出契機**: 案件 `codex-trust` の確認の範囲の決定 (簡易 ADR の LADR-004)。
 - **今回の見送り理由**: 利用者の判断で、確認は自己試験と WSL の実機までです (簡易 ADR の LADR-004)。名前の変更の案件 `261206-rename-watercooler` も、同じ判断で、Windows の実機の確認をこの項目へ引き継ぎました。
 - **継続作業での経緯と対処**: 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 Windows の側の作業は、Windows の側のエージェント (watercooler-sub-Win) が行います。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-004): 信頼の画面の起動の指定、名前を変えたサーバーの 6 つの CLI への登録とシナリオ 1 から 6 と CLI の方式、自己試験の全件を、Windows の実機で確かめます。空の旧名の保存場所は取り除き、確認で CLI の設定に加わる記録は許容します。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。
+- **対処の結果 (2026-12-08)**: Windows 11 (x64) の実機で、自己試験 (84 件中 82 件が通過し、2 件は省略)、agy の信頼の指定、6 つの CLI の登録とシナリオ 1 から 6、CLI の方式の保存場所を確かめ、すべて合格しました。Codex の信頼の指定は、パスを JSON の基本文字列で書いた形が `codex.cmd` を通る間に崩れ、Codex が起動しませんでした。継続案件の Q-035 の A で、TOML のリテラル文字列に直し (コミット c06ac5d)、Windows と WSL の実機で効くことを確かめました。指定がない場合に、Windows の Codex 0.174.0 で基盤が「Trust this folder?」に応答しない件は、継続案件の残課題へ持ち越しました。記録は `261208-remaining-backlog-validation.md` の 3 章です。状態は「解消」です。
 
 ### 影響範囲とリスク
 
