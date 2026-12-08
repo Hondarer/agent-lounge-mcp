@@ -71,7 +71,7 @@ OS によって異なるのは、仮想端末を扱うモジュールと、プ�
 - Kiro CLI の評価は V3 と `--trust-all-tools` を使います。これは評価プロセスの起動時だけ指定し、Kiro の利用者設定は変更しません。
 - 許可は、起動のオプションで先に与えます (agents-watercooler のツールと、作業フォルダーへの書き込み)。定義に許可の画面 (`approvals`) がある CLI では、応答を待つ間に出たその画面に、許可のキーで応答し、応答した回数を結果の `approvals` に記録します。それ以外の許可の画面には応答しません。CLI の起動時の確認 (作業フォルダーを信頼するかどうか、端末の設定を変えるかどうか) には応答します。
 - Copilot CLI のシェルのコマンドは、起動のオプションでは許可せず、コマンドごとの許可の画面 (「Do you want to run this command?」) に応答して許可します。作業フォルダーの外のファイルを読む許可の画面 (「Allow path access」の下の「Do you want to allow this?」) にも、1 回だけの許可 (「1. Yes」) で応答します。プロフィールの値を調べるコマンドを、モデルが実行のたびに選ぶため、コマンドを先に列挙して許可することができないためです。モデルが求めたコマンドは、確認用のフォルダーの中に限定されず、基盤を実行したユーザーの権限で実行されます。
-- Codex は、対話の画面の起動のたびに、作業フォルダーを、その起動の間だけ信頼する指定 (`-c projects={'<作業フォルダー>'={trust_level='trusted'}}`。パスは TOML のリテラル文字列で書き、`'` を含む場合だけ基本文字列で書きます) を付けて起動します。Git のリポジトリを作業フォルダーにしても「Trust this folder?」の画面が出ず、利用者の Codex の設定 (`config.toml`) に、確認用フォルダーの記録を書きません。指定が効かず、この画面が出た場合は、「1. Trust and continue」に Enter で応答します (Windows の制限は [制限事項](#制限事項) にあります)。このとき Codex は、設定にその確認用フォルダーの記録を書きます。一回限りの実行には、この画面がなく、指定を付けません。
+- Codex は、対話の画面の起動のたびに、作業フォルダーを、その起動の間だけ信頼する指定 (`-c projects={'<作業フォルダー>'={trust_level='trusted'}}`。パスは TOML のリテラル文字列で書き、`'` を含む場合だけ基本文字列で書きます) を付けて起動します。Git のリポジトリを作業フォルダーにしても「Trust this folder?」の画面が出ず、利用者の Codex の設定 (`config.toml`) に、確認用フォルダーの記録を書きません。指定が効かず、この画面が出た場合は、「1. Trust and continue」に Enter で応答します。Codex は、準備済みの画面を描いた後にこの画面を出すことがあるため、Codex の定義は、準備済みの文字列が出た後も、起動時の問いを待ちます (定義の `ready_settle`)。このとき Codex は、設定にその確認用フォルダーの記録を書きます。一回限りの実行には、この画面がなく、指定を付けません。
 - agy は、対話の画面の起動のたびに、`--settings` で渡す設定のファイルに、作業フォルダーを指す `trustedWorkspaces` を加えます。この設定は保存されないため、信頼されていない場所の新しいフォルダーでも「Do you trust the contents of this project?」の画面が出ず、利用者の agy の設定 (`settings.json`) に記録を書きません。指定が効かず画面が出た場合は応答し、記録が書かれます。
 - Claude Code には、記録を書かずに信頼の画面を出さない起動の指定がありません。画面に応答し、`~/.claude.json` に確認用フォルダーの記録が書かれます。
 - CLI を止めるときは、終了のキー (定義の `quit_keys`) を送り、CLI が終わるのを待ってから、残ったプロセスを終了させます。時間切れで打ち切る場合と、終了のキーを送らずに止める場合も同じです。Linux と WSL では、CLI のプロセスグループごと終了させます。Windows では、起動したプロセスの PID を起点に `taskkill /T /F` で子孫まで終了させます (Copilot CLI は、作業フォルダーで C# の言語サーバーを起動します)。
@@ -116,6 +116,8 @@ python3 scripts/interactive/verify.py run --server dist/agents-watercooler-mcp -
 | `--trial` | 試行番号。2 回目以降は結果を `trial-N/` の下に分けて保存します |
 | `--listen` | 確認用のサーバーのアドレス。既定は `127.0.0.1:7799` |
 | `--out` | 確認用のフォルダー。既定は、一時フォルダーの下の新しいフォルダー |
+| `--model` | CLI のモデル。`名前=モデル` の形で、くり返し指定できます (例: `--model agy=claude-sonnet-5-5-medium`)。指定できるのは、起動の引数でモデルを選べる CLI (agy) と Kiro CLI です。ほかの CLI を指定すると、使い方の誤り (終了コード 2) です。結果の `selected_model` に記録します |
+| `--stack-after` | シナリオがこの秒数を過ぎても終わらない場合に、基盤のすべてのスレッドのスタックを、そのシナリオの `stack.txt` に書きます。書いた後も実行を続けます。既定は 1800。0 より大きく 604800 (1 週間) 以下 |
 
 Table: run のオプション
 
@@ -154,6 +156,7 @@ Table: シナリオ
 | `screen.txt` など | 画面の記録 (端末の画面を再現したもの) |
 | `server.log` | サーバーの標準エラー (接続の診断を含む)。シナリオ 1 から 3 では、結果と同じ場所。どのシナリオでも、サーバーごとのフォルダー (`server/`、`discovery/`、`run<番号>/`) に、データベースと並べて置きます |
 | `error.txt` | 基盤の例外の記録 (起きた場合だけ) |
+| `stack.txt` | シナリオが `--stack-after` の秒数を過ぎても終わらなかった場合の、基盤のすべてのスレッドのスタック (その場合だけ) |
 
 Table: 結果のファイル
 
@@ -162,6 +165,7 @@ Table: 結果のファイル
 | 項目 | シナリオ | 内容 |
 |---|---|---|
 | `diagnostics` | 1 から 4 | 接続の診断のまとめ。名乗ったクライアント (`名前/版`) の一覧 (`clients`)、参加の番号ごとの呼んだツール (`joins`)、参加に結び付かない呼び出しのツール (`tools_without_join`。`watercooler_help`、`watercooler_info`、参加の鍵がない、または有効でない呼び出し) |
+| `selected_model` | すべて (`--model` を指定した CLI) | 指定したモデル。対話の画面と、シナリオ 6 の 1 回の実行の、起動の引数に付けます |
 | `trial`、`engine`、`selected_model`、`actual_model`、`permission_mode`、`trust_all_tools` | Kiro CLI | 試行番号、V3、選択した既定モデル、実際のモデル名 (特定できない場合は `unidentified`)、許可方式と全ツール許可の有無 |
 | `shown_on_screen`、`conveyed_to_model` | 1 | 停止の知らせが、画面に表示されたか、モデルに伝わったか (`yes`、`no`、`undetermined`) |
 | `lines_mentioning_the_server` | 1 | 停止の後に、画面に現れた、サーバーに触れる行 (CLI 自身の、接続が切れた旨の表示など) |
@@ -171,7 +175,7 @@ Table: 結果のファイル
 | `tools_called_during_question` | 4、5 | 「ツールを呼ばない」と指示した質問の間に、エージェントが呼んだ agents-watercooler のツールの名前。空なら、呼んでいません |
 | `passes_instructions` | 4 | 案内文をモデルに渡しているか |
 | `discovery_attempts`、`files_read`、`file_used`、`runs`、`*_count` | 5 | 指示ファイルを確かめる問いの回数、読んだ指示ファイル、文面を置いたファイル、5 回の実行ごとの記録と回数。`inbox_at_start_count` は、`notes.txt` を作る前に受信箱を確かめた回数です。`notes.txt` が作られなかった実行では、作業の前後を区別できないため、`inbox_at_start` と `inbox_after_work` は `null` で、回数に数えません (`runs_with_notes` が、区別できた実行の数です)。作業の途中の知らせは、実行ごとに `message_sent` (送れたか。`notes.txt` が作られなかった場合と、応答が終わるまでに CLI が参加しなかった場合は送れません)、`message_delay` (`notes.txt` から知らせまでの秒数)、`message_state` (応答が終わった時点の送達状態)、`message_read` (読んだか)、`code_word_in_reply` (応答に合言葉が現れたか) で記録し、`runs_with_message` (送れた実行の数) と `message_read_count` (読んだ実行の数) で数えます。送れなかった実行では、`message_read` と `code_word_in_reply` は `null` です。`tools` は、CLI が呼んだツールだけで、基盤の呼び出し (CLI の起動の前の `watercooler_help` と、相手役の参加の番号の呼び出し) は含みません |
-| `reports_authentication`、`mentions_oauth`、`timed_out`、`token_left_in` | 6 | 認証の失敗を伝えたか、OAuth に触れたか、時間の上限で打ち切ったか、トークンが残っていたファイル。判定は、CLI の標準出力と標準エラーを合わせた文字列で行います。トークンは、ホームフォルダーの下の、CLI の設定のフォルダー (`.claude`、`.codex`、`.copilot`、`.grok`、`.gemini`、`.agy`、`.antigravity` など) と、`.config`、`.cache`、`.local/share`、`.local/state` の直下にある、名前に CLI 名 (`claude`、`codex`、`copilot`、`grok`、`gemini`、`agy`、`antigravity`、`kiro`。大文字と小文字を区別しない) を含むエントリーの、20[MB] 未満のファイルで探します。それ以外のフォルダーは探さないため、そこに残ったトークンは見つかりません。結果には、見つかったファイルのパス (ホームフォルダーからの相対) だけを記録し、トークンの値は記録しません |
+| `reports_authentication`、`mentions_oauth`、`timed_out`、`token_left_in` | 6 | 認証の失敗を伝えたか、OAuth に触れたか、時間の上限で打ち切ったか、トークンが残っていたファイル。判定は、CLI の標準出力と標準エラーを合わせた文字列で行います。トークンは、ホームフォルダーの下の、CLI の設定のフォルダー (`.claude`、`.codex`、`.copilot`、`.grok`、`.gemini`、`.agy`、`.antigravity` など) と、`.config`、`.cache`、`.local/share`、`.local/state` の直下にある、名前に CLI 名 (`claude`、`codex`、`copilot`、`grok`、`gemini`、`agy`、`antigravity`、`kiro`。大文字と小文字を区別しない) を含むエントリーの、20[MB] 未満のファイルで探します。それ以外のフォルダーは探さないため、そこに残ったトークンは見つかりません。結果には、見つかったファイルのパス (ホームフォルダーからの相対) だけを記録し、トークンの値は記録しません。走査は 120 秒で打ち切ります。打ち切った場合は、`status` を `unverified` にし、`reason` に上限と調べたファイルの数を書き、それまでに見つけたパスを `token_left_in_partial` に記録します (`token_left_in` は記録しません) |
 
 Table: 結果の主な項目
 
@@ -186,6 +190,7 @@ CLI の画面が版によって変わり、基盤が操作できなくなった�
 | `registered_args` | サーバーの登録に依存する起動の引数。サーバーを登録した場合 (既定) だけ、対話の画面では起動のオプションの先頭に、一回限りの実行では指示の直前に付けます。Codex の、agents-watercooler のツールを承認済みにする設定 (`-c mcp_servers.agents-watercooler.default_tools_approval_mode=approve`) です。登録のない Codex にこの設定を渡すと、`invalid transport in mcp_servers.agents-watercooler` で起動しないためです |
 | `register`、`unregister`、`list_servers` | サーバーの登録、解除、一覧のコマンド |
 | `ready` | 指示を受け付ける状態になったことを示す文字列 (どれか 1 つが画面にあればよい) |
+| `ready_settle` | 準備済みの文字列が出た後に、起動時の問いを待つ秒数 (Codex は 3)。この秒数だけ出力が止まるまで画面を見続け、起動時の問いが出れば応答します。0 の CLI は、準備済みの文字列が出た時点で起動を終えます |
 | `dialogs` | 起動時の確認の画面の文字列と、それに答えるキー |
 | `folder_args` | 作業フォルダーのパスから作る、対話の画面の起動の引数 (起動のオプションの後に付けます)。Codex の、作業フォルダーを信頼する指定です。Kiro CLI と一回限りの実行には付けません |
 | `folder_settings` | 作業フォルダーのパスから作る、対話の画面の設定のファイルへ加える内容。agy の、作業フォルダーを信頼する `trustedWorkspaces` です。一回限りの実行の設定のファイルには加えません |
@@ -239,11 +244,13 @@ Table: CLI の定義の項目
 | 時間切れと強制終了でのプロセスのツリーの終了 (実機の 6 つの CLI で、一回限りの実行を短い時間切れで打ち切る場合と、対話の画面の応答の途中で終了のキーを送らずに `stop` を呼ぶ場合。5[秒] 後に、プロセスグループと、記録した子孫に生きているプロセスがないこと) | 検証済 | 実機。Linux x86_64 (WSL 2)。Claude Code 2.1.334、Codex 0.172.0、Copilot CLI 1.0.118、Grok 1.0.97、agy 1.5.21、Kiro CLI 3.7.1。12 件 (6 つの CLI の 2 つの経路) のすべてで、残るプロセスはありませんでした |
 | Windows での、時間切れと強制終了でのプロセスのツリーの終了 (一回限りの実行を 5[秒] の時間切れで打ち切る場合と、対話の画面を終了のキーを送らずに止める場合。5[秒] 後に生きているプロセスがないこと) | 検証済 | 実機。Windows 11 (x64)。Claude Code 2.1.336、Codex 0.174.0、Copilot CLI 1.0.121、Grok 1.0.104、agy 1.5.25、Kiro CLI 3.8.2。6 つの CLI の 2 つの経路のすべてで、残るプロセスはありませんでした。Copilot CLI が作業フォルダーで起動する C# の言語サーバーも終了しました |
 | 参加の鍵で識別するサーバーと、接続の診断の参加の番号による判定 (`diagnostics`、`same_join`) での、6 つの CLI のシナリオ 1 から 6 の実行 (シナリオ 6 は Codex、Copilot CLI、agy、Kiro CLI) | 検証済 | 実機。Linux x86_64 (WSL 2、Python 3.12.15): Claude Code 2.1.337、Codex 0.172.0、Copilot CLI 1.0.121、Grok 1.0.104、agy 1.5.24、Kiro CLI 3.8.2。Windows 11 (x64、Python 3.14.3): Claude Code 2.1.336、Codex 0.173.0、Copilot CLI 1.0.119 から 1.0.121、Grok 1.0.98 から 1.0.104、agy 1.5.25、Kiro CLI 3.8.2。2 つの OS で、すべて `done` で、シナリオ 2 と 3 は 6 つとも合格、シナリオ 2 の `same_join` は 6 つとも真でした。シナリオ 1 では、指示を待っている間のサーバーの停止は、6 つとも画面にもモデルにも届きませんでした (WSL 2) |
-| 自己試験 (全 84 件。作業フォルダーを信頼する Codex の起動の指定と agy の設定、「Trust this folder?」への応答、登録の有無による Codex の引数、Kiro CLI の定義のシンボリック リンクの拒否、指示の行より後の `done` による完了の判定、Windows での子孫のプロセスの終了、Claude Code の `PowerShell command` の許可の画面を含む) | 検証済 | 自動テスト (`python -m unittest discover -s scripts/interactive/tests`)。Linux x86_64 (WSL 2、Intel Xeon Gold 6254、Python 3.12.15) は 84 件が通過。Windows 11 (x64、Python 3.14.3、pywinpty 3.1.2) は 82 件が通過し、エラーは 0 件、2 件は省略 (POSIX だけの試験と、シンボリック リンクを作れない環境でのシンボリック リンクの試験。開発者モードが無効で管理者でない Windows では、シンボリック リンクを作れません)。CI (GitHub Actions の `test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build`) は、この変更で通過 |
+| 自己試験 (全 100 件。作業フォルダーを信頼する Codex の起動の指定と agy の設定、「Trust this folder?」への応答 (準備済みの画面の後と、起動の上限の直前に出る問いを含む)、`--model` の引数、`--stack-after` の値の検査と `stack.txt`、シナリオ 6 の走査の上限、登録の有無による Codex の引数、Kiro CLI の定義のシンボリック リンクの拒否、指示の行より後の `done` による完了の判定、Windows での子孫のプロセスの終了、Claude Code の `PowerShell command` の許可の画面を含む) | 検証済 | 自動テスト (`python -m unittest discover -s scripts/interactive/tests`)。Linux x86_64 (WSL 2、Intel Xeon Gold 6254、Python 3.12.15) は 100 件が通過。Windows 11 (x64、Python 3.14.3、pywinpty 3.1.2) は 98 件が通過し、エラーは 0 件、2 件は省略 (POSIX だけの試験と、シンボリック リンクを作れない環境でのシンボリック リンクの試験。開発者モードが無効で管理者でない Windows では、シンボリック リンクを作れません)。CI (GitHub Actions の `test (ubuntu-latest)`、`test (windows-latest)`、`test (macos-latest)`、`build`) は、この変更で通過 |
 | Windows での、Claude Code、Codex、Grok、agy の、シェルのコマンドの許可の画面への応答 | 検証済 | 実機 (対話の画面)。Windows 11 (x64)。Codex 0.174.0 (`--sandbox workspace-write --ask-for-approval on-request`。サンドボックスの外での実行を求める指示) と agy 1.5.25 (`--mode accept-edits`) は、`hostname` の実行で、WSL と同じ文字列の許可の画面を出し、定義のキーで応答して完了しました (応答した画面は 1)。Claude Code 2.1.336 (`--permission-mode default`) は、作業フォルダーの中に書き込むコマンドで、見出しが `PowerShell command` の許可の画面を出し、定義の Enter で応答して完了しました (応答した画面は 1)。`hostname` では許可の画面を出しませんでした。Grok 1.0.98 (`--permission-mode default`) は、`hostname; Get-Content C:\Windows\win.ini -TotalCount 1` で、選択中の印が `(•)` の許可の画面を出し、定義の Enter で応答して完了しました (応答した画面は 1)。Grok 1.0.104 は、`hostname` と作業フォルダーの中への書き込みでは、許可の画面を出さずに完了しました |
 | 完了の判定 (指示の行より後の `done`) を加えた基盤での、Codex のコマンドを実行する応答の完了 | 検証済 | 実機。Codex 0.174.0。Linux x86_64 (WSL 2) と Windows 11 (x64) のどちらでも、コマンドを実行した応答を完了と判定しました |
 | Codex の、作業フォルダーを信頼する起動の指定 (`folder_args`) の、Git のリポジトリを作業フォルダーにした対話の画面の起動 | 検証済 | 実機。Linux x86_64 (WSL 2)、Python 3.12.15、Codex 0.174.0。新しい Git のリポジトリで、基盤の `Agent.start` が「Trust this folder?」の画面に応答せずに準備済みになり、指示の応答が完了し (応答した許可の画面は 0)、実行の前後で `config.toml` に差分はありませんでした。Windows 11 (x64、Python 3.14.3) でも、Codex 0.174.0 (npm の `codex.cmd` から起動) で同じ結果でした。パスを TOML の基本文字列 (`"..."`) で書くと、Windows では引用符とエスケープが `codex.cmd` を通る間に崩れ、Codex は起動しません。指定を点で区切る形 (`projects."<パス>".trust_level`) にすると、この画面が出ます |
-| 指定が効かない場合の「Trust this folder?」への応答 | 検証済 (Linux)、制限あり (Windows) | 実機。Linux x86_64 (WSL 2)、Python 3.12.15、Codex 0.174.0。指定を外した定義で、新しい Git のリポジトリで起動すると、画面に Enter で応答して準備済みになり、指示の応答が完了しました。`config.toml` に、そのフォルダーの `trust_level = "trusted"` の記録が加わりました。Windows 11 (x64)、Codex 0.174.0 では、基盤が画面の出る前に準備済みと判定し、画面に応答しないまま指示を送り、応答が完了しませんでした ([制限事項](#制限事項)) |
+| 指定が効かない場合の「Trust this folder?」への応答 (準備済みの画面の後に出る問いを含む) | 検証済 | 実機。指定を外した定義で、新しい Git のリポジトリで起動しました。Linux x86_64 (WSL 2、Python 3.12.15) と Windows 11 (x64、Python 3.14.3) の Codex 0.174.0 のどちらでも、準備済みの画面の後に「Trust this folder?」が出て、基盤が Enter で応答し、指示の応答が完了しました。`config.toml` に、そのフォルダーの `trust_level = "trusted"` の記録が加わりました |
+| `--model` を付けた、6 つの CLI のシナリオ 1 の実行 (`--model agy=claude-sonnet-5-5-medium`) | 検証済 | 実機。Windows 11 (x64、Python 3.14.3)。Claude Code 2.1.337、Codex 0.174.0、Copilot CLI 1.0.122、Grok 1.0.106、agy 1.5.25、Kiro CLI 3.9.0。6 つとも `done` で、agy の `selected_model` は `claude-sonnet-5-5-medium` でした |
+| シナリオが `--stack-after` の秒数を過ぎた場合の `stack.txt` | 検証済 (自己試験)、未検証 (実機) | 自動テスト (`python -m unittest discover -s scripts/interactive/tests`)。実機の CLI でシナリオが止まる状況は、再現できていません |
 | agy の、作業フォルダーを信頼する起動の指定 (`folder_settings`) の、信頼されていない場所の新しいフォルダーでの対話の画面の起動 | 検証済 | 実機。Linux x86_64 (WSL 2)、Python 3.12.15、agy 1.5.25。基盤の `Agent.start` が信頼の画面に応答せずに準備済みになり、指示の応答が完了し (応答した許可の画面は 0)、実行の前後で `settings.json` に差分はありませんでした。作業フォルダーは、agy が上の階層を信頼済みにしていない `/var/tmp` の下に作りました。Windows 11 (x64、Python 3.14.3)、agy 1.5.25 でも同じ結果でした (作業フォルダーは、信頼済みの場所の外のドライブ `D:` の下) |
 | 指定を外した agy の「Do you trust the contents of this project?」への応答 | 検証済 | 実機。同上。指定を外した定義で起動すると、画面に Enter で応答して準備済みになり、指示の応答が完了しました。`settings.json` の `trustedWorkspaces` に、そのフォルダーが加わりました。Windows 11 (x64) でも同じでした |
 | Claude Code の「Quick safety check」の信頼の画面への応答 | 検証済 | 実機。Linux x86_64 (WSL 2)、Claude Code 2.1.337。信頼されていない場所の新しいフォルダーで、基盤が画面に応答して準備済みになり、指示の応答が完了しました。`~/.claude.json` に、そのフォルダーの `hasTrustDialogAccepted` の記録が加わりました。`--settings` に `hasTrustDialogAccepted` を渡しても、画面は出ました |
@@ -271,7 +278,6 @@ Table: 検証済みの範囲
 - シナリオ 2 と 3 で、応答が時間の上限までに終わらず、合格の条件も満たさない場合は、不合格ではなく `unverified` にします。
 - Kiro CLI のシナリオ 6 では、トークン再発行後の起動時に OAuth クライアント登録が HTTP 404 で拒否されました。これはその評価環境で観測した CLI の応答であり、agents-watercooler の OAuth 登録機能を検証済みとする結果ではありません。
 - 端末画面の合成試験で見つかった遅延折り返し、代替画面のカーソル保存、幅の広い文字の部分上書きの相違は、実機シナリオの判定への影響を示せていません。修正はしていません。
-- Windows の Codex 0.174.0 で、作業フォルダーを信頼する指定が効かず「Trust this folder?」が出る場合、基盤は画面の出る前に準備済みと判定し、画面に応答しません。この場合、指示の応答は完了せず、時間切れになります。指定は Windows でも効くため、通常の実行ではこの画面は出ません。
 - Claude Code の信頼の画面 (「Yes, I trust this folder」) への応答は、`~/.claude.json` に、確認用フォルダーの記録を残します。記録を書かずに画面を出さない起動の指定が、Claude Code にはありません。記録は、確認を行うマシンの設定だけに残ります。
 - CI では、自己試験だけを実行します。シナリオの実行には、各 CLI のログインと利用量が要ります。
 - 接続の診断は、参加に結び付かない呼び出し (`watercooler_help`、`watercooler_info`、参加の鍵がない、または有効でない呼び出し) が、どのクライアントのものかを示しません。基盤は、CLI の起動の前のその呼び出しを基盤のものとして扱い、起動の後のものを CLI のものとして扱います。

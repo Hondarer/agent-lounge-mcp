@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-09 04:09:00 JST
+最終更新日時: 2026-12-09 05:19:39 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -165,6 +165,15 @@ watercooler-sub-Win が、Windows 11 Pro for Workstations 10.0.26300 のホス�
 - 方法: 確認用のスクリプト (セッション用の一時フォルダー) で Codex の定義を複製して `folder_args` を外し、新しい Git のリポジトリで `Agent.start` と 1 つの指示を実行しました。
 - 結果: 準備済みの文字列 (`? for shortcuts`) を含む画面の後に「Trust this folder?」が出て、基盤が応答しました。準備済みまで 12.1 秒、指示の応答は完了しました (10.3 秒)。`~/.codex/config.toml` の信頼の記録は、7 件から 8 件になりました (取り除いていません)。
 - 確認用のスクリプトの「問いを見たか」の判定は、画面の記録で空白が詰まっていたため、初回は偽になりました。判定を空白を除いた比較に直しました。基盤の応答には関係しません。
+
+### 5.3 Windows の確認 (watercooler-sub-Win)
+
+- 環境: Windows 11 (x64)、Python 3.14.3。対象のコミット 76eaded。
+- 自己試験: 100 件で FAILED (errors=2、skipped=2)。エラーの 2 件 (`test_the_settle_runs_when_the_ready_text_comes_just_before_the_deadline`、`test_without_ready_settle_start_returns_at_the_ready_screen`) は、試験の本体の後の後片付けの `PermissionError [WinError 32]`。`AgentTest` の `tearDown` が一時フォルダーを消す時点で、`addCleanup` で登録した仮のエージェントの終了がまだ動いておらず、仮のエージェントの作業フォルダーを消せなかった。省略の 2 件は、これまでと同じ (POSIX だけの試験と、シンボリック リンクの試験)。
+- 自己試験の修正: 一時フォルダーの後片付けを `setUp` で先に `addCleanup` に登録し、仮のエージェントの終了の後に動くようにした (コミット 71ba6cc)。Linux で `AgentTest` の 20 件が通過。Windows の再実行 (71ba6cc、pywinpty 3.1.2) は「Ran 100 tests」「OK (skipped=2)」で、省略は前と同じ 2 件。実行の前後で `%TEMP%` 直下の `tmp*` フォルダーの増加は 0 件。
+- 信頼の指定を外した Codex (codex-cli 0.174.0): 起動 12.0 秒、問いを見た、応答の完了 9.2 秒。画面の記録の順序は、準備済みの文字列 (`Ask Codex to do anything` と `? for shortcuts`) の後に「Trust this folder?」と「Trust and continue」、その後に指示の文。Linux と同じ。`config.toml` の信頼の記録は 22 件から 23 件 (取り除いていない)。
+- 6 つの CLI のシナリオ 1 (`verify.py run --scenarios 1 --model agy=claude-sonnet-5-5-medium`、76eaded から作った実行ファイル): 6 つとも `done`、`unverified` なし。agy の `selected_model` は `claude-sonnet-5-5-medium`、Kiro CLI は `auto`。版は agy 1.5.25、Claude Code 2.1.337、Codex 0.174.0、Copilot CLI 1.0.122、Grok 1.0.106、Kiro CLI 3.9.0 (3.8.2 から自動で更新)。止まったシナリオはなく、`stack.txt` はできなかった。6 つの CLI の登録の残りは 0 件。
+- Grok の実行は、利用の上限が近いため、watercooler-sub-Win が利用者の承認を得てから行った。
 
 ## 6. 要求を送っていない接続と停止 (LADR-009)
 

@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-08 21:59:02 JST
+最終更新日時: 2026-12-09 05:19:39 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-design.md` (最終仕様)、`261208-remaining-backlog-discussion.md` (検討用 Markdown)、`261208-remaining-backlog-lightadr.md` (簡易 ADR)。いずれも削除されている場合があります。
@@ -34,7 +34,7 @@
 | BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 の、開発元への報告の送信 | 過去 backlog からの転記 (一部対応) | 低 | 解消 (報告を送らないと決定。継続案件 `261208-proxy-harness-followup` の LADR-003) |
 | BL-066 | BL-031 の接続元の制限の、実在のリバース プロキシでの確認 | 作業中摘出 | 低 | 解消 (継続案件 `261208-proxy-harness-followup`) |
 | BL-067 | BL-031 の区分、接続元の制限、管理のツールの、Windows での手での確認 | 作業中摘出 | 低 | 解消 (継続案件 `261208-proxy-harness-followup`) |
-| BL-068 | 検証の基盤が、Windows の Codex 0.174.0 の「Trust this folder?」に応答しないことがある | 作業中摘出 | 低 (基盤だけ) | 対応中 (継続案件 `261208-proxy-harness-followup`) |
+| BL-068 | 検証の基盤が、Windows の Codex 0.174.0 の「Trust this folder?」に応答しないことがある | 作業中摘出 | 低 (基盤だけ) | 解消 (継続案件 `261208-proxy-harness-followup`) |
 
 ## BL-055 Copilot CLI が、`key_unknown` の後に参加し直さないことがまれにある (開発元への報告の送信)
 
@@ -171,7 +171,7 @@
 
 - **摘出契機**: 並行案件 `kiro-windows` の Kiro CLI Windows の評価 (確認記録 `../past/261202-kiro-windows-validation.md` の 4.1)。
 - **今回の見送り理由**: 1 回だけで、実行し直すと再現しませんでした。原因を調べるには、止まったときの端末の出力とプロセスの状態が要りますが、記録していません。並行案件 `kiro-windows` の最終仕様に、この調査は含まれません。
-- **継続作業での経緯と対処**: 並行案件 `kiro-windows` で追加し、その残課題一覧 `../past/261202-kiro-windows-backlog.md` の同じ課題 ID に記録されていました。2 つの案件の記録の統合で、同じ課題 ID のまま、この文書へ転記しました (2026-12-06)。案件 `windows-joint-backlog` の Windows の基盤シナリオ (新しい方式、Kiro CLI 3.8.2) では、シナリオ 6 は結果を書いて終わっています (確認記録 `../past/261205-windows-joint-backlog-validation.md` の 12 章)。 継続案件 `261208-remaining-backlog` では対象外とし (簡易 ADR `261208-remaining-backlog-lightadr.md` の LADR-001)、対策元 `../past/261206-agent-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-08)。 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): 止まったときの証拠 (スタック) を残す仕組みと時間の上限をこの継続案件で入れます。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。
+- **継続作業での経緯と対処**: 並行案件 `kiro-windows` で追加し、その残課題一覧 `../past/261202-kiro-windows-backlog.md` の同じ課題 ID に記録されていました。2 つの案件の記録の統合で、同じ課題 ID のまま、この文書へ転記しました (2026-12-06)。案件 `windows-joint-backlog` の Windows の基盤シナリオ (新しい方式、Kiro CLI 3.8.2) では、シナリオ 6 は結果を書いて終わっています (確認記録 `../past/261205-windows-joint-backlog-validation.md` の 12 章)。 継続案件 `261208-remaining-backlog` では対象外とし (簡易 ADR `261208-remaining-backlog-lightadr.md` の LADR-001)、対策元 `../past/261206-agent-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-08)。 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): 止まったときの証拠 (スタック) を残す仕組みと時間の上限をこの継続案件で入れます。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。 シナリオが `--stack-after` の秒数 (既定 1800) を過ぎると基盤のすべてのスレッドのスタックを `stack.txt` に書く仕組みと、シナリオ 6 のトークンの走査の 120 秒の上限 (打ち切った場合は `unverified` と途中までの結果) を加えました (コミット 76eaded、自己試験で確認)。Windows の 6 つの CLI のシナリオ 1 では止まったシナリオはなく、再発はまだ観測していません (2026-12-09)。
 
 ### 影響範囲とリスク
 
@@ -265,7 +265,7 @@
 
 - **摘出契機**: 継続案件 `261208-remaining-backlog` の BL-064 の Windows の確認 (確認記録の 3 章)。
 - **今回の見送り理由**: 指定 (TOML のリテラル文字列、コミット c06ac5d) は Windows でも効き、通常の実行ではこの画面は出ません (Q-035)。基盤の判定の変更は、別途の確認が必要です。
-- **継続作業での経緯と対処**: 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): この継続案件で扱います。Codex は確かめる対象としてだけ動かします (継続案件の LADR-006)。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。
+- **継続作業での経緯と対処**: 継続案件 `261208-proxy-harness-followup` (全体管理文書 `261208-proxy-harness-followup-overview.md`、検討 ID `proxy-harness-followup`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の LADR-002): この継続案件で扱います。Codex は確かめる対象としてだけ動かします (継続案件の LADR-006)。 最終仕様 `261208-proxy-harness-followup-design.md` を作成しました (2026-12-08)。状態は「対応中」です。 Codex の定義に、準備済みの文字列の後も起動時の問いを待つ `ready_settle` (3 秒) を加えました (コミット 76eaded)。指定を外した Codex 0.174.0 で、Linux と Windows のどちらでも、準備済みの画面の後に出た「Trust this folder?」に基盤が応答し、指示の応答が完了しました (継続案件の確認記録 `261208-proxy-harness-followup-validation.md` の 5.2 と 5.3)。`docs/ja/interactive-verification.md` の制限事項を消し、検証済みの範囲を更新しました (2026-12-09)。状態は「解消」です。
 
 ### 影響範囲とリスク
 
