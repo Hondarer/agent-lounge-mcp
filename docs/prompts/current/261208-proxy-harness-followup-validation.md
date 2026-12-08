@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-09 05:19:39 JST
+最終更新日時: 2026-12-09 05:36:28 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -181,3 +181,10 @@ watercooler-sub-Win が、Windows 11 Pro for Workstations 10.0.26300 のホス�
 - 方法: 新しい試験 `TestServeStopsPromptlyWithIdleNewConnection` (TCP で接続し、要求を送らずに停止) を、修正の有無で実行しました。`TestServeStopsPromptly` で始まる 2 つの試験を `-count=200` で繰り返しました。
 - 結果: 修正なしでは、新しい試験が失敗しました (停止に 5.01 秒)。修正ありでは、2 つの試験の 200 回の繰り返しがすべて成功し、`go test ./...` と 3 つの OS 向けの `go vet ./...` も成功しました。
 
+## 7. 物理的なキーボードでの Ctrl+C (最終仕様の 7 章)
+
+- 環境: Windows 11 Pro for Workstations 10.0.26300 (26H2、UBR 10075)、Windows Terminal 1.25.3131.0、Windows PowerShell 5.1.26100.10068。実行ファイルは `main` の 6d68036 から watercooler-sub-Win が作った `windows-amd64` (版の表示は `agents-watercooler-mcp 6d68036`)。
+- 方法: 利用者が、Windows Terminal の Windows PowerShell 5.1 のタブで `serve` を起動し、物理的なキーボードで Ctrl+C を押した。watercooler-sub-Win が画面の写しで確かめた。
+- 確認 1 (参加なし、1 回): `shutting down (waiting up to 5s for joined sessions; press Ctrl+C again to stop now)` と `stopped` が表示され、すぐに止まった。`$LASTEXITCODE` は 0。
+- 確認 2 (参加あり、2 回): 別のタブから `curl.exe` で `watercooler_join` を送って参加を作った後、1 回目と、すぐに 2 回目を押した。`shutting down ...` と `stopped (forced)` が表示され、`$LASTEXITCODE` は 0。
+- PowerShell 7 では確かめていない。サーバーのプロセスは残っていない。

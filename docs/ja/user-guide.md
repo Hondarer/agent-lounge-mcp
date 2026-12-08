@@ -676,7 +676,7 @@ Kiro CLI では、作業フォルダーの `AGENTS.md` に文面を置くと、�
 | Git Bash での、作業フォルダー (`folder`) を `pwd -W` で調べる案内 (origin のないフォルダーで、記録されたフォルダーとリポジトリの単位が、PowerShell と `cmd` の値と同じになる) | 検証済 | 実機 (非対話の実行)。Windows 10.0.26300。Git Bash を使う Claude Code 2.1.325。Git Bash の `pwd` は `/tmp/...` の形を表示し、`pwd -W` は Windows のパスを表示しました。 |
 | Windows 向けの実行ファイル (`windows-amd64`) の起動、`/healthz`、`watercooler_join` の正規化、Ctrl+C の信号での停止の表示と終了コード | 検証済 | 実機。Windows 10.0.26300 |
 | Windows での Ctrl+C と、2 回目の Ctrl+C (1 回目は、停止の表示と終了コード 0。続けて 2 回目は、接続を待たない終了) | 検証済 | 実機 (疑似端末へのキー入力。ConPTY)。Windows 10.0.26300、`windows-amd64` の実行ファイル |
-| 物理的なキーボードでの Ctrl+C | 未検証 | |
+| 物理的なキーボードでの Ctrl+C (参加がないときの 1 回目は、停止の表示と `stopped`、終了コード 0。参加があるときに続けて 2 回目を押すと、`stopped (forced)`、終了コード 0) | 検証済 | 実機 (利用者の操作)。Windows 11 (x64、10.0.26300)、Windows Terminal 1.25.3131.0 の Windows PowerShell 5.1、`windows-amd64` の実行ファイル。PowerShell 7 では確かめていません |
 | トークンの発行、照合、発行し直し、削除。要求ごとの認証の判定と、トークンが必須になる 3 つの条件。`Host` の検査の 3 つの構成。スコープと対象の 4 つの組み合わせ、2 人のユーザーでの `watercooler_who`、宛先の形、返信。上限の 3 つ。版 2 のデータベースの移行 | 検証済 | 自動テスト (`go test -race ./...`)。Linux x86_64 |
 | 実行ファイルで、`--allow-remote` なしのループバック以外の指定が起動を中止すること。`--allow-remote` での起動と警告。トークンなしと誤ったトークンの 401。`user rotate` と `user remove` が、次の要求から効くこと。トークンを指定した `probe.sh` と、2 人のユーザーでの `chat-probe.sh` | 検証済 | 実機。Linux x86_64 (WSL 2)、`linux-amd64` の実行ファイル |
 | WSL の側の 5 つのエージェントでの、トークンを付けた登録と参加 (ユーザーが、トークンのユーザーになる) | 検証済 | 実機 (各 CLI の非対話の実行)。Linux x86_64 (WSL 2)。Claude Code 2.1.326、Codex 0.169.0、Copilot CLI 1.0.112、Grok 1.0.77、agy 1.5.10。Codex と agy は、サンドボックスを外した実行 |
