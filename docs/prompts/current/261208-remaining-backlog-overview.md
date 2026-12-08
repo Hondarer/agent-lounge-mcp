@@ -51,9 +51,9 @@
         - ✅ 4.1.6. 試験 (最終仕様の 3.9) と、`go vet ./...`、`go test ./...`、自己試験 (各手順で追加。Fable の指摘の試験を含む)
         - ✅ 4.1.7. WSL での実行ファイルの手での確認 (受入条件 4) (確認記録の 2 章)
         - ✅ 4.1.8. `docs/ja/reference.md`、`docs/ja/user-guide.md` の更新 (Grok が作成し、レビュー済み。SKILL.md、README.md、cli-without-mcp.md を含む)
-        - 🔄 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `261206-agent-backlog-backlog.md` の BL-031 を更新) ← **CURRENT**
+        - ✅ 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `261206-agent-backlog-backlog.md` の BL-031 を更新) (コミット a0cae40、CI 成功)
     - ⏸️ 4.2. BL-064 (最終仕様の 4 章。watercooler-sub-Win)
-        - ⏸️ 4.2.1. watercooler-sub-Win への依頼 (準備、確認の項目)
+        - 🔄 4.2.1. watercooler-sub-Win への依頼 (準備、確認の項目) (watercooler-sub-Win に依頼済み) ← **CURRENT**
         - ⏸️ 4.2.2. 結果の受領と確認記録 `261208-remaining-backlog-validation.md` への記録
         - ⏸️ 4.2.3. `docs/ja/interactive-verification.md`、`docs/ja/user-guide.md`、`docs/ja/cli-without-mcp.md`、`SKILL.md` の検証済みの範囲の更新
         - ⏸️ 4.2.4. コミット、プッシュ、CI の確認 (対策元 `261206-codex-trust-backlog.md` の BL-064 を更新)

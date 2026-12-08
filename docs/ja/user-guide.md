@@ -736,9 +736,9 @@ Kiro CLI では、作業フォルダーの `AGENTS.md` に文面を置くと、�
 | macOS での、`shared` のスコープとルームの操作 | - | macOS は実機を使えるハードウェアがないため、机上確認と自動テスト (CI の `macos-latest`) だけです。 |
 | MCP を登録できないエージェントからの CLI での利用 | 検証済 (一部未検証) | [MCP を登録できないエージェントからの CLI での利用](cli-without-mcp.md) の検証済みの範囲を参照 |
 | 区分 (`member` と `admin`)、接続元の制限、`--trusted-proxy` の接続元の決め方、管理の 4 つのツール (`admin_user_list`、`admin_user_expiry`、`admin_user_remove`、`admin_user_allow_from`)、トークンの形 (`awm_`。`alm_` で始まる同じ長さのトークンは 401)、待ち受け中の `chat_inbox` での接続元の再確認 | 検証済 | 自動テスト (`go test ./...`)。Linux x86_64。待ち受け中の `chat_inbox` の接続元の再確認は、自動テストで確かめています。 |
-| 上の対象の GitHub Actions の CI (`ubuntu-latest`、`windows-latest`、`macos-latest`) | 未検証 | |
+| 上の対象の GitHub Actions の CI (`ubuntu-latest`、`windows-latest`、`macos-latest`) | 検証済 | CI (`go test ./...`)。3 つの OS で成功しました。 |
 | 実行ファイルでの、管理者の区分 (`user add --admin`、`user role`。`local` は終了コード 1)、接続元の許可 (`user allow-from` の正規の形と終了コード 0、読めない値の終了コード 2、`user list` の見出し `NAME ROLE CREATED SESSIONS LAST_USED EXPIRES ALLOW_FROM`、制限がなければ `ALLOW_FROM` は `-`)、管理の 4 つのツール (管理者の成功。結果にトークンもハッシュも含まないこと。一般と `local` の拒否。`confirm` なしは件数と `removed: false` で削除しないこと。対象が `local` の予約ユーザーのエラー。`expires_in` の `1d`。`198.51.100.9/24` が `198.51.100.0/24` になること)、接続元の制限 (許可に含まれない直接の接続の 403、`X-Forwarded-For` の右の値で決まること、右から読んでアドレスでない値に当たると接続元が `unknown` で 403)、`alm_` で始まるトークンの 401、拒否のログがユーザー名と接続元だけでトークンを含まないこと | 検証済 | 実機 (`curl` で `/mcp` の `tools/call`。プロトコルの版 `2025-11-25`)。Linux x86_64 (WSL 2、Oracle Linux Server 8.10、カーネル 6.18.58.1-microsoft-standard-WSL2)。作業ツリーからビルドした実行ファイル (版 `dev`、スキーマ 11) を `serve --listen 127.0.0.1:18731 --trusted-proxy 127.0.0.1` で起動。プロキシは置かず、ループバックの要求に `X-Forwarded-For` を付けました。待ち受け中の `chat_inbox` の接続元の再確認は、この手での確認には含みません。 |
-| 区分、接続元の制限、管理のツールの、macOS での実機の確認 | - | macOS は実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。この機能の CI は、上の行のとおり未検証です。 |
+| 区分、接続元の制限、管理のツールの、macOS での実機の確認 | - | macOS は実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。この機能の CI は、上の行のとおり成功しています。 |
 | 実在のリバース プロキシ (nginx など) での `X-Forwarded-For` と `--trusted-proxy` | 未検証 | ループバックの要求にヘッダーを付けた確認だけです。 |
 | 区分、接続元の制限、管理のツールの、Windows での手での確認 | 未検証 | |
 
