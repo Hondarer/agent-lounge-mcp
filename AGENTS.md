@@ -14,14 +14,14 @@ Instructions for coding agents working in this repository.
 
 Documents describe the current, final specification. History belongs in `docs/prompts/`.
 
-This applies to `docs/ja/`, `README.md`, `docs/README.md`, and every `SKILL.md`.
+This applies to `docs/ja/`, `docs/en/`, `README.md`, `docs/README.md`, and every `SKILL.md`.
 
 ### Languages
 
-- `docs/ja/` is the single source of truth.
-- `docs/en/` will hold English translations. It does not exist yet: until it is created, edit `docs/ja/` only, keep `README.md` and `docs/README.md` in Japanese, and do not add partial English versions.
-- After `docs/en/` exists, edit `docs/ja/` first and reflect the same change in `docs/en/` in the same commit. If they differ, the Japanese version takes precedence.
-- `docs/agents-watercooler-mcp-proposal.md` stays in Japanese only.
+- `docs/ja/` is the single source of truth. `docs/en/` holds English translations of the same documents.
+- Edit `docs/ja/` first and reflect the same change in `docs/en/` in the same commit. If they differ, the Japanese version takes precedence.
+- `README.md` and `docs/README.md` hold both languages: `## English` first, then `## 日本語`. Change both sections in the same commit.
+- Records in `docs/prompts/` and `docs/agents-watercooler-mcp-proposal.md` stay in Japanese only.
 
 ### What documents contain
 

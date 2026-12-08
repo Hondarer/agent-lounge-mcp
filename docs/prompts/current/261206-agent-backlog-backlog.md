@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 残課題一覧 (backlog)
-最終更新日時: 2026-12-08 06:33:36 JST
+最終更新日時: 2026-12-08 18:26:12 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261206-agent-backlog-overview.md` (全体管理文書)、`261206-agent-backlog-design.md` (最終仕様)、`261206-agent-backlog-discussion.md` (検討用 Markdown)、`261206-agent-backlog-lightadr.md` (簡易 ADR)、`261206-agent-backlog-validation.md` (確認記録)、`../past/261205-windows-joint-backlog-backlog.md` (対策元の残課題一覧。未対処の項目をこの文書へ転記済み)。いずれも削除されている場合があります。
@@ -32,15 +32,15 @@
 
 | 課題 ID | 題名 | 区分 | 優先度 / 影響度 | 状態 |
 | --- | --- | --- | --- | --- |
-| BL-055 | Copilot CLI が、`key_unknown` の後に参加し直さないことがまれにある (開発元への報告の送信) | 過去 backlog からの転記 (一部対応) | 低 | 未着手 |
-| BL-013 | 英語の文書の作成 (`docs/en/`、`README.md`、GitHub の概要) | 過去 backlog からの転記 | 中 | 対応中 (継続案件 `261208-remaining-backlog`) |
-| BL-030 | 未検証の構成 (物理的に別のマシンからの接続) | 過去 backlog からの転記 | 中 | 未着手 |
-| BL-031 | トークンの運用の機能 (権限の区分、接続元の制限) | 過去 backlog からの転記 | 中 | 対応中 (継続案件 `261208-remaining-backlog`) |
-| BL-035 | 検証の基盤の残り (画面の再現の細部、WSL ではない Linux ほか) | 過去 backlog からの転記 | 低 | 未着手 |
-| BL-040 | agy の開発元への報告の送信 (閉じられた MCP の接続の後にツールを呼べない) | 過去 backlog からの転記 | 低 | 未着手 |
-| BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 (開発元への報告の送信、インストーラー版での確認) | 過去 backlog からの転記 | 低 | 対応中 (継続案件 `261208-remaining-backlog`) |
-| Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 過去 backlog からの転記 | 中 | 未着手 |
-| BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 並行案件 `kiro-windows` の backlog からの転記 | 低 (基盤だけ) | 未着手 |
+| BL-055 | Copilot CLI が、`key_unknown` の後に参加し直さないことがまれにある (開発元への報告の送信) | 過去 backlog からの転記 (一部対応) | 低 | 次フェーズへ転記 (`261208-remaining-backlog-backlog.md` の同じ課題 ID) |
+| BL-013 | 英語の文書の作成 (`docs/en/`、`README.md`、GitHub の概要) | 過去 backlog からの転記 | 中 | 対応済み (継続案件 `261208-remaining-backlog`) |
+| BL-030 | 未検証の構成 (物理的に別のマシンからの接続) | 過去 backlog からの転記 | 中 | 次フェーズへ転記 (`261208-remaining-backlog-backlog.md` の同じ課題 ID) |
+| BL-031 | トークンの運用の機能 (権限の区分、接続元の制限) | 過去 backlog からの転記 | 中 | 対応済み (継続案件 `261208-remaining-backlog`。実在のプロキシと Windows での手での確認は、同案件の残課題 BL-066、BL-067 へ転記) |
+| BL-035 | 検証の基盤の残り (画面の再現の細部、WSL ではない Linux ほか) | 過去 backlog からの転記 | 低 | 次フェーズへ転記 (`261208-remaining-backlog-backlog.md` の同じ課題 ID) |
+| BL-040 | agy の開発元への報告の送信 (閉じられた MCP の接続の後にツールを呼べない) | 過去 backlog からの転記 | 低 | 次フェーズへ転記 (`261208-remaining-backlog-backlog.md` の同じ課題 ID) |
+| BL-051 | Windows の Codex のサンドボックスと Microsoft Store 版の PowerShell 7 (開発元への報告の送信、インストーラー版での確認) | 過去 backlog からの転記 | 低 | 対応済み (継続案件 `261208-remaining-backlog`。開発元への報告の送信は、同案件の残課題 BL-051 へ転記) |
+| Kiro CLI native Linux | WSL 以外の Linux での Kiro CLI の評価 | 過去 backlog からの転記 | 中 | 次フェーズへ転記 (`261208-remaining-backlog-backlog.md` の同じ課題 ID) |
+| BL-054 | 検証の基盤の Kiro CLI のシナリオ 6 が、結果を書かずに止まったことがある | 並行案件 `kiro-windows` の backlog からの転記 | 低 (基盤だけ) | 次フェーズへ転記 (`261208-remaining-backlog-backlog.md` の同じ課題 ID) |
 | BL-060 | 名前を agents-watercooler-mcp に変える | 作業中摘出 (利用者の提案) | 中 | 対応済み (継続案件 `261206-rename-watercooler`。Windows の実機の確認は `261206-codex-trust-backlog.md` の BL-064 へ引き継ぎ) |
 | BL-061 | 検証の基盤の Codex の定義に Git のリポジトリで出る信頼の画面がなく、CLI の信頼の記録が確認の後に残る | 作業中摘出 | 低 (基盤だけ) | 対応済み (継続案件 `261206-codex-trust`。Windows の実機の確認と CI は BL-064、BL-065 へ転記) |
 | BL-062 | この案件の変更の、GitHub Actions の CI の結果の未確認 | 作業中摘出 | 中 | 解消 (2026-12-06。案件のコミットの CI が 3 つの OS で成功) |
@@ -56,6 +56,8 @@
 
 - **摘出契機**: 対策元 `../past/261205-windows-joint-backlog-backlog.md` の BL-055 (案件 `windows-joint-backlog` の W-12 (b) で判明)。
 - **今回の見送り理由**: 案件 `agent-backlog` で、WSL と Windows での再現 (確認記録 `261206-agent-backlog-validation.md` の 5 章、8 章、14 章) と、開発元への報告の文面の作成 (同 15 章) を行いました。報告の送信は、外部への送信のため、この案件では行わない決定です (簡易 ADR の LADR-001)。失敗は 1 回だけで、サーバーの文の変更 (エラー文の候補 A、B) の対象の場面は見つかっていません (LADR-005)。
+
+- **継続作業での経緯と対処**: 継続案件 `261208-remaining-backlog` では対象外とし (同案件の簡易 ADR の LADR-001)、`261208-remaining-backlog-backlog.md` へ同じ課題 ID で転記しました (2026-12-08)。状態は「次フェーズへ転記」です。
 
 ### 影響範囲とリスク
 
@@ -79,7 +81,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (元は前提検討時の見送り。Q-013 の補足、Q-019 の補足、Q-020)。
 - **今回の見送り理由**: 英語版は、ある程度検証が進んでから、まとめて作成するという利用者の判断のためです。案件 `windows-joint-backlog` でも、対象に選ばれませんでした (検討用 Markdown `../past/261205-windows-joint-backlog-discussion.md` の Q-001、簡易 ADR `../past/261205-windows-joint-backlog-lightadr.md` の LADR-002)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯は、対策元の同じ課題 ID にあります。案件 `windows-joint-backlog` で、`docs/ja/` の大部分 (`reference.md`、`cli-without-mcp.md` の全体、`user-guide.md`、`interactive-verification.md`) を書き換えたため、訳す量は増えています。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-009): `docs/ja/` の 4 文書すべてを `docs/en/` に英訳し、`README.md` と `docs/README.md` は 1 つのファイルに英語、日本語の順に併記します。英訳は agy が行い、ほかの 3 件の文書の変更の後に行います。GitHub の概要は、英語の文面を最終仕様で承認した後に設定します。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯は、対策元の同じ課題 ID にあります。案件 `windows-joint-backlog` で、`docs/ja/` の大部分 (`reference.md`、`cli-without-mcp.md` の全体、`user-guide.md`、`interactive-verification.md`) を書き換えたため、訳す量は増えています。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-009): `docs/ja/` の 4 文書すべてを `docs/en/` に英訳し、`README.md` と `docs/README.md` は 1 つのファイルに英語、日本語の順に併記します。英訳は agy が行い、ほかの 3 件の文書の変更の後に行います。GitHub の概要は、英語の文面を最終仕様で承認した後に設定します。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。 agy が `docs/ja/` の 4 文書を `docs/en/` に英訳し、`README.md` と `docs/README.md` を英語、日本語の順の併記にしました。Fable の読み比べの指摘を agy が直し、構成とリンクを確かめました (継続案件の確認記録の 4 章)。`AGENTS.md` の「Languages」とスキルを更新し、GitHub の概要を英語の文面に設定しました (2026-12-08)。状態は「対応済み」です。
 
 ### 影響範囲とリスク
 
@@ -102,7 +104,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (元は前提検討時の見送り。Q-006、Q-010)。
 - **今回の見送り理由**: 物理的に別のマシンとネットワーク環境の用意には利用者の準備が要ります。案件 `windows-joint-backlog` では、利用者の回答 (「一旦先送りする。backlogには残す。」) で、別のマシンを用意せず先送りと決まりました (検討用 Markdown の Q-003、簡易 ADR の LADR-002)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯 (サーバー自身の HTTPS の取り下げを含む) は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯 (サーバー自身の HTTPS の取り下げを含む) は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` では対象外とし (同案件の簡易 ADR の LADR-001)、`261208-remaining-backlog-backlog.md` へ同じ課題 ID で転記しました (2026-12-08)。状態は「次フェーズへ転記」です。
 
 ### 影響範囲とリスク
 
@@ -126,7 +128,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (元は設計の時点で範囲外とした項目)。
 - **今回の見送り理由**: 企画提案書は、強い安全対策を対象外としています。案件 `windows-joint-backlog` でも、要求の整理を含めて対象に選ばれませんでした (検討用 Markdown の Q-001、簡易 ADR の LADR-002)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-006 から LADR-008): 権限の区分は管理者と一般の 2 つとし、管理者に管理の操作を MCP のツールで提供します (書き込みを制限する区分は作りません)。管理者の区分は管理コマンドだけで指定し、ツールはユーザーの一覧、有効期限の変更、ユーザーの削除、接続元の制限の変更の 4 つです。接続元の制限はユーザーごとに管理コマンドで指定し、信頼するプロキシを指定した場合だけ `X-Forwarded-For` を読みます。あわせて、トークンの接頭辞を `alm_` から `awm_` に変えます (旧い接頭辞は受け付けません)。信頼するプロキシの細部は継続案件で確認中です。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。 実装し、コミットしました (2026-12-08)。権限の区分 (member と admin)、管理のツール 4 つ、ユーザーごとの接続元の制限、`--trusted-proxy`、トークンの接頭辞 `awm_` です。実装のレビュー (Fable) で見つかった `X-Forwarded-For` のすり抜けは、継続案件の Q-034 で規則を見直して直しました。確認は、自動テストと WSL での手での確認 (継続案件の確認記録の 2 章) です。実在のリバース プロキシと Windows での手での確認は、未検証です。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。それ以前の経緯は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-006 から LADR-008): 権限の区分は管理者と一般の 2 つとし、管理者に管理の操作を MCP のツールで提供します (書き込みを制限する区分は作りません)。管理者の区分は管理コマンドだけで指定し、ツールはユーザーの一覧、有効期限の変更、ユーザーの削除、接続元の制限の変更の 4 つです。接続元の制限はユーザーごとに管理コマンドで指定し、信頼するプロキシを指定した場合だけ `X-Forwarded-For` を読みます。あわせて、トークンの接頭辞を `alm_` から `awm_` に変えます (旧い接頭辞は受け付けません)。信頼するプロキシの細部は継続案件で確認中です。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。 実装し、コミットしました (2026-12-08)。権限の区分 (member と admin)、管理のツール 4 つ、ユーザーごとの接続元の制限、`--trusted-proxy`、トークンの接頭辞 `awm_` です。実装のレビュー (Fable) で見つかった `X-Forwarded-For` のすり抜けは、継続案件の Q-034 で規則を見直して直しました。確認は、自動テストと WSL での手での確認 (継続案件の確認記録の 2 章) です。実在のリバース プロキシと Windows での手での確認は、未検証です。 未検証の 2 件は、`261208-remaining-backlog-backlog.md` の BL-066 (実在のリバース プロキシ) と BL-067 (Windows での手での確認) へ転記しました (2026-12-08)。状態は「対応済み」です。
 
 ### 影響範囲とリスク
 
@@ -155,7 +157,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ。
 - **今回の見送り理由**: (9) と (1) の WSL 以外の Linux は、利用者の判断で環境を用意せず先送りしました (検討用 Markdown の Q-003、簡易 ADR の LADR-002)。(3)、(13)、(17) は、対処の条件が起きていないため、今回の候補にしていません。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から、残った部分を転記しました (2026-12-06)。案件 `windows-joint-backlog` では、(7) の実機のシナリオ 6 (WSL と Windows の Codex、Copilot CLI、agy、Kiro CLI。トークンの残りなし)、時間切れでのプロセスのツリーの終了の Windows 分 (基盤を `taskkill /T /F` で子孫まで終了させる形に直して確認。LADR-016)、Windows の Claude Code、Codex、agy の許可の画面 (Claude Code の `PowerShell command` の見出しを定義に追加) を対応しました (確認記録の 6 章、12 章、23 章)。それ以前の経緯は、対策元の同じ課題 ID にあります。 案件 `windows-joint-backlog` の W-24 では、Windows の Grok 1.0.104 が、`--permission-mode default` での `hostname` と作業フォルダーの中への書き込みのどちらでも許可の画面を出さず、Windows の Grok の画面を観測できませんでした (確認記録の 23 章)。並行案件 `kiro-windows` は、Grok 1.0.98 を `--permission-mode default` で起動し、`hostname; Get-Content C:\Windows\win.ini -TotalCount 1` を指示して許可の画面 (`(•) Yes, proceed`。選択中の印が `•`) を観測し、定義に加えて、応答した画面 1 で完了しました (確認記録 `../past/261202-kiro-windows-validation.md` の 5 章)。このため、Windows の Grok の許可の画面は解消済みとし、この項目の残りから除きました (2 つの案件の記録の統合、2026-12-06)。並行案件 `kiro-windows` の時間切れでのプロセスのツリーの終了の確認 (Windows、6 つの CLI の 12 件、同 6 章) と、Claude Code の `PowerShell command` の定義の追加も、この案件の結果と一致しています。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から、残った部分を転記しました (2026-12-06)。案件 `windows-joint-backlog` では、(7) の実機のシナリオ 6 (WSL と Windows の Codex、Copilot CLI、agy、Kiro CLI。トークンの残りなし)、時間切れでのプロセスのツリーの終了の Windows 分 (基盤を `taskkill /T /F` で子孫まで終了させる形に直して確認。LADR-016)、Windows の Claude Code、Codex、agy の許可の画面 (Claude Code の `PowerShell command` の見出しを定義に追加) を対応しました (確認記録の 6 章、12 章、23 章)。それ以前の経緯は、対策元の同じ課題 ID にあります。 案件 `windows-joint-backlog` の W-24 では、Windows の Grok 1.0.104 が、`--permission-mode default` での `hostname` と作業フォルダーの中への書き込みのどちらでも許可の画面を出さず、Windows の Grok の画面を観測できませんでした (確認記録の 23 章)。並行案件 `kiro-windows` は、Grok 1.0.98 を `--permission-mode default` で起動し、`hostname; Get-Content C:\Windows\win.ini -TotalCount 1` を指示して許可の画面 (`(•) Yes, proceed`。選択中の印が `•`) を観測し、定義に加えて、応答した画面 1 で完了しました (確認記録 `../past/261202-kiro-windows-validation.md` の 5 章)。このため、Windows の Grok の許可の画面は解消済みとし、この項目の残りから除きました (2 つの案件の記録の統合、2026-12-06)。並行案件 `kiro-windows` の時間切れでのプロセスのツリーの終了の確認 (Windows、6 つの CLI の 12 件、同 6 章) と、Claude Code の `PowerShell command` の定義の追加も、この案件の結果と一致しています。 継続案件 `261208-remaining-backlog` では対象外とし (同案件の簡易 ADR の LADR-001)、`261208-remaining-backlog-backlog.md` へ同じ課題 ID で転記しました (2026-12-08)。状態は「次フェーズへ転記」です。
 
 ### 影響範囲とリスク
 
@@ -179,7 +181,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (案件 `connection-guidance` の前提調査で判明)。
 - **今回の見送り理由**: 外部への送信は利用者の操作です。利用者の判断で、文面を最新の結果に更新し、今回は送らないことにしました (検討用 Markdown の Q-012、簡易 ADR の LADR-006)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から、送信の部分を転記しました (2026-12-06)。案件 `windows-joint-backlog` での再確認の結果は、確認記録 `../past/261205-windows-joint-backlog-validation.md` の 11 章 (WSL) と 22 章 (Windows)、更新した文面は 21.2 にあります。利用ガイドと `SKILL.md` の agy の注意は、新しい方式での結果に合わせて書き換え済みです。それ以前の経緯は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` は、状態を持つ受け口のサーバーで、Windows の agy 1.5.22 を、閉じられた接続の後とサーバーの起動し直しの後の各 3 回確かめ、6 回とも 1 回目の指示で参加し直して受信しました (確認記録 `../past/261202-kiro-windows-validation.md` の 7 章)。WSL の 1.5.22 の確認と開発元への報告を残して、`../past/261202-kiro-windows-backlog.md` へ転記していました。案件 `windows-joint-backlog` の agy 1.5.25 の確認 (状態を持つ受け口で、1 回目の指示で受信したのは WSL で 6 回中 2 回、Windows で 6 回中 5 回) で、現象は続いていることが分かっています。この製品での影響は新しい方式で解消したため、残りは報告の送信だけとして、この項目にまとめました (2 つの案件の記録の統合、2026-12-06)。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から、送信の部分を転記しました (2026-12-06)。案件 `windows-joint-backlog` での再確認の結果は、確認記録 `../past/261205-windows-joint-backlog-validation.md` の 11 章 (WSL) と 22 章 (Windows)、更新した文面は 21.2 にあります。利用ガイドと `SKILL.md` の agy の注意は、新しい方式での結果に合わせて書き換え済みです。それ以前の経緯は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` は、状態を持つ受け口のサーバーで、Windows の agy 1.5.22 を、閉じられた接続の後とサーバーの起動し直しの後の各 3 回確かめ、6 回とも 1 回目の指示で参加し直して受信しました (確認記録 `../past/261202-kiro-windows-validation.md` の 7 章)。WSL の 1.5.22 の確認と開発元への報告を残して、`../past/261202-kiro-windows-backlog.md` へ転記していました。案件 `windows-joint-backlog` の agy 1.5.25 の確認 (状態を持つ受け口で、1 回目の指示で受信したのは WSL で 6 回中 2 回、Windows で 6 回中 5 回) で、現象は続いていることが分かっています。この製品での影響は新しい方式で解消したため、残りは報告の送信だけとして、この項目にまとめました (2 つの案件の記録の統合、2026-12-06)。 継続案件 `261208-remaining-backlog` では対象外とし (同案件の簡易 ADR の LADR-001)、`261208-remaining-backlog-backlog.md` へ同じ課題 ID で転記しました (2026-12-08)。状態は「次フェーズへ転記」です。
 
 ### 影響範囲とリスク
 
@@ -202,7 +204,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (案件 `windows-verification` の Windows の確認)。
 - **今回の見送り理由**: (1) 外部への送信は利用者の操作です。利用者の判断で、文面を作成し、今回は送らないことにしました (検討用 Markdown の Q-013、簡易 ADR の LADR-008)。(2) Windows 側の PowerShell 7 は Microsoft Store 版だけで、インストーラー版の用意は利用者の判断で先送りしました (Q-011、Q-017、LADR-011)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から、(1) の送信と (2) を転記しました (2026-12-06)。案件 `windows-joint-backlog` で、(3) `System32` を先に置いた `PATH` での `hostname` を確かめ (確認記録 `../past/261205-windows-joint-backlog-validation.md` の 20 章)、報告の文面を作成しました (同 21.1)。それ以前の経緯は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも、(3) を Codex 0.172.0 で確かめ (`-s read-only` と `-s workspace-write` の各 3 回。確認記録 `../past/261202-kiro-windows-validation.md` の 9 章)、(1) と (2) を `../past/261202-kiro-windows-backlog.md` へ転記していました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 インストーラー版の PowerShell 7 の確認は、利用者の指示で、Hyper-V の仮想マシンで行います。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-005): 仮想マシン `test-bed` (SSH) にインストーラー版の PowerShell 7、Node.js、Codex を入れて確かめ、結果を報告の文面に反映します。報告の送信は残課題に残します。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。 (2) を確かめました (2026-12-08、継続案件の確認記録 `261208-remaining-backlog-validation.md` の 1 章)。同じ仮想マシンでの Store 版との比較と、ホストでの切り分けにより、失敗の条件は、サンドボックスの中のシェルが Store 版の PowerShell 7 で、Codex の起動元がパッケージ ID を持つ (Store 版の `pwsh` の中で起動した) 場合か、サンドボックスの方式が `elevated` の場合と分かりました。インストーラー版の PowerShell 7 と Windows PowerShell 5.1 は、デスクトップのセッションならどの条件でも起動できました。利用ガイドの注意と検証済みの範囲を直し、報告の文面を作り直しました (同 1.10)。残るのは (1) の送信だけで、継続案件の残課題一覧へ転記します。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から、(1) の送信と (2) を転記しました (2026-12-06)。案件 `windows-joint-backlog` で、(3) `System32` を先に置いた `PATH` での `hostname` を確かめ (確認記録 `../past/261205-windows-joint-backlog-validation.md` の 20 章)、報告の文面を作成しました (同 21.1)。それ以前の経緯は、対策元の同じ課題 ID にあります。 並行案件 `kiro-windows` でも、(3) を Codex 0.172.0 で確かめ (`-s read-only` と `-s workspace-write` の各 3 回。確認記録 `../past/261202-kiro-windows-validation.md` の 9 章)、(1) と (2) を `../past/261202-kiro-windows-backlog.md` へ転記していました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` (全体管理文書 `261208-remaining-backlog-overview.md`、検討 ID `remaining-backlog`) で、2026-12-08 に検討を開始しました。状態は「検討中」です。 インストーラー版の PowerShell 7 の確認は、利用者の指示で、Hyper-V の仮想マシンで行います。 合意した方針 (2026-12-08、継続案件の簡易 ADR の LADR-005): 仮想マシン `test-bed` (SSH) にインストーラー版の PowerShell 7、Node.js、Codex を入れて確かめ、結果を報告の文面に反映します。報告の送信は残課題に残します。 最終仕様 `261208-remaining-backlog-design.md` を作成し、承認を受けました (2026-12-08)。状態は「対応中」です。 (2) を確かめました (2026-12-08、継続案件の確認記録 `261208-remaining-backlog-validation.md` の 1 章)。同じ仮想マシンでの Store 版との比較と、ホストでの切り分けにより、失敗の条件は、サンドボックスの中のシェルが Store 版の PowerShell 7 で、Codex の起動元がパッケージ ID を持つ (Store 版の `pwsh` の中で起動した) 場合か、サンドボックスの方式が `elevated` の場合と分かりました。インストーラー版の PowerShell 7 と Windows PowerShell 5.1 は、デスクトップのセッションならどの条件でも起動できました。利用ガイドの注意と検証済みの範囲を直し、報告の文面を作り直しました (同 1.10)。残るのは (1) の送信だけで、継続案件の残課題一覧へ転記します。 `261208-remaining-backlog-backlog.md` の BL-051 へ転記しました (2026-12-08)。状態は「対応済み」です。
 
 ### 影響範囲とリスク
 
@@ -226,7 +228,7 @@
 
 - **摘出契機**: 過去 backlog からの引き継ぎ (案件 `wsl-backlog` の Kiro CLI の評価)。
 - **今回の見送り理由**: WSL 以外の Linux の実機が必要です。利用者の回答 (「一旦先送りする。backlogには残す。」) で、環境を用意せず先送りと決まりました (検討用 Markdown の Q-003、簡易 ADR の LADR-002)。
-- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。
+- **継続作業での経緯と対処**: 対策元 `../past/261202-kiro-backlog-backlog.md` の同じ課題 ID から転記しました (2026-12-06)。 並行案件 `kiro-windows` でも対象外とし (簡易 ADR `../past/261202-kiro-windows-lightadr.md` の LADR-001)、同じ課題 ID で `../past/261202-kiro-windows-backlog.md` へ転記されていました。2 つの案件の記録の統合で、この項目にまとめました (2026-12-06)。 継続案件 `261208-remaining-backlog` では対象外とし (同案件の簡易 ADR の LADR-001)、`261208-remaining-backlog-backlog.md` へ同じ課題 ID で転記しました (2026-12-08)。状態は「次フェーズへ転記」です。
 
 ### 影響範囲とリスク
 
@@ -249,7 +251,7 @@
 
 - **摘出契機**: 並行案件 `kiro-windows` の Kiro CLI Windows の評価 (確認記録 `../past/261202-kiro-windows-validation.md` の 4.1)。
 - **今回の見送り理由**: 1 回だけで、実行し直すと再現しませんでした。原因を調べるには、止まったときの端末の出力とプロセスの状態が要りますが、記録していません。並行案件 `kiro-windows` の最終仕様に、この調査は含まれません。
-- **継続作業での経緯と対処**: 並行案件 `kiro-windows` で追加し、その残課題一覧 `../past/261202-kiro-windows-backlog.md` の同じ課題 ID に記録されていました。2 つの案件の記録の統合で、同じ課題 ID のまま、この文書へ転記しました (2026-12-06)。案件 `windows-joint-backlog` の Windows の基盤シナリオ (新しい方式、Kiro CLI 3.8.2) では、シナリオ 6 は結果を書いて終わっています (確認記録 `../past/261205-windows-joint-backlog-validation.md` の 12 章)。
+- **継続作業での経緯と対処**: 並行案件 `kiro-windows` で追加し、その残課題一覧 `../past/261202-kiro-windows-backlog.md` の同じ課題 ID に記録されていました。2 つの案件の記録の統合で、同じ課題 ID のまま、この文書へ転記しました (2026-12-06)。案件 `windows-joint-backlog` の Windows の基盤シナリオ (新しい方式、Kiro CLI 3.8.2) では、シナリオ 6 は結果を書いて終わっています (確認記録 `../past/261205-windows-joint-backlog-validation.md` の 12 章)。 継続案件 `261208-remaining-backlog` では対象外とし (同案件の簡易 ADR の LADR-001)、`261208-remaining-backlog-backlog.md` へ同じ課題 ID で転記しました (2026-12-08)。状態は「次フェーズへ転記」です。
 
 ### 影響範囲とリスク
 

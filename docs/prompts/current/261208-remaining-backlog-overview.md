@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 13:15:54 JST
+最終更新日時: 2026-12-08 18:25:49 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261206-codex-trust-backlog.md` (対策元の残課題一覧。BL-064 を対策します)、`261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-051、BL-031、BL-013 を対策します)。
@@ -57,21 +57,21 @@
             - ✅ 4.2.1.1. Q-035 の A: `_codex_trust` を TOML のリテラル文字列に直し、Codex の確認の再実行を依頼 (コミット c06ac5d、CI 成功。Windows で Codex のシナリオ 1〜6 は done)
         - ✅ 4.2.2. 結果の受領と確認記録 `261208-remaining-backlog-validation.md` への記録
         - ✅ 4.2.3. `docs/ja/interactive-verification.md`、`docs/ja/user-guide.md`、`docs/ja/cli-without-mcp.md`、`SKILL.md` の検証済みの範囲の更新
-        - 🔄 4.2.4. コミット、プッシュ、CI の確認 (対策元 `261206-codex-trust-backlog.md` の BL-064 を更新) ← **CURRENT**
+        - ✅ 4.2.4. コミット、プッシュ、CI の確認 (対策元 `261206-codex-trust-backlog.md` の BL-064 を更新) (コミット f1ef832、CI 成功)
     - 🔄 4.3. BL-051 (最終仕様の 5 章。back-wsl の作業の後。4.1 と並行)
         - ✅ 4.3.1. back-wsl の知らせの受領と、チェックポイントの作成 (watercooler-sub-Win。`before-remaining-backlog-bl051`、2026-12-08 6:56:29)
         - ✅ 4.3.2. 仮想マシンの準備 (PowerShell 7 の MSI、Node.js、Codex) と、利用者による Codex のログイン (PowerShell 7.6.10 の MSI、Node.js v26.14.0、Codex 0.174.0。ログインは利用者)
         - ✅ 4.3.3. `hostname` の確認 (`read-only`、`workspace-write` の各 3 回) と確認記録への記録、報告の文面の更新 (SSH、デスクトップのセッション、同じ仮想マシンでの Store 版との比較、ホストでの切り分け。失敗の条件は起動元のパッケージ ID と `elevated`)
         - ✅ 4.3.4. チェックポイントへの復元と停止 (watercooler-sub-Win)、back-wsl への知らせ (利用者が watercooler-sub-Win のセッションで許可して実行。State は Off)
         - ✅ 4.3.5. `docs/ja/user-guide.md` の更新、コミット、プッシュ、CI の確認 (対策元の BL-051 を更新) (コミット 8192317、CI 成功)
-    - ⏸️ 4.4. BL-013 (最終仕様の 6 章)
-        - ⏸️ 4.4.1. agy による `docs/en/reference.md` の英訳と確認
-        - ⏸️ 4.4.2. agy による `docs/en/user-guide.md` の英訳と確認
-        - ⏸️ 4.4.3. agy による `docs/en/cli-without-mcp.md` の英訳と確認
-        - ⏸️ 4.4.4. agy による `docs/en/interactive-verification.md` の英訳と確認
-        - ⏸️ 4.4.5. agy による `README.md`、`docs/README.md` の併記と確認
-        - ⏸️ 4.4.6. `AGENTS.md`、`SKILL.md` の更新
-        - ⏸️ 4.4.7. コミット、プッシュ、CI の確認、GitHub の概要の設定 (対策元の BL-013 を更新)
+    - 🔄 4.4. BL-013 (最終仕様の 6 章)
+        - ✅ 4.4.1. agy による `docs/en/reference.md` の英訳と確認 (Fable の読み比べの指摘 23 件を agy が修正。修正は 13:33 までに済んでいた)
+        - ✅ 4.4.2. agy による `docs/en/user-guide.md` の英訳と確認 (Fable の読み比べの指摘 13 件を agy が修正)
+        - ✅ 4.4.3. agy による `docs/en/cli-without-mcp.md` の英訳と確認 (指摘 8 件を agy が修正)
+        - ✅ 4.4.4. agy による `docs/en/interactive-verification.md` の英訳と確認 (指摘 4 件を agy が修正)
+        - ✅ 4.4.5. agy による `README.md`、`docs/README.md` の併記と確認 (確認記録の 4 章)
+        - ✅ 4.4.6. `AGENTS.md`、`SKILL.md` の更新 (未コミット。英訳と同じコミットにする)
+        - 🔄 4.4.7. コミット、プッシュ、CI の確認、GitHub の概要の設定 (対策元の BL-013 を更新) ← **CURRENT**
     - ⏸️ 4.5. 受入条件への適合確認 (全作業の完了確認)
     - ⏸️ 4.6. 簡易 ADR の最終確認
     - ⏸️ 4.7. 残課題一覧 (`261208-remaining-backlog-backlog.md`) の再構築と整理 (対策元の 2 つの `backlog.md` の未対処項目の転記と、対策元の最終状態の確定)
@@ -186,6 +186,10 @@
 | 2026-12-08 11:05 | BL-064 の中断 | watercooler-sub-Win から、Codex 以外の 5 つの CLI はすべて done、Codex は Windows で信頼の指定 (`-c projects=...`) が TOML として読まれず起動しないとの報告。設計 4.4 に従い中断し、Q-035 を追加 |
 | 2026-12-08 12:41 | Q-035 の回答 | 対話で A。`_codex_trust` を直し、Codex の確認をやり直す |
 | 2026-12-08 13:15 | BL-064 の結果の受領 | watercooler-sub-Win から、c06ac5d で Codex を含むすべての項目が合格との最終報告。確認記録の 3 章に記録し、文書の検証済みの範囲を更新 |
+| 2026-12-08 13:20 以降 | BL-013 の英訳 | agy (1.5.25) で 4 つの文書を並行して英訳。構成 (見出し、表、コード ブロック) とリンクは、スクリプトで正本と一致。Fable 3 体が読み比べ、誤訳と付け足しを指摘。正本の不備 3 件 (`--as` の必須の例外、`chat_history` の `session_key`、壊れた文) は日本語版を直した |
+| 2026-12-08 13:34 | agy の利用の上限 | user-guide.md の修正の後、agy が利用の上限 (429、回復は約 4 時間 43 分後) に達し、残りの修正と README の併記が未了。利用者の判断で、agy の回復を待って再開 (Grok、kiro-cli への切り替えはしない) |
+| 2026-12-08 18:20 | agy の作業の再開 | agy の利用の上限の回復を待ち、reference.md、cli-without-mcp.md、interactive-verification.md の指摘の修正と、README 2 つの併記を並行して再開 |
+| 2026-12-08 18:25 | BL-013 の英訳の確認 | 3 文書の修正は 13:33 までに済んでいたことを確認。README 2 つの併記が完了。構成、リンク、日本語の側の文面を確かめ、確認記録の 4 章に記録 |
 
 ## 反映と検証の記録
 

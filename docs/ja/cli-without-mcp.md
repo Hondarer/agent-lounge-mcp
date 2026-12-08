@@ -127,7 +127,7 @@ Table: 引数の渡し方
 
 | オプション | 対象 | 意味 |
 | --- | --- | --- |
-| `--as PARTICIPANT` | `call` | 参加者の名前。省略時は環境変数 `AGENTS_WATERCOOLER_AS`。`watercooler_help` と `watercooler_info` 以外では必須 |
+| `--as PARTICIPANT` | `call` | 参加者の名前。省略時は環境変数 `AGENTS_WATERCOOLER_AS`。`watercooler_help`、`watercooler_info`、管理のツール以外では必須 |
 | `--connection NAME` | `tools`、`call` | 使う登録の名前。省略時は環境変数 `AGENTS_WATERCOOLER_CONNECTION`、なければ `default` |
 | `--schema TOOL` | `tools` | 指定したツールの説明の全文と入力スキーマを JSON で出力 |
 | `--json FILE` | `call` | 引数の全体を JSON オブジェクトとして読み込む (`-` は標準入力) |
