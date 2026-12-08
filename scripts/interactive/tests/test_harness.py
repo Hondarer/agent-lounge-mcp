@@ -988,9 +988,10 @@ class DefinitionTest(unittest.TestCase):
 class AgentTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-
-    def tearDown(self):
-        self.tmp.cleanup()
+        # Cleanups run last-in first-out: registered first, the folder is removed after every
+        # agent a test started has quit. On Windows, a folder that a running process uses as its
+        # working folder cannot be removed.
+        self.addCleanup(self.tmp.cleanup)
 
     def start(self, definition=None, **kwargs):
         """Start the fake agent, and end it at the end of the test even when the test fails:
