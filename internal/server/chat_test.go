@@ -118,13 +118,16 @@ func TestJoinRejectsInvalidArguments(t *testing.T) {
 	}
 }
 
-// Every tool but watercooler_help, watercooler_join and watercooler_info needs a session_key. A call
-// without one fails with the guidance to join (not a schema error), and the reason key_missing.
+// Every tool but watercooler_help, watercooler_join, watercooler_info and the administration
+// tools needs a session_key. A call without one fails with the guidance to join (not a schema
+// error), and the reason key_missing.
 func TestToolsRequireJoin(t *testing.T) {
 	s, _ := newServer(t)
 	cs := testutil.Connect(t, s.MCP, nil)
 	for _, name := range toolNames {
-		if name == "watercooler_help" || name == "watercooler_join" || name == "watercooler_info" {
+		switch name {
+		case "watercooler_help", "watercooler_join", "watercooler_info",
+			"admin_user_list", "admin_user_expiry", "admin_user_remove", "admin_user_allow_from":
 			continue
 		}
 		msg, reason := callFails(t, cs, name, keyToolArgs[name])

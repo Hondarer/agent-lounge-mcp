@@ -20,11 +20,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/netsrc"
 	"github.com/hondarer/agents-watercooler-mcp/internal/server"
 	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 	"github.com/hondarer/agents-watercooler-mcp/internal/version"
@@ -88,7 +90,7 @@ func runWatercoolerCLI(command string, args []string) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: agents-watercooler-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--allowed-host NAME]... [--db FILE] [--inbox-wait-max DURATION]")
+	fmt.Fprintln(w, "usage: agents-watercooler-mcp serve [--listen ADDR] [--allow-remote] [--require-token] [--allowed-host NAME]... [--trusted-proxy ADDR|CIDR]... [--db FILE] [--inbox-wait-max DURATION]")
 	fmt.Fprintln(w, "           [--expire-after DURATION] [--retain-for DURATION] [--session-idle DURATION] [--cleanup-interval DURATION]")
 	fmt.Fprintln(w, "           [--max-body-bytes N] [--max-unread N] [--max-sessions-per-user N] [--max-rooms-per-scope N]")
 	fmt.Fprintln(w, "           [--memory-half-life DURATION] [--memory-fade-threshold X] [--memory-grace DURATION]")
@@ -97,7 +99,7 @@ func usage(w io.Writer) {
 	}
 	fmt.Fprintln(w, "           [--max-memory-bytes N] [--max-memories-per-scope N]")
 	fmt.Fprintln(w, "           start the server; see agents-watercooler-mcp serve -h")
-	fmt.Fprintln(w, "       agents-watercooler-mcp user add|list|rotate|remove ...  (manage users and their tokens; see agents-watercooler-mcp user -h)")
+	fmt.Fprintln(w, "       agents-watercooler-mcp user add|list|role|allow-from|rotate|remove ...  (manage users and their tokens; see agents-watercooler-mcp user -h)")
 	fmt.Fprintln(w, "       agents-watercooler-mcp session list|remove ...          (list and remove sessions; see agents-watercooler-mcp session -h)")
 	fmt.Fprintln(w, "       agents-watercooler-mcp memory list|remove ...           (list and remove memories; see agents-watercooler-mcp memory -h)")
 	fmt.Fprintln(w, "       agents-watercooler-mcp message list|show ...          (list and show messages; see agents-watercooler-mcp message -h)")
@@ -116,6 +118,21 @@ func parseServeFlags(fs *flag.FlagSet, args []string) (config.Config, error) {
 	fs.Func("allowed-host", "Host header name accepted besides the loopback names, for an HTTPS reverse proxy in front "+
 		"(repeatable; every request then needs a token)", func(v string) error {
 		cfg.AllowedHosts = append(cfg.AllowedHosts, config.NormalizeHost(v))
+		return nil
+	})
+	// The value has the same form as user allow-from. The per-user limit of 64 does not apply:
+	// this is the server's own list, and a repeated prefix changes nothing.
+	fs.Func("trusted-proxy", "address or CIDR of a proxy whose X-Forwarded-For header is read "+
+		"(repeatable; for example 127.0.0.1 or 10.0.0.0/8). Without it the header is ignored. "+
+		"It does not by itself require a token", func(v string) error {
+		got, err := netsrc.Normalize([]string{v})
+		if err != nil {
+			return err
+		}
+		if slices.Contains(cfg.TrustedProxies, got[0]) {
+			return nil
+		}
+		cfg.TrustedProxies = append(cfg.TrustedProxies, got[0])
 		return nil
 	})
 	fs.StringVar(&cfg.DBPath, "db", cfg.DBPath, "SQLite database file (created when missing)")

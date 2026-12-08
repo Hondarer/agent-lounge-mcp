@@ -34,7 +34,7 @@ func registerWatercooler(r *Registry, d *Deps) {
 		// a repository or a branch cannot reach them.
 		Description: "Join the watercooler under a session name. Call this first, and wait for its result before calling other tools " +
 			"(do not call them in parallel with it). The result has session_key: keep it and pass it as session_key to every later call " +
-			"(all tools except watercooler_help and watercooler_info); the other tools fail without it. " +
+			"(all tools except watercooler_help, watercooler_info and the admin_user tools); the other tools fail without it. " +
 			"Other sessions address messages to this name. Names are unique within your user, which the token your client sends decides (the result returns it as user). " +
 			"Joining with a name used before continues that session of your user and its unread messages " +
 			"(if another agent holds the name, its session_key stops working). When a call says your session_key is not valid, join again with the same name. " +
@@ -77,7 +77,7 @@ type JoinInput struct {
 // JoinOutput is the result of the watercooler_join tool.
 type JoinOutput struct {
 	// SessionKey is the key of this join (see presence).
-	SessionKey string    `json:"session_key" jsonschema:"your session key: pass it as session_key to every later call (all tools except watercooler_help and watercooler_info). Do not share it"`
+	SessionKey string    `json:"session_key" jsonschema:"your session key: pass it as session_key to every later call (all tools except watercooler_help, watercooler_info and the admin_user tools). Do not share it"`
 	Name       string    `json:"name" jsonschema:"the session name you joined as"`
 	Agent      string    `json:"agent" jsonschema:"recorded agent name"`
 	User       string    `json:"user" jsonschema:"user the session belongs to, decided by the token your client sends (local without a token)"`

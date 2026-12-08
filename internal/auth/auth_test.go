@@ -7,7 +7,7 @@ import (
 )
 
 func TestNewToken(t *testing.T) {
-	form := regexp.MustCompile(`^alm_[A-Za-z0-9_-]{43}$`)
+	form := regexp.MustCompile(`^awm_[A-Za-z0-9_-]{43}$`)
 	seen := map[string]bool{}
 	for range 100 {
 		tok, err := NewToken()
@@ -33,7 +33,12 @@ func TestHash(t *testing.T) {
 
 func TestWellFormed(t *testing.T) {
 	tok, _ := NewToken()
-	for _, s := range []string{"", "alm_", "xyz_" + tok[4:], tok + "A", tok[:46], "alm_" + "+" + tok[5:], "alm_" + "=" + tok[5:]} {
+	// The previous prefix, at the same length, is malformed and is refused before a lookup.
+	old := "alm_" + tok[len(TokenPrefix):]
+	if len(old) != len(tok) {
+		t.Fatalf("old-prefix token length %d, want %d", len(old), len(tok))
+	}
+	for _, s := range []string{"", "awm_", "xyz_" + tok[4:], tok + "A", tok[:46], "awm_" + "+" + tok[5:], "awm_" + "=" + tok[5:], old} {
 		if WellFormed(s) {
 			t.Errorf("%q is taken as well formed", s)
 		}

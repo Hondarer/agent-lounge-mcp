@@ -10,6 +10,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -73,6 +74,25 @@ func TestParseServeFlags(t *testing.T) {
 	}
 	if !cfg.AllowRemote || !cfg.RequireToken || !reflect.DeepEqual(cfg.AllowedHosts, []string{"watercooler.example.com", "b.example"}) {
 		t.Errorf("got %+v", cfg)
+	}
+	cfg, err = parse("--trusted-proxy", "192.168.10.9/24", "--trusted-proxy", "::ffff:192.168.10.5",
+		"--trusted-proxy", "192.168.10.5", "--trusted-proxy", "FD00::/8")
+	if err != nil || cfg.TokenRequired() || !reflect.DeepEqual(cfg.TrustedProxies, []netip.Prefix{
+		netip.MustParsePrefix("192.168.10.0/24"), netip.MustParsePrefix("192.168.10.5/32"), netip.MustParsePrefix("fd00::/8"),
+	}) {
+		t.Errorf("--trusted-proxy: %+v %v, token required %v", cfg.TrustedProxies, err, cfg.TokenRequired())
+	}
+	// Insertion order is kept. A repeated canonical prefix is dropped.
+	cfg, err = parse("--trusted-proxy", "fd00::/8", "--trusted-proxy", "10.0.0.0/8", "--trusted-proxy", "FD00::1")
+	if err != nil || !reflect.DeepEqual(cfg.TrustedProxies, []netip.Prefix{
+		netip.MustParsePrefix("fd00::/8"), netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("fd00::1/128"),
+	}) {
+		t.Errorf("--trusted-proxy order: %+v %v", cfg.TrustedProxies, err)
+	}
+	for _, v := range []string{"nope", "10.0.0.1:80", "", "fe80::1%eth0", "example.com"} {
+		if _, err := parse("--trusted-proxy", v); err == nil || !strings.Contains(err.Error(), "trusted-proxy") {
+			t.Errorf("--trusted-proxy %q: %v", v, err)
+		}
 	}
 	if _, err := parse("--listen", "0.0.0.0:7788"); !errors.Is(err, config.ErrRemoteNotAllowed) {
 		t.Errorf("non-loopback without --allow-remote: %v", err)
@@ -185,7 +205,7 @@ func TestServe(t *testing.T) {
 
 	cs := testutil.ConnectHTTP(t, "http://"+addr.String()+server.MCPPath)
 	out := testutil.Call[tools.InfoOutput](t, cs, "watercooler_info", nil)
-	if out.SchemaVersion != 10 || len(out.MemoryRetention) != 4 || out.MemoryRetention[store.ScopeBranch].HalfLife != "0s" {
+	if out.SchemaVersion != 11 || len(out.MemoryRetention) != 4 || out.MemoryRetention[store.ScopeBranch].HalfLife != "0s" {
 		t.Fatalf("got %+v", out)
 	}
 

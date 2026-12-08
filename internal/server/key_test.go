@@ -75,7 +75,8 @@ func TestSessionKeyIssuedAndInSchemas(t *testing.T) {
 			}
 		}
 		switch tool.Name {
-		case "watercooler_help", "watercooler_info":
+		case "watercooler_help", "watercooler_info",
+			"admin_user_list", "admin_user_expiry", "admin_user_remove", "admin_user_allow_from":
 			if has {
 				t.Errorf("%s takes session_key", tool.Name)
 			}

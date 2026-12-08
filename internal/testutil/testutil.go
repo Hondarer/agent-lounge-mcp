@@ -7,11 +7,14 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
 
 // Connect serves srv over in-memory transports and returns a connected client session that is
@@ -37,8 +40,8 @@ func Connect(t *testing.T, srv *mcp.Server, copts *mcp.ClientOptions) *mcp.Clien
 
 // NewClient returns the client the Connect functions use: it keeps the session key, as an
 // agent does. It remembers the session_key of the last successful watercooler_join result and adds
-// it to the arguments of every later tool call except watercooler_help and watercooler_info, unless the
-// call passes session_key itself (pass "" to call without a key).
+// it to the arguments of every later tool call except watercooler_help, watercooler_info and the
+// admin_user tools, unless the call passes session_key itself (pass "" to call without a key).
 func NewClient(copts *mcp.ClientOptions) *mcp.Client {
 	c := mcp.NewClient(&mcp.Implementation{Name: "test"}, copts)
 	var mu sync.Mutex
@@ -49,7 +52,7 @@ func NewClient(copts *mcp.ClientOptions) *mcp.Client {
 			if method != "tools/call" || !ok || p == nil {
 				return next(ctx, method, req)
 			}
-			if p.Name != "watercooler_help" && p.Name != "watercooler_info" {
+			if takesSessionKey(p.Name) {
 				args, isMap := p.Arguments.(map[string]any)
 				mu.Lock()
 				k := key
@@ -77,6 +80,18 @@ func NewClient(copts *mcp.ClientOptions) *mcp.Client {
 		}
 	})
 	return c
+}
+
+// takesSessionKey reports whether the test client should pass the saved session key to tool.
+// watercooler_help, watercooler_info and the administration tools (tools.AdminTools) work
+// without a join.
+func takesSessionKey(tool string) bool {
+	switch tool {
+	case "watercooler_help", "watercooler_info":
+		return false
+	default:
+		return !slices.Contains(tools.AdminTools(), tool)
+	}
 }
 
 // ConnectHTTP connects to the Streamable HTTP endpoint and returns a client session that is

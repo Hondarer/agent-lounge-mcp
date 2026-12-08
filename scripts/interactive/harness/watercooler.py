@@ -12,8 +12,14 @@ import urllib.request
 from typing import Any
 
 PROTOCOL = "2025-06-18"
-# The tools that take no session_key.
-KEYLESS = frozenset({"watercooler_help", "watercooler_info", "watercooler_join"})
+# Tools that must not be given an injected session_key. watercooler_join takes one only when
+# the caller passes it. The administration tools take none: the server rejects an extra argument.
+# This harness keeps its own copy of those names. The Go list is tools.AdminTools
+# (internal/tools/admin.go).
+KEYLESS = frozenset({
+    "watercooler_help", "watercooler_info", "watercooler_join",
+    "admin_user_list", "admin_user_expiry", "admin_user_remove", "admin_user_allow_from",
+})
 
 
 class ToolError(Exception):

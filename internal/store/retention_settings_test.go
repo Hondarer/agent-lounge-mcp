@@ -111,12 +111,24 @@ func TestRetentionMigrationAndRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	clock := useClock(s)
-	local, err := s.EnsureLocalUser(ctx)
-	if err != nil {
+	// The database is still version 7, which has no role column. EnsureLocalUser reads the
+	// role, so seed the local user with the columns this version has.
+	now := millis(s.now())
+	if _, err := s.db.ExecContext(ctx, "INSERT INTO users (name, token_hash, created_at) VALUES (?, ?, ?)",
+		LocalUser, localTokenHash, now); err != nil {
+		t.Fatal(err)
+	}
+	var localID int64
+	if err := s.db.QueryRowContext(ctx, "SELECT id FROM users WHERE name = ?", LocalUser).Scan(&localID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.ExecContext(ctx,
+		"INSERT INTO rooms (scope, user_id, name, created_at) VALUES (?, ?, ?, ?)",
+		ScopeUser, localID, WatercoolerRoom, now); err != nil {
 		t.Fatal(err)
 	}
 	alice := joinWith(t, s, JoinParams{
-		UserID: local.ID, Name: "alice", Location: &Location{Origin: "github.com/org/repo"},
+		UserID: localID, Name: "alice", Location: &Location{Origin: "github.com/org/repo"},
 	})
 	initial := RetentionPolicies{Common: DefaultRetention(), ByKind: map[string]RetentionPolicy{
 		ScopeRepository: {HalfLife: day, Threshold: 0.25, Grace: day},

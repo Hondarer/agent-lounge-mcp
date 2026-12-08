@@ -748,7 +748,7 @@ class ApprovalDefinitionTest(unittest.TestCase):
 class LeftoversTest(unittest.TestCase):
     """The search for a token that a CLI left in its settings, history and logs (scenario 6)."""
 
-    TOKEN = "alm_" + "A" * 43
+    TOKEN = "awm_" + "A" * 43
 
     def make_home(self, root: Path) -> None:
         for name in (".claude/projects/log.jsonl", ".config/Antigravity/state.json", ".cache/claude-cli-nodejs/a.log",

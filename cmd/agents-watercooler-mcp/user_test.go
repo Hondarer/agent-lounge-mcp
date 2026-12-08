@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log"
 	"net"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/netsrc"
 	"github.com/hondarer/agents-watercooler-mcp/internal/server"
 	"github.com/hondarer/agents-watercooler-mcp/internal/testutil"
 )
@@ -25,7 +27,7 @@ func user(args ...string) (int, string, string) {
 	return code, stdout.String(), stderr.String()
 }
 
-var tokenLine = regexp.MustCompile(`^alm_[A-Za-z0-9_-]{43}\n$`)
+var tokenLine = regexp.MustCompile(`^awm_[A-Za-z0-9_-]{43}\n$`)
 
 func TestUserCommands(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "watercooler.db")
@@ -82,11 +84,11 @@ func TestUserCommands(t *testing.T) {
 	// list: tab-separated, without tokens or hashes.
 	code, stdout, _ = user("list", "--db", db)
 	lines := strings.Split(strings.TrimSpace(stdout), "\n")
-	if code != 0 || len(lines) != 3 || lines[0] != "NAME\tCREATED\tSESSIONS\tLAST_USED\tEXPIRES" ||
-		!strings.HasPrefix(lines[1], "alice\t") || !strings.HasSuffix(lines[1], "\t0\t-\t-") || !strings.HasPrefix(lines[2], "bob\t") {
+	if code != 0 || len(lines) != 3 || lines[0] != "NAME\tROLE\tCREATED\tSESSIONS\tLAST_USED\tEXPIRES\tALLOW_FROM" ||
+		!strings.HasPrefix(lines[1], "alice\tmember\t") || !strings.HasSuffix(lines[1], "\t0\t-\t-\t-") || !strings.HasPrefix(lines[2], "bob\tmember\t") {
 		t.Errorf("list: %d %q", code, stdout)
 	}
-	if strings.Contains(stdout, "alm_") {
+	if strings.Contains(stdout, "awm_") {
 		t.Error("list shows a token")
 	}
 
@@ -101,6 +103,143 @@ func TestUserCommands(t *testing.T) {
 	}
 	if _, stdout, _ = user("list", "--db", db); strings.Contains(stdout, "bob") {
 		t.Errorf("bob is still listed: %q", stdout)
+	}
+}
+
+// Administration: --admin, user role, and user allow-from. The list columns ROLE and
+// ALLOW_FROM show the result. local is rejected with the reserved-user error.
+func TestUserAdministration(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "watercooler.db")
+
+	code, stdout, stderr := user("add", "ada", "--admin", "--db", db)
+	if code != 0 || !tokenLine.MatchString(stdout) || !strings.Contains(stderr, "only this once") || strings.Contains(stderr, strings.TrimSpace(stdout)) {
+		t.Fatalf("add --admin: %d %q %q", code, stdout, stderr)
+	}
+	if cols := listLine(t, db, "ada"); cols[1] != "admin" || cols[6] != "-" {
+		t.Errorf("list after add --admin: %q", cols)
+	}
+	// --admin may follow the name, and an expiry is unchanged.
+	code, stdout, stderr = user("add", "carol", "--db", db, "--admin", "--expires-in", "1h")
+	if code != 0 || !tokenLine.MatchString(stdout) || !strings.Contains(stderr, "expires at ") {
+		t.Fatalf("add --admin --expires-in: %d %q %q", code, stdout, stderr)
+	}
+	if cols := listLine(t, db, "carol"); cols[1] != "admin" || cols[5] == "-" {
+		t.Errorf("admin with an expiry: %q", cols)
+	}
+	if code, stdout, _ := user("add", "--db", db, "erin"); code != 0 || !tokenLine.MatchString(stdout) {
+		t.Fatalf("add member: %d %q", code, stdout)
+	}
+	if cols := listLine(t, db, "erin"); cols[1] != "member" || cols[6] != "-" {
+		t.Errorf("member: %q", cols)
+	}
+
+	// role prints one line and accepts the role the user already has.
+	if code, stdout, stderr = user("role", "ADA", "member", "--db", db); code != 0 || stdout != "the role of user ada is member\n" || stderr != "" {
+		t.Fatalf("role member: %d %q %q", code, stdout, stderr)
+	}
+	if code, stdout, stderr = user("role", "--db", db, "ada", "member"); code != 0 || stdout != "the role of user ada is member\n" {
+		t.Fatalf("role again: %d %q %q", code, stdout, stderr)
+	}
+	if code, stdout, stderr = user("role", "ada", "admin", "--db", db); code != 0 || stdout != "the role of user ada is admin\n" || stderr != "" {
+		t.Fatalf("role admin: %d %q %q", code, stdout, stderr)
+	}
+	if cols := listLine(t, db, "ada"); cols[1] != "admin" {
+		t.Errorf("list after role: %q", cols)
+	}
+
+	// allow-from canonicalizes, drops duplicates, and prints one line. The list column is the
+	// same text, or "-" when --any clears it.
+	code, stdout, stderr = user("allow-from", "erin", "192.168.10.9/24", "::ffff:192.168.10.5", "192.168.10.5", "FD00::/8", "--db", db)
+	want := "user erin may connect from 192.168.10.0/24,192.168.10.5/32,fd00::/8\n"
+	if code != 0 || stdout != want || stderr != "" {
+		t.Fatalf("allow-from: %d %q %q", code, stdout, stderr)
+	}
+	if cols := listLine(t, db, "erin"); cols[6] != strings.TrimSuffix(strings.TrimPrefix(want, "user erin may connect from "), "\n") || cols[1] != "member" {
+		t.Errorf("list after allow-from: %q", cols)
+	}
+	if code, stdout, stderr = user("allow-from", "erin", "--any", "--db", db); code != 0 || stdout != "user erin may connect from any\n" || stderr != "" {
+		t.Fatalf("allow-from --any: %d %q %q", code, stdout, stderr)
+	}
+	if cols := listLine(t, db, "erin"); cols[6] != "-" {
+		t.Errorf("list after --any: %q", cols)
+	}
+	// A rejected value leaves the list that was stored.
+	if code, _, _ = user("allow-from", "erin", "10.1.0.1", "--db", db); code != 0 {
+		t.Fatal("allow-from 10.1.0.1")
+	}
+	code, stdout, stderr = user("allow-from", "erin", "10.9.9.9", "nope", "--db", db)
+	if code != 2 || stdout != "" || !strings.Contains(stderr, "invalid address") || !strings.Contains(stderr, "usage:") {
+		t.Fatalf("bad address: %d %q %q", code, stdout, stderr)
+	}
+	over := []string{"allow-from", "erin", "--db", db}
+	for i := range netsrc.MaxSources + 1 {
+		over = append(over, fmt.Sprintf("10.8.%d.%d", i/250, i%250))
+	}
+	code, stdout, stderr = user(over...)
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "at most 64") || strings.Contains(stderr, "usage:") {
+		t.Fatalf("too many: %d %q %q", code, stdout, stderr)
+	}
+	if cols := listLine(t, db, "erin"); cols[6] != "10.1.0.1/32" {
+		t.Errorf("list after the rejected updates: %q", cols)
+	}
+
+	missing := filepath.Join(t.TempDir(), "none.db")
+	// More than 64 entries is exit 1, and it is decided before the database is opened.
+	overMissing := []string{"allow-from", "erin", "--db", missing}
+	for i := range netsrc.MaxSources + 1 {
+		overMissing = append(overMissing, fmt.Sprintf("10.7.%d.%d", i/250, i%250))
+	}
+	code, stdout, stderr = user(overMissing...)
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "at most 64") || strings.Contains(stderr, "does not exist") || strings.Contains(stderr, "usage:") {
+		t.Fatalf("too many before open: %d %q %q", code, stdout, stderr)
+	}
+	for _, tc := range []struct {
+		args []string
+		code int
+		want string
+	}{
+		{[]string{"role", "local", "admin", "--db", db}, 1, "reserved"},
+		{[]string{"role", "LOCAL", "member", "--db", db}, 1, "reserved"},
+		{[]string{"role", "local", "owner", "--db", db}, 1, "reserved"},
+		{[]string{"allow-from", "local", "10.0.0.1", "--db", db}, 1, "reserved"},
+		{[]string{"allow-from", "local", "nope", "--db", db}, 1, "reserved"},
+		{[]string{"allow-from", "LOCAL", "--any", "--db", db}, 1, "reserved"},
+		{[]string{"allow-from", "erin", "nope", "--db", missing}, 2, "invalid address"},
+		{[]string{"allow-from", "erin", "10.0.0.1/33", "--db", missing}, 2, "invalid address"},
+		{[]string{"role", "nobody", "admin", "--db", db}, 1, "no such user"},
+		{[]string{"allow-from", "nobody", "--any", "--db", db}, 1, "no such user"},
+		{[]string{"role", "ada", "owner", "--db", db}, 2, "admin or member"},
+		{[]string{"role", "ada", "--db", db}, 2, "a user name and a role"},
+		{[]string{"role", "ada", "admin", "extra", "--db", db}, 2, "a user name and a role"},
+		{[]string{"allow-from", "--db", db}, 2, "takes a user name"},
+		{[]string{"allow-from", "erin", "--db", db}, 2, "one of addresses and --any"},
+		{[]string{"allow-from", "erin", "10.0.0.1", "--any", "--db", db}, 2, "one of addresses and --any"},
+		{[]string{"allow-from", "erin", "--any", "10.0.0.1", "--db", db}, 2, "one of addresses and --any"},
+		{[]string{"list", "--admin", "--db", db}, 2, "not defined"},
+		{[]string{"role", "ada", "admin", "--db", missing}, 1, "does not exist"},
+		{[]string{"allow-from", "erin", "--any", "--db", missing}, 1, "does not exist"},
+	} {
+		code, stdout, stderr := user(tc.args...)
+		if code != tc.code || !strings.Contains(stderr, tc.want) || stdout != "" {
+			t.Errorf("%v: %d %q %q, want %d and %q", tc.args, code, stdout, stderr, tc.code, tc.want)
+		}
+	}
+	// The rejected role command did not change ada.
+	if cols := listLine(t, db, "ada"); cols[1] != "admin" {
+		t.Errorf("ada after the rejected role: %q", cols)
+	}
+	if _, stdout, _ := user("list", "--db", db); strings.Contains(stdout, "awm_") {
+		t.Error("list shows a token")
+	}
+
+	if _, stdout, _ := user("help"); !strings.Contains(stdout, "user role <name> (admin|member)") ||
+		!strings.Contains(stdout, "--admin") || !strings.Contains(stdout, "allow-from <name> (<addr|CIDR>... | --any)") {
+		t.Errorf("usage: %q", stdout)
+	}
+	var top bytes.Buffer
+	usage(&top)
+	if !strings.Contains(top.String(), "user add|list|role|allow-from|rotate|remove") {
+		t.Errorf("top-level usage:\n%s", top.String())
 	}
 }
 

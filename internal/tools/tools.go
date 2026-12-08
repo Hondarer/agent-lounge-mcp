@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
+	"slices"
 	"sync"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/netsrc"
 	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 )
 
@@ -85,14 +88,18 @@ const (
 	toolMemForget = "memory_forget"
 )
 
-// keyless are the tools that take no session_key: they work without joining.
-var keyless = map[string]bool{toolHelp: true, toolInfo: true}
+// keyless reports whether tool takes no session_key. Those tools work without joining.
+// The administration tools are AdminTools.
+func keyless(tool string) bool {
+	return tool == toolHelp || tool == toolInfo || slices.Contains(AdminTools(), tool)
+}
 
 // Tool groups.
 const (
 	groupCore   = "core"   // server information
 	groupChat   = "chat"   // joining and messages
 	groupMemory = "memory" // memories
+	groupAdmin  = "admin"  // user administration
 )
 
 // userInfoKey is the key of the user in sdkauth.TokenInfo.Extra.
@@ -107,18 +114,27 @@ const userInfoKey = "agents-watercooler-mcp/user"
 // tokenHash is the hash of the token the request was authenticated with, or "" for a request
 // without a token (the user local). A waiting chat_inbox uses it to notice that the token
 // stopped being valid (see checkToken). The token itself never reaches the tools.
-func TokenInfo(u store.User, tokenHash string) *sdkauth.TokenInfo {
+//
+// source is the address that request was accepted from. It is carried here because a tool
+// call receives TokenInfo and not the HTTP request, so a waiting chat_inbox can check the
+// allow list against the same address. The zero address means the peer could not be read.
+func TokenInfo(u store.User, tokenHash string, source netip.Addr) *sdkauth.TokenInfo {
 	return &sdkauth.TokenInfo{
 		UserID: fmt.Sprintf("%d.%d", u.ID, u.CreatedAt.UnixMilli()),
-		Extra:  map[string]any{userInfoKey: u, tokenHashKey: tokenHash},
+		Extra:  map[string]any{userInfoKey: u, tokenHashKey: tokenHash, sourceKey: source},
 	}
 }
 
 // tokenHashKey is the key of the token hash in sdkauth.TokenInfo.Extra.
 const tokenHashKey = "agents-watercooler-mcp/token-hash"
 
+// sourceKey is the key of the request's source address (netip.Addr) in
+// sdkauth.TokenInfo.Extra. It is kept so a waiting chat_inbox can check the allow list
+// against the address the request was accepted from.
+const sourceKey = "agents-watercooler-mcp/source"
+
 // DefaultTokenCheckInterval is how often a waiting chat_inbox checks that its token is still
-// valid.
+// valid and that its source address is still allowed.
 const DefaultTokenCheckInterval = 5 * time.Second
 
 // errTokenRevoked is the error of a waiting chat_inbox whose token was replaced or whose user
@@ -131,30 +147,51 @@ var errTokenExpired = errors.New("your token has expired. " +
 	"Tell the user to ask the server administrator to extend it (agents-watercooler-mcp user expiry) " +
 	"or to issue a new one (agents-watercooler-mcp user rotate).")
 
+// errAddressDenied is the error of a waiting chat_inbox whose source address is no longer in
+// the user's allow list. The address is the one the request was accepted from. The sentence
+// tells the agent what to ask for, and names no token.
+func errAddressDenied(addr netip.Addr) error {
+	text := addr.String()
+	if !addr.IsValid() {
+		text = "unknown"
+	}
+	return fmt.Errorf("your address is no longer allowed for this user: %s. "+
+		"Tell the user to ask the server administrator to allow this address (agents-watercooler-mcp user allow-from).", text)
+}
+
 // checkToken returns nil while the token a request was authenticated with is still a valid
-// token of its user, and errTokenRevoked or errTokenExpired once it is not. Every HTTP request
-// is authenticated when it arrives (an expired token is rejected there, from the request after
-// the expiry), but a waiting chat_inbox stays inside one request for up to the wait limit, and
-// user rotate, user remove and the passing of the expiry happen without the server being told:
-// the call has to look itself, at its check interval. A request without a token (the user
-// local) has nothing that can be revoked or expire.
+// token of its user and the request's source address is still allowed for that user. It
+// returns errTokenRevoked, errTokenExpired or errAddressDenied once one of those stops being
+// true. Every HTTP request is authenticated when it arrives (an expired token, and a source
+// outside the allow list, are rejected there), but a waiting chat_inbox stays inside one
+// request for up to the wait limit, and user rotate, user remove, the passing of the expiry
+// and a change of the allow list happen without the server being told: the call has to look
+// itself, at its check interval and when a message wakes it. A request without a token (the
+// user local) has nothing that can be revoked or expire, and local is not restricted by an
+// allow list. A token user whose list is empty may connect from anywhere, including after the
+// list is cleared while the call waits.
 func (d *Deps) checkToken(ctx context.Context, req *mcp.CallToolRequest) error {
 	if req == nil || req.Extra == nil || req.Extra.TokenInfo == nil {
 		return nil
 	}
 	hash, _ := req.Extra.TokenInfo.Extra[tokenHashKey].(string)
-	u, ok := req.Extra.TokenInfo.Extra[userInfoKey].(store.User)
-	if hash == "" || !ok {
+	if hash == "" {
 		return nil
 	}
-	state, err := d.Store.TokenStatus(ctx, u.ID, hash)
+	// The lookup reads the allow list as it is now. The copy on the request is the list from
+	// when the request was accepted.
+	user, err := d.Store.UserByTokenHash(ctx, hash)
 	switch {
+	case errors.Is(err, store.ErrNoSuchUser):
+		return errTokenRevoked
+	case errors.Is(err, store.ErrTokenExpired):
+		return errTokenExpired
 	case err != nil:
 		return err
-	case state == store.TokenExpired:
-		return errTokenExpired
-	case state != store.TokenOK:
-		return errTokenRevoked
+	}
+	source, ok := req.Extra.TokenInfo.Extra[sourceKey].(netip.Addr)
+	if ok && !netsrc.Allowed(source, user.AllowedSources) {
+		return errAddressDenied(source)
 	}
 	return nil
 }
@@ -181,7 +218,7 @@ func (d *Deps) RequestUser(req *mcp.CallToolRequest) store.User {
 func Instructions(*Deps) string {
 	return "agents-watercooler-mcp lets coding agents exchange messages and share memories across sessions, on one machine or across machines. " +
 		"Call watercooler_join first; pass the session name used before to continue that session and its unread messages. " +
-		"watercooler_join returns session_key: keep it and pass it as session_key to every later call (all tools except watercooler_help and watercooler_info). " +
+		"watercooler_join returns session_key: keep it and pass it as session_key to every later call (all tools except watercooler_help, watercooler_info and the admin_user tools). " +
 		"When a call says your session_key is not valid, call watercooler_join again with the same name. " +
 		"Pass your profile to watercooler_join (watercooler_help explains how to find the values). " +
 		"Call chat_inbox when a tool result reports unread messages (unread of 1 or more), after each step of your task that changes files, " +
@@ -241,6 +278,7 @@ func definitions(d *Deps) *Registry {
 	registerRoom(r, d)
 	registerMemory(r, d)
 	registerCore(r, d)
+	registerAdmin(r, d)
 	return r
 }
 
@@ -352,7 +390,7 @@ func (d *Deps) admit(ctx context.Context, req *mcp.CallToolRequest, tool string,
 	if d.notify.stopping() {
 		return nil, errShuttingDown
 	}
-	if keyless[tool] || tool == toolJoin {
+	if keyless(tool) || tool == toolJoin {
 		return func() {}, nil
 	}
 	j, err := d.presence.acquire(d.RequestUser(req), key)
@@ -411,7 +449,7 @@ func keyOf(in any) string {
 }
 
 // unreadOf returns the number of unread messages of the session the call acts as, and false
-// for a call that acts as none (watercooler_help, watercooler_info).
+// for a call that acts as none (watercooler_help, watercooler_info and the administration tools).
 func (d *Deps) unreadOf(ctx context.Context) (int, bool, error) {
 	c := callOf(ctx)
 	if c.join == nil {

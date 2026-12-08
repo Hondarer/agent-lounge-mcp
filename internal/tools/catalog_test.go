@@ -9,7 +9,8 @@ import (
 )
 
 var finalToolNames = []string{"watercooler_help", "watercooler_join", "watercooler_who", "chat_send", "chat_inbox", "chat_ack", "chat_status", "chat_history", "chat_room",
-	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "watercooler_info"}
+	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "watercooler_info",
+	"admin_user_list", "admin_user_expiry", "admin_user_remove", "admin_user_allow_from"}
 
 func TestFinalToolNames(t *testing.T) {
 	catalog := Catalog()
@@ -21,6 +22,28 @@ func TestFinalToolNames(t *testing.T) {
 	if len(catalog) != len(finalToolNames) {
 		t.Errorf("catalog has %d tools, want %d", len(catalog), len(finalToolNames))
 	}
+	for _, name := range AdminTools() {
+		if catalog[name] != groupAdmin {
+			t.Errorf("%s is in group %q", name, catalog[name])
+		}
+	}
+}
+
+// The guide tells every agent that the administration tools are only for an administrator,
+// and that they need no join. The details of each tool are in its description.
+func TestGuideAdministration(t *testing.T) {
+	g := guide(config.Default())
+	if strings.Contains(g, "## Administration") {
+		t.Error("the guide has an Administration section")
+	}
+	for _, want := range []string{
+		toolUserList + ", " + toolUserExpiry + ", " + toolUserRemove + ", " + toolUserAllow + ": manage users. Administrators only; no " + toolJoin + " or session_key.",
+		"and the administration tools",
+	} {
+		if !strings.Contains(g, want) {
+			t.Errorf("guide does not contain %q", want)
+		}
+	}
 }
 
 // The guide lists every tool and takes its values from the configuration.
@@ -29,7 +52,13 @@ func TestGuide(t *testing.T) {
 	_, tools, _ := strings.Cut(g, "## Tools")
 	tools, _, _ = strings.Cut(tools, "\n## ")
 	for name := range Catalog() {
-		if !strings.Contains(tools, "- "+name+": ") {
+		// Each tool has its own "- name: " line, except the administration tools, which share
+		// one line: "- a, b, c, d: ...".
+		listed := strings.Contains(tools, "- "+name+": ") ||
+			strings.Contains(tools, "- "+name+", ") ||
+			strings.Contains(tools, ", "+name+", ") ||
+			strings.Contains(tools, ", "+name+": ")
+		if !listed {
 			t.Errorf("the Tools section does not list %s", name)
 		}
 	}

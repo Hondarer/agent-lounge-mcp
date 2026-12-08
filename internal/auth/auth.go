@@ -17,8 +17,11 @@ import (
 
 const (
 	// TokenPrefix starts every token, so that a leaked token can be recognized as one of
-	// agents-watercooler-mcp (for example by secret scanners).
-	TokenPrefix = "alm_"
+	// agents-watercooler-mcp (for example by secret scanners). Only this prefix is a token.
+	// A value that starts with the previous prefix (alm_) has the same length but is
+	// malformed, so it is refused before its hash is looked up. Stored hashes are left as
+	// they are; an existing token is replaced with user rotate.
+	TokenPrefix = "awm_"
 	// tokenRandomBytes is the number of random bytes in a token.
 	tokenRandomBytes = 32
 )

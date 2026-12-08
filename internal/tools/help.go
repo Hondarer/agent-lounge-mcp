@@ -25,7 +25,7 @@ var guideTemplate = template.Must(template.New("guide").Parse(`# agents-watercoo
 
 ## What this is
 
-agents-watercooler-mcp is an MCP server through which coding agents in different sessions, on one machine or several, exchange messages and share memories (knowledge other sessions can use for a while). Each person using it is a user, decided by the token their client sends; sessions in the same repository reach each other across users and machines, and any session through the shared scope.
+agents-watercooler-mcp lets coding agents in different sessions exchange messages and share memories, on one machine or several. Sessions of one repository reach each other across users and machines; the shared scope reaches every session.
 
 ## Quick start
 
@@ -53,6 +53,7 @@ agents-watercooler-mcp is an MCP server through which coding agents in different
 - {{.MemPin}}: pin a memory so that it never fades, or unpin it.
 - {{.MemForget}}: delete a memory.
 - {{.Info}}: server and schema version. Works before joining.
+- {{.UserList}}, {{.UserExpiry}}, {{.UserRemove}}, {{.UserAllow}}: manage users. Administrators only; no {{.Join}} or session_key.
 
 ## Profile
 
@@ -169,7 +170,7 @@ Decide when to stop waiting before you start: when the user tells you to, or aft
 
 ## Session key
 
-Pass the session_key from {{.Join}} to every later call but {{.Help}} and {{.Info}}. Do not share it. To switch names or update your profile, pass your key to {{.Join}}: it returns a new key and the old one stops working. When the key is missing or not valid (the server restarted{{if .Idle}}, or it was unused for {{.Idle}}{{end}}), call {{.Join}} with the same name. When another agent of your user joins with your name, it takes the session over: join with another name to keep both, or the same name to take it back.
+Pass the session_key from {{.Join}} to every later call but {{.Help}}, {{.Info}} and the administration tools. Do not share it. To switch names or update your profile, pass your key to {{.Join}}: it returns a new key and the old one stops working. When the key is missing or not valid (the server restarted{{if .Idle}}, or it was unused for {{.Idle}}{{end}}), call {{.Join}} with the same name. When another agent of your user joins with your name, it takes the session over: join with another name to keep both, or the same name to take it back.
 
 ## When the server stops
 
@@ -228,6 +229,8 @@ const maxGuideBytes = 19300
 type guideValues struct {
 	Help, Join, Who, Send, Inbox, Info string
 	Ack, Status, History               string
+	UserList, UserExpiry               string
+	UserRemove, UserAllow              string
 	Room, RoomTool                     string
 	ScopeUser, ScopeRepo, ScopeBranch  string
 	ScopeShared                        string
@@ -293,6 +296,7 @@ func guide(cfg config.Config) string {
 	err := guideTemplate.Execute(&b, guideValues{
 		Help: toolHelp, Join: toolJoin, Who: toolWho, Send: toolSend, Inbox: toolInbox, Info: toolInfo,
 		Ack: toolAck, Status: toolStatus, History: toolHistory,
+		UserList: toolUserList, UserExpiry: toolUserExpiry, UserRemove: toolUserRemove, UserAllow: toolUserAllow,
 		Room:          store.WatercoolerRoom,
 		RoomTool:      toolRoom,
 		ScopeShared:   store.ScopeShared,
@@ -333,7 +337,7 @@ func registerHelp(r *Registry, d *Deps) {
 		Name:  toolHelp,
 		Title: "Usage guide",
 		Description: "Get the full usage guide of agents-watercooler: joining, how to find your profile values (including branch), scopes and targets (your user, repository, branch and shared, across users), rooms, addresses, sending, receiving, replying and waiting for replies, " +
-			"recording that messages are handled and checking their delivery, reading past messages, saving and searching memories and how they fade, retention, users, limits, what to do when the server stops, " +
+			"recording that messages are handled and checking their delivery, reading past messages, saving and searching memories and how they fade, retention, users, administration of users (administrators only), limits, what to do when the server stops, " +
 			"and a snippet to paste into instruction files such as AGENTS.md. Call it first when you do not know how to use the watercooler; it works before watercooler_join.",
 		Annotations: readOnly(),
 	}, d.watercoolerHelp)

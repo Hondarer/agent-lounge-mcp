@@ -38,7 +38,8 @@ func listLine(t *testing.T, db, name string) []string {
 	for _, line := range strings.Split(strings.TrimSpace(stdout), "\n") {
 		cols := strings.Split(line, "\t")
 		if cols[0] == name {
-			if len(cols) != 5 {
+			// NAME, ROLE, CREATED, SESSIONS, LAST_USED, EXPIRES, ALLOW_FROM.
+			if len(cols) != 7 {
 				t.Fatalf("list line %q", line)
 			}
 			return cols
@@ -68,10 +69,10 @@ func TestUserExpiryCommands(t *testing.T) {
 		t.Fatalf("add --expires-in guidance: %q", stderr)
 	}
 	within(t, "add --expires-in 90d", m[1], before, after, 90*24*time.Hour)
-	if cols := listLine(t, db, "alice"); cols[4] != m[1] || cols[3] != "-" {
+	if cols := listLine(t, db, "alice"); cols[5] != m[1] || cols[4] != "-" {
 		t.Errorf("list after add: %q, want EXPIRES %s", cols, m[1])
 	}
-	if cols := listLine(t, db, "bob"); cols[4] != "-" {
+	if cols := listLine(t, db, "bob"); cols[5] != "-" {
 		t.Errorf("bob: %q", cols)
 	}
 	// local, which a server creates.
@@ -83,7 +84,7 @@ func TestUserExpiryCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Close()
-	if cols := listLine(t, db, store.LocalUser); cols[4] != "-" || cols[3] != "-" {
+	if cols := listLine(t, db, store.LocalUser); cols[1] != "member" || cols[5] != "-" || cols[4] != "-" || cols[6] != "-" {
 		t.Errorf("local: %q", cols)
 	}
 
@@ -135,7 +136,7 @@ func TestUserExpiryKeepsToken(t *testing.T) {
 		t.Fatalf("expiry --in: %d %q %q", code, stdout, stderr)
 	}
 	within(t, "expiry --in 1d12h", m[1], before, after, 36*time.Hour)
-	if cols := listLine(t, db, "alice"); cols[4] != m[1] {
+	if cols := listLine(t, db, "alice"); cols[5] != m[1] {
 		t.Errorf("list after expiry --in: %q", cols)
 	}
 	st, err := store.Open(ctx, db)
@@ -152,7 +153,7 @@ func TestUserExpiryKeepsToken(t *testing.T) {
 	if code != 0 || stdout != "the token of user alice does not expire\n" {
 		t.Errorf("expiry --never: %d %q", code, stdout)
 	}
-	if cols := listLine(t, db, "alice"); cols[4] != "-" {
+	if cols := listLine(t, db, "alice"); cols[5] != "-" {
 		t.Errorf("list after expiry --never: %q", cols)
 	}
 
@@ -172,14 +173,14 @@ func TestUserExpiryKeepsToken(t *testing.T) {
 	if code != 0 || !tokenLine.MatchString(stdout) || expiresLine.FindStringSubmatch(stderr) == nil {
 		t.Errorf("rotate --expires-in: %d %q %q", code, stdout, stderr)
 	}
-	if cols := listLine(t, db, "alice"); cols[4] == "-" {
+	if cols := listLine(t, db, "alice"); cols[5] == "-" {
 		t.Errorf("list after rotate --expires-in: %q", cols)
 	}
 	code, stdout, stderr = user("rotate", "alice", "--db", db)
 	if code != 0 || !tokenLine.MatchString(stdout) || !strings.Contains(stderr, "The token of user alice does not expire.\n") {
 		t.Errorf("rotate: %d %q %q", code, stdout, stderr)
 	}
-	if cols := listLine(t, db, "alice"); cols[4] != "-" {
+	if cols := listLine(t, db, "alice"); cols[5] != "-" {
 		t.Errorf("list after rotate without --expires-in: %q", cols)
 	}
 

@@ -21,15 +21,18 @@ func TestShutdownFailsToolCalls(t *testing.T) {
 	fresh := testutil.Connect(t, s.MCP, nil)
 	s.BeginShutdown()
 	args := map[string]map[string]any{
-		"watercooler_join": {"name": "alice"},
-		"chat_send":        {"to": "bob", "body": "x"},
-		"chat_inbox":       {"wait_seconds": 10},
-		"chat_ack":         {"message_ids": []int64{1}},
-		"chat_status":      {"message_id": 1},
-		"chat_room":        {"action": "list"},
-		"memory_get":       {"id": 1},
-		"memory_pin":       {"id": 1},
-		"memory_forget":    {"id": 1},
+		"watercooler_join":      {"name": "alice"},
+		"chat_send":             {"to": "bob", "body": "x"},
+		"chat_inbox":            {"wait_seconds": 10},
+		"chat_ack":              {"message_ids": []int64{1}},
+		"chat_status":           {"message_id": 1},
+		"chat_room":             {"action": "list"},
+		"memory_get":            {"id": 1},
+		"memory_pin":            {"id": 1},
+		"memory_forget":         {"id": 1},
+		"admin_user_expiry":     {"name": "x", "never": true},
+		"admin_user_remove":     {"name": "x"},
+		"admin_user_allow_from": {"name": "x", "any": true},
 	}
 	for _, c := range []*mcp.ClientSession{cs[0], fresh} {
 		for _, name := range toolNames {

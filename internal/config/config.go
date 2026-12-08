@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -25,6 +26,12 @@ type Config struct {
 	// AllowedHosts are Host header names accepted besides the loopback names, for a reverse
 	// proxy in front of a loopback server. Lowercase, without a port.
 	AllowedHosts []string
+	// TrustedProxies are the proxies whose X-Forwarded-For header may be read. Each entry is
+	// a canonical prefix (an address is stored as /32 or /128). Empty means the header is
+	// ignored and the direct peer is the source. This list does not make a token required
+	// (see TokenRequired): a proxy that other machines can reach is still marked with
+	// AllowedHosts.
+	TrustedProxies []netip.Prefix
 	// DBPath is the SQLite database file. It is created when missing.
 	DBPath string
 	// ShutdownTimeout bounds how long in-flight requests may finish after a stop signal.
@@ -230,6 +237,9 @@ func (c Config) ListensRemote() bool {
 //   - with AllowedHosts, a reverse proxy forwards the requests of other machines, and they
 //     arrive from loopback like local ones;
 //   - RequireToken protects loopback from the other users of this machine.
+//
+// TrustedProxies is not one of these. It only says which peer may supply a source address.
+// A proxy in front of the server still needs AllowedHosts, as it did before.
 func (c Config) TokenRequired() bool {
 	return c.ListensRemote() || len(c.AllowedHosts) > 0 || c.RequireToken
 }

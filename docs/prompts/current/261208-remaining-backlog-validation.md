@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-08 08:14:15 JST
+最終更新日時: 2026-12-08 08:47:04 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -162,3 +162,35 @@ The sandbox can start the Store pwsh in these cases, or Codex falls back to anot
 Workaround
 Start Codex from a shell that is not a packaged app (Windows PowerShell 5.1 or cmd), install PowerShell 7 with the MSI, or remove the WindowsApps entries from PATH for the Codex process so that Windows PowerShell 5.1 is used.
 ````
+
+## 2. BL-031 WSL での実行ファイルの手での確認 (受入条件 4)
+
+### 2.1 環境と方法
+
+- Linux x86_64 (WSL 2、Oracle Linux Server 8.10、カーネル 6.18.58.1-microsoft-standard-WSL2)。作業ツリーから `go build` した実行ファイル (版 `dev`、スキーマ 11)。
+- 新しいデータベースに、`user add admin1 --admin`、`user add bob`、`user add carol` でユーザーを作りました。トークンは一時フォルダーのファイルにだけ置き、表示していません。
+- サーバーは `serve --listen 127.0.0.1:18731 --trusted-proxy 127.0.0.1` で起動しました。要求は `curl` で `/mcp` に `tools/call` を送りました (プロトコルの版 `2025-11-25`)。プロキシは置かず、ループバックからの要求を「信頼するプロキシから届いた要求」として、`X-Forwarded-For` を付けて送りました。
+
+### 2.2 結果
+
+| 確認 | 結果 |
+|---|---|
+| `user allow-from bob 192.0.2.0/24` | `user bob may connect from 192.0.2.0/24`、終了コード 0 |
+| `user allow-from bob nope` | `invalid address or network "nope"` と使い方、終了コード 2 |
+| `user role local admin` | 予約ユーザーのエラー、終了コード 1 |
+| `user list` | 見出し `NAME ROLE CREATED SESSIONS LAST_USED EXPIRES ALLOW_FROM`。admin1 は `admin`、bob の ALLOW_FROM は `192.0.2.0/24`、制限のないユーザーは `-` |
+| admin1 (管理者) の `admin_user_list` | 成功。トークンもハッシュも含まない |
+| carol (member) と local (トークンなし) の `admin_user_list` | `only an administrator can use admin_user_list: ask the server administrator.` |
+| bob (許可は 192.0.2.0/24)、`X-Forwarded-For` なし | 403。本文は最終仕様 3.4 のとおり (接続元 127.0.0.1) |
+| bob、`X-Forwarded-For: 192.0.2.5` | 成功 |
+| bob、`X-Forwarded-For: nope, 192.0.2.5` | 成功 (右の値で確定し、左の読めない値は読まない) |
+| bob、`X-Forwarded-For: 192.0.2.5, nope` | 403 (接続元は `unknown`) |
+| `alm_` で始まる同じ長さのトークン | 401 (`invalid_token` の本文) |
+| `admin_user_remove` (`confirm` なし) | 件数を返し、`removed: false`。削除しない |
+| `admin_user_allow_from` の対象が local | 予約ユーザーのエラー |
+| `admin_user_expiry` (`expires_in: 1d`) | 成功。期限は 1 日後 |
+| `admin_user_allow_from` (`198.51.100.9/24`) | 成功。`198.51.100.0/24` に整えて保存。その後の carol の直接の要求は 403 |
+| サーバーのログ | 拒否は 1 行ずつ、ユーザー名と接続元を記録。トークン (`awm_`、`alm_`) は含まない |
+
+- 待機中の `chat_inbox` での接続元の再確認は、自動テスト (`internal/server/source_wait_test.go`) で確かめ、手では確かめていません。
+

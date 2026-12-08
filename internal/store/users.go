@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/netip"
 	"time"
 
 	watercoolernames "github.com/hondarer/agents-watercooler-mcp/internal/names"
@@ -16,6 +17,15 @@ type User struct {
 	ID        int64
 	Name      string
 	CreatedAt time.Time
+	// Role is RoleMember or RoleAdmin. The server reads it on the user of a request
+	// (UserByTokenHash, or the user local from EnsureLocalUser) when it decides who may
+	// call the administration tools. EnsureLocalUser reports local as a member even when
+	// the stored row says otherwise. Joining, chat and memory do not use it.
+	Role string
+	// AllowedSources are the canonical networks the user's token may connect from, in
+	// lexicographic order of their text. Empty means every address is allowed. The user
+	// local has none: a connection without a token is not restricted by an allow list.
+	AllowedSources []netip.Prefix
 }
 
 // UserSummary is a user as listed by ListUsers.
@@ -50,18 +60,17 @@ var (
 	ErrReservedUser = errors.New("the user local is reserved for connections without a token")
 	// ErrTokenExpired is returned by UserByTokenHash for a token whose expiry has passed.
 	ErrTokenExpired = errors.New("the token has expired")
+	// ErrInvalidRole is returned when a role is not RoleMember or RoleAdmin. The comparison
+	// is exact: the stored values are the two words the schema allows.
+	ErrInvalidRole = errors.New("the role must be member or admin")
 )
 
-// TokenState is the state of a token that a request was authenticated with (see TokenStatus).
-type TokenState int
-
 const (
-	// TokenOK: the token is still the user's token and has not expired.
-	TokenOK TokenState = iota
-	// TokenRevoked: the token was replaced (user rotate) or its user was removed.
-	TokenRevoked
-	// TokenExpired: the token is still the user's token, but its expiry has passed.
-	TokenExpired
+	// RoleMember is an ordinary user. New users have this role, and so does the user local,
+	// which cannot be given another one.
+	RoleMember = "member"
+	// RoleAdmin is an administrator. Only the administration commands change a role.
+	RoleAdmin = "admin"
 )
 
 // expired reports whether a token with the expiry (milliseconds, NULL for none) has expired at
@@ -99,14 +108,39 @@ func NormalizeManagedUser(name string) (string, error) {
 	return name, nil
 }
 
+// userOptions is the optional part of AddUser.
+type userOptions struct {
+	role string
+}
+
+// AddUserOption adjusts the user AddUser creates. Callers that pass none create a member,
+// which is the default role, so existing call sites stay valid.
+type AddUserOption func(*userOptions)
+
+// WithRole sets the role of the new user. RoleAdmin creates an administrator. Any other
+// value makes AddUser fail with ErrInvalidRole, and no row is inserted.
+func WithRole(role string) AddUserOption {
+	return func(o *userOptions) { o.role = role }
+}
+
 // AddUser creates a user with the hash of its token (see package auth) and the watercooler room of
 // its space. The token expires at expiresAt; the zero time means that it does not expire.
-func (s *Store) AddUser(ctx context.Context, name, tokenHash string, expiresAt time.Time) (User, error) {
+// The role is RoleMember unless WithRole says otherwise.
+func (s *Store) AddUser(ctx context.Context, name, tokenHash string, expiresAt time.Time, opts ...AddUserOption) (User, error) {
 	normalized, err := NormalizeManagedUser(name)
 	if err != nil {
 		return User{}, err
 	}
 	name = normalized
+	options := userOptions{role: RoleMember}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&options)
+		}
+	}
+	if options.role != RoleMember && options.role != RoleAdmin {
+		return User{}, fmt.Errorf("add user %q: %w", name, ErrInvalidRole)
+	}
 	var u User
 	err = s.tx(ctx, func(tx *sql.Tx) error {
 		var n int
@@ -117,15 +151,15 @@ func (s *Store) AddUser(ctx context.Context, name, tokenHash string, expiresAt t
 			return ErrUserExists
 		}
 		now := millis(s.now())
-		res, err := tx.ExecContext(ctx, "INSERT INTO users (name, token_hash, created_at, token_expires_at) VALUES (?, ?, ?, ?)",
-			name, tokenHash, now, nullMillis(expiresAt))
+		res, err := tx.ExecContext(ctx, "INSERT INTO users (name, token_hash, created_at, token_expires_at, role) VALUES (?, ?, ?, ?, ?)",
+			name, tokenHash, now, nullMillis(expiresAt), options.role)
 		if err != nil {
 			return err
 		}
 		if u.ID, err = res.LastInsertId(); err != nil {
 			return err
 		}
-		u.Name, u.CreatedAt = name, fromMillis(now)
+		u.Name, u.CreatedAt, u.Role = name, fromMillis(now), options.role
 		_, err = tx.ExecContext(ctx,
 			"INSERT INTO rooms (scope, user_id, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
 			ScopeUser, u.ID, WatercoolerRoom, now)
@@ -159,15 +193,17 @@ func (s *Store) RotateToken(ctx context.Context, name, tokenHash string, expires
 	return nil
 }
 
-// UserByTokenHash returns the user whose token has the hash: ErrNoSuchUser when no user has
-// it, and ErrTokenExpired when the token's expiry has passed by the store's clock.
+// UserByTokenHash returns the user whose token has the hash, including its role and the
+// addresses it may connect from. ErrNoSuchUser when no user has the hash, and ErrTokenExpired
+// when the token's expiry has passed by the store's clock. The role and the allow list travel
+// with the user so the server can decide the request without a second lookup.
 func (s *Store) UserByTokenHash(ctx context.Context, tokenHash string) (User, error) {
 	var u User
 	var created int64
 	var expiresAt sql.NullInt64
 	// local has no token: its marker must never match, whatever the caller passes.
-	err := s.db.QueryRowContext(ctx, "SELECT id, name, created_at, token_expires_at FROM users WHERE token_hash = ? AND name <> ?",
-		tokenHash, LocalUser).Scan(&u.ID, &u.Name, &created, &expiresAt)
+	err := s.db.QueryRowContext(ctx, "SELECT id, name, role, created_at, token_expires_at FROM users WHERE token_hash = ? AND name <> ?",
+		tokenHash, LocalUser).Scan(&u.ID, &u.Name, &u.Role, &created, &expiresAt)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return User{}, ErrNoSuchUser
@@ -178,25 +214,52 @@ func (s *Store) UserByTokenHash(ctx context.Context, tokenHash string) (User, er
 		return User{}, ErrTokenExpired
 	}
 	u.CreatedAt = fromMillis(created)
+	sources, err := loadAllowedSources(ctx, s.db, u.ID)
+	if err != nil {
+		return User{}, fmt.Errorf("look up the token: %w", err)
+	}
+	u.AllowedSources = sources
 	return u, nil
 }
 
-// TokenStatus reports whether tokenHash is still a valid token of the user with the ID:
-// TokenRevoked after user rotate and after user remove (also when a new user got the ID, since
-// its token differs), TokenExpired once the token's expiry has passed by the store's clock.
-func (s *Store) TokenStatus(ctx context.Context, userID int64, tokenHash string) (TokenState, error) {
-	var expiresAt sql.NullInt64
-	err := s.db.QueryRowContext(ctx, "SELECT token_expires_at FROM users WHERE id = ? AND token_hash = ? AND name <> ?",
-		userID, tokenHash, LocalUser).Scan(&expiresAt)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return TokenRevoked, nil
-	case err != nil:
-		return TokenRevoked, fmt.Errorf("look up the token: %w", err)
-	case expired(expiresAt, s.now()):
-		return TokenExpired, nil
+// SetUserRole changes the role of the user to role (RoleMember or RoleAdmin). The user local
+// is rejected: it has no token, and a connection without one must not become an administrator.
+// Setting the role the user already has succeeds.
+func (s *Store) SetUserRole(ctx context.Context, name, role string) error {
+	normalized, err := NormalizeManagedUser(name)
+	if err != nil {
+		return fmt.Errorf("change the role of %q: %w", name, err)
 	}
-	return TokenOK, nil
+	if role != RoleMember && role != RoleAdmin {
+		return fmt.Errorf("change the role of %q: %w", normalized, ErrInvalidRole)
+	}
+	// Setting the role the user already has succeeds. A zero row count is not enough to
+	// report a missing user: look the name up before returning ErrNoSuchUser.
+	err = s.tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE users SET role = ? WHERE name = ?", role, normalized)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return nil
+		}
+		var exists int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE name = ?", normalized).Scan(&exists); err != nil {
+			return err
+		}
+		if exists == 0 {
+			return ErrNoSuchUser
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("change the role of %q: %w", normalized, err)
+	}
+	return nil
 }
 
 // SetTokenExpiry changes the expiry of the user's token to expiresAt (the zero time for no
@@ -232,12 +295,12 @@ func (s *Store) RecordTokenUse(ctx context.Context, userID int64) error {
 }
 
 // ListUsers returns every user, in name order, with the number of its sessions, its last use
-// (the later of the last use of its token and the last activity of its sessions) and the expiry
-// of its token.
+// (the later of the last use of its token and the last activity of its sessions), the expiry
+// of its token, its role and the addresses it may connect from.
 func (s *Store) ListUsers(ctx context.Context) ([]UserSummary, error) {
 	// last_used_at stays NULL for the user local, so its last use is that of its sessions.
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT u.id, u.name, u.created_at, count(s.id),
+		SELECT u.id, u.name, u.role, u.created_at, count(s.id),
 			max(coalesce(u.last_used_at, 0), coalesce(max(s.last_seen_at), 0)), coalesce(u.token_expires_at, 0)
 		FROM users u LEFT JOIN sessions s ON s.user_id = u.id
 		GROUP BY u.id ORDER BY u.name`)
@@ -249,7 +312,7 @@ func (s *Store) ListUsers(ctx context.Context) ([]UserSummary, error) {
 	for rows.Next() {
 		var u UserSummary
 		var created, lastUsed, expiresAt int64
-		if err := rows.Scan(&u.ID, &u.Name, &created, &u.Sessions, &lastUsed, &expiresAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.Name, &u.Role, &created, &u.Sessions, &lastUsed, &expiresAt); err != nil {
 			return nil, fmt.Errorf("list users: %w", err)
 		}
 		u.CreatedAt = fromMillis(created)
@@ -261,7 +324,22 @@ func (s *Store) ListUsers(ctx context.Context) ([]UserSummary, error) {
 		}
 		users = append(users, u)
 	}
-	return users, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	// Release the rows before the next query. One connection may still be reading them, and
+	// the pool must be free to read the allow lists.
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	sources, err := loadAllAllowedSources(ctx, s.db)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	for i := range users {
+		users[i].AllowedSources = sources[users[i].ID]
+	}
+	return users, nil
 }
 
 // TokenUserCount returns the number of users that have a token, that is every user but local.

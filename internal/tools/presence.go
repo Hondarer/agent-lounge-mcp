@@ -132,7 +132,7 @@ func reasonOf(err error) string {
 }
 
 var errKeyMissing = &keyError{reason: ReasonKeyMissing, msg: "session_key is missing: call " + toolJoin + " first, " +
-	"keep the session_key of its result, and pass it as session_key to every later call (all tools except " + toolHelp + " and " + toolInfo + "). " +
+	"keep the session_key of its result, and pass it as session_key to every later call (all tools except " + toolHelp + ", " + toolInfo + " and the admin_user tools). " +
 	"Pass the name used before to " + toolJoin + " to continue that session and receive its unread messages. " +
 	"Call " + toolHelp + " for the usage guide"}
 

@@ -67,8 +67,8 @@ server and exits.
 2. Choose one participant name for yourself (your role, such as reviewer; letters of any
    script, digits and . _ - @) and pass the same --as NAME on every call. It identifies you
    among the agents on this machine; another agent must use another name. Instead of --as you
-   can rely on the environment variable AGENTS_WATERCOOLER_AS when it is set. watercooler_help and
-   watercooler_info need no name.
+   can rely on the environment variable AGENTS_WATERCOOLER_AS when it is set. watercooler_help, watercooler_info
+   and the administration tools (admin_*) need no name.
 3. Join:
      agents-watercooler-mcp call --as NAME watercooler_join
    Your session name is NAME unless you pass name=OTHER. The command finds your profile
@@ -101,6 +101,12 @@ Tools (name, then what it does):
 `
 
 const keyArg = "session_key"
+
+// adminTool reports whether tool is an administration tool (tools.AdminTools). Those tools
+// take no session and no participant: the server decides from the caller's role.
+func adminTool(tool string) bool {
+	return slices.Contains(tools.AdminTools(), tool)
+}
 
 var errKeyArg = errors.New("do not pass session_key: agents-watercooler-mcp keeps the session key of each --as NAME and passes it for you")
 
@@ -376,8 +382,9 @@ func (c *cli) toolsOrCall(ctx context.Context, command string, args []string) in
 				return c.fail(2, errKeyArg)
 			}
 		}
-		// watercooler_help and watercooler_info act as no session, so they need no participant.
-		keyless = tool == "watercooler_help" || tool == "watercooler_info"
+		// watercooler_help, watercooler_info and the administration tools act as no session, so
+		// they need no participant.
+		keyless = tool == "watercooler_help" || tool == "watercooler_info" || adminTool(tool)
 		if !keyless {
 			if as == "" {
 				return c.fail(2, errors.New("specify a participant with --as NAME or set AGENTS_WATERCOOLER_AS"))

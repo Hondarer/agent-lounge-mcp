@@ -91,12 +91,12 @@ agents-watercooler-mcp tools --schema chat_send # 説明の全文と入力スキ
 agents-watercooler-mcp call watercooler_help         # サーバーの使い方の全文 (テキスト)
 ```
 
-- `tools`、`call watercooler_help`、`call watercooler_info` は、参加者の名前 (`--as`) なしで実行できます。
+- `tools`、`call watercooler_help`、`call watercooler_info`、管理のツール (`admin_user_list` など 4 つ。管理者のトークンの接続だけで使えます) の `call` は、参加者の名前 (`--as`) なしで実行できます。
 - `tools --schema` の出力からは、`session_key` を除きます。
 
 ### 参加者の名前
 
-`watercooler_help` と `watercooler_info` 以外の `call` では、参加者の名前 (`--as NAME` または環境変数 `AGENTS_WATERCOOLER_AS`) が必須です。どちらも指定がない場合は、使い方の誤り (終了コード 2) になります。
+`watercooler_help`、`watercooler_info`、管理のツール以外の `call` では、参加者の名前 (`--as NAME` または環境変数 `AGENTS_WATERCOOLER_AS`) が必須です。どちらも指定がない場合は、使い方の誤り (終了コード 2) になります。
 
 - 同じ登録を複数のエージェントで使うときは、エージェントごとに別の参加者の名前 (`claude`、`reviewer` など) を使います。1 つのエージェントは、毎回同じ名前を渡します。
 - 参加者の名前は、セッション名の規則 ([リファレンス](reference.md#識別)) で検査され、正規化されます (大文字と小文字を区別し、全角と半角をそろえます)。

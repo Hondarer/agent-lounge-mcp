@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/hondarer/agents-watercooler-mcp/internal/auth"
 	"github.com/hondarer/agents-watercooler-mcp/internal/config"
+	"github.com/hondarer/agents-watercooler-mcp/internal/netsrc"
 	"github.com/hondarer/agents-watercooler-mcp/internal/store"
 	"github.com/hondarer/agents-watercooler-mcp/internal/tools"
 )
@@ -28,6 +30,10 @@ const (
 		"or its user was removed or given a new token): ask the user to check the token registered for this server."
 	msgTokenExpired = "agents-watercooler-mcp rejected the token because it has expired: ask the server administrator " +
 		"to extend it (agents-watercooler-mcp user expiry) or to issue a new one (agents-watercooler-mcp user rotate)."
+	// msgSourceRejected is the 403 body for a token whose user may not connect from this
+	// address. The name and the address are substituted. It names no token.
+	msgSourceRejected = "agents-watercooler-mcp rejected the request because user %s is not allowed to connect from %s: " +
+		"ask the server administrator to allow this address (agents-watercooler-mcp user allow-from)."
 )
 
 // tokenUseInterval is the shortest time between two writes of the last use of one user's token
@@ -108,6 +114,11 @@ type userKey struct{}
 // with; absent for a request without a token.
 type tokenHashKey struct{}
 
+// sourceKey is the context key of the address an allow list is checked against (see
+// requestSource). attachUser copies it into the token information, which is the only fact
+// a tool call receives about the HTTP request.
+type sourceKey struct{}
+
 // authenticate decides the user of each MCP request from its Authorization header, looking the
 // token up on every request, so that removing a user or rotating its token takes effect at the
 // next request:
@@ -122,15 +133,23 @@ type tokenHashKey struct{}
 //     with the server's clock on every request, so it takes effect from the first request at
 //     or after the expiry, and an extension (user expiry) from the next request. A chat_inbox
 //     already waiting inside one request notices it at its check interval (see tools).
+//   - a token of a user whose allow list does not contain the source address: 403, after the
+//     token has named the user. The user local is never restricted, and a user with no list
+//     may connect from anywhere. The rejection is one log line naming the user and the
+//     address. The last use of the token is not written: the request was not accepted.
 //
-// A request with a valid token also records the last use of the token (see tokenUses).
+// A request with an accepted token also records the last use of the token (see tokenUses).
 //
 // The token itself does not travel further: the request goes on with a placeholder in its
-// Authorization header (see attachUser).
+// Authorization header (see attachUser). The source address does travel, on the context, so
+// the tools can see the address this request was accepted from.
 func authenticate(cfg config.Config, sess Session, next http.Handler) http.Handler {
 	required := cfg.TokenRequired()
 	uses := newTokenUses(sess.Store)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// An empty trusted-proxy list ignores X-Forwarded-For. netsrc.Allowed cannot
+		// express that, because an empty list allows every address.
+		source := requestSource(r, cfg.TrustedProxies)
 		token, present, err := auth.BearerToken(r.Header)
 		var user store.User
 		var hash string
@@ -161,9 +180,20 @@ func authenticate(cfg config.Config, sess Session, next http.Handler) http.Handl
 				http.Error(w, "agents-watercooler-mcp could not check the token: internal error.", http.StatusInternalServerError)
 				return
 			}
+			// local has no token and cannot be given a list. Skipping it by name keeps
+			// that rule even if a row were ever stored for it.
+			if user.Name != store.LocalUser && !netsrc.Allowed(source, user.AllowedSources) {
+				addr := sourceText(source)
+				log.Printf("rejected a request: user %s is not allowed to connect from %s", user.Name, addr)
+				http.Error(w, fmt.Sprintf(msgSourceRejected, user.Name, addr), http.StatusForbidden)
+				return
+			}
 			uses.record(r.Context(), user.ID)
 		}
-		r = r.Clone(context.WithValue(context.WithValue(r.Context(), userKey{}, user), tokenHashKey{}, hash))
+		ctx := context.WithValue(r.Context(), userKey{}, user)
+		ctx = context.WithValue(ctx, tokenHashKey{}, hash)
+		ctx = context.WithValue(ctx, sourceKey{}, source)
+		r = r.Clone(ctx)
 		r.Header.Set("Authorization", "Bearer "+placeholderToken)
 		next.ServeHTTP(w, r)
 	})
@@ -195,7 +225,8 @@ func attachUser(next http.Handler) http.Handler {
 			return nil, sdkauth.ErrInvalidToken
 		}
 		hash, _ := ctx.Value(tokenHashKey{}).(string)
-		return tools.TokenInfo(user, hash), nil
+		source, _ := ctx.Value(sourceKey{}).(netip.Addr)
+		return tools.TokenInfo(user, hash, source), nil
 	}
 	// The SDK is given no expiry: authenticate checks the expiry of the token on every request,
 	// against the database, so that user expiry takes effect without a restart.

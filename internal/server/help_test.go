@@ -24,7 +24,8 @@ func guideOf(t *testing.T, cs *mcp.ClientSession) string {
 }
 
 var toolNames = []string{"watercooler_help", "watercooler_join", "watercooler_who", "chat_send", "chat_inbox", "chat_ack", "chat_status", "chat_history", "chat_room",
-	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "watercooler_info"}
+	"memory_put", "memory_search", "memory_get", "memory_pin", "memory_forget", "watercooler_info",
+	"admin_user_list", "admin_user_expiry", "admin_user_remove", "admin_user_allow_from"}
 
 func TestHelpBeforeJoining(t *testing.T) {
 	cs := connect(t)

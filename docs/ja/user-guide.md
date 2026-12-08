@@ -243,7 +243,7 @@ release ルームから退出して
 
 ### 手順
 
-1. 利用者ごとに、ユーザーを作ります。トークンが 1 回だけ表示されるので、その利用者に安全な方法で渡します。トークンに有効期限を付ける場合は、`--expires-in` に、現在から数えた期間 (`90d`、`1d12h`、`36h`) を指定します。指定しなければ、有効期限はありません。ユーザー名には、英数字と `.`、`_`、`-`、`@` のほか、`田中` のような日本語も使えます (大文字は小文字にそろえて扱います)。
+1. 利用者ごとに、ユーザーを作ります。トークンが 1 回だけ表示されるので、その利用者に安全な方法で渡します。トークンに有効期限を付ける場合は、`--expires-in` に、現在から数えた期間 (`90d`、`1d12h`、`36h`) を指定します。指定しなければ、有効期限はありません。`--admin` を付けると、管理者の区分で作ります。ユーザー名には、英数字と `.`、`_`、`-`、`@` のほか、`田中` のような日本語も使えます (大文字は小文字にそろえて扱います)。
 
     ```bash
     dist/agents-watercooler-mcp user add alice --expires-in 90d --db ~/.local/share/agents-watercooler-mcp/watercooler.db
@@ -275,6 +275,8 @@ Table: トークンを付けた登録のコマンド
 | 目的 | コマンド |
 |---|---|
 | ユーザーを一覧する | `agents-watercooler-mcp user list --db FILE` |
+| 区分を変える (`admin` または `member`)。`local` は対象にできない | `agents-watercooler-mcp user role <名前> (admin|member) --db FILE` |
+| 接続を許可するアドレスを置き換える。`--any` で制限をなくす | `agents-watercooler-mcp user allow-from <名前> (<アドレスまたは CIDR>... | --any) --db FILE` |
 | トークンを発行し直す (漏れたとき、忘れたとき)。有効期限は、`--expires-in` で指定し直す (前のトークンの有効期限は、引き継がない) | `agents-watercooler-mcp user rotate <名前> [--expires-in <期間>] --db FILE` |
 | トークンを変えずに、有効期限を延ばす、または有効期限をなくす。有効期限が切れた後のトークンも、延ばせば、また使える | `agents-watercooler-mcp user expiry <名前> (--in <期間> | --never) --db FILE` |
 | ユーザーと、そのセッションとメッセージを削除する | `agents-watercooler-mcp user remove <名前> --yes --db FILE` |
@@ -285,7 +287,39 @@ Table: ユーザーの管理
 
 どのコマンドも、サーバーの起動中に実行できます。発行し直し、削除、有効期限の変更は、そのユーザーの次の要求から効きます。
 
-`user list` の `EXPIRES` に、トークンの有効期限が出ます (有効期限がなければ `-`)。`LAST_USED` は、そのユーザーのトークンで接続した最後の日時です (`watercooler_join` を呼ばない接続を含みます)。有効期限が切れたトークンで接続すると、サーバーは 401 を返します。有効期限が切れても、ユーザーとそのセッション、メッセージ、メモリは残ります。
+`user list` の `EXPIRES` に、トークンの有効期限が出ます (有効期限がなければ `-`)。`ROLE` は `admin` または `member`、`ALLOW_FROM` は許可する接続元 (制限がなければ `-`) です。`LAST_USED` は、そのユーザーのトークンで接続した最後の日時です (`watercooler_join` を呼ばない接続を含みます)。有効期限が切れたトークンで接続すると、サーバーは 401 を返します。有効期限が切れても、ユーザーとそのセッション、メッセージ、メモリは残ります。
+
+### 管理者の手順
+
+管理者は、区分を付け、接続元を限り、エージェントから有効期限と削除を行います。区分の変更とトークンの発行は、管理コマンドだけです。
+
+1. 管理者を作ります。既にあるユーザーは、`user role` で変えます。
+
+    ```bash
+    dist/agents-watercooler-mcp user add admin1 --admin --db ~/.local/share/agents-watercooler-mcp/watercooler.db
+    dist/agents-watercooler-mcp user role alice admin --db ~/.local/share/agents-watercooler-mcp/watercooler.db
+    ```
+
+2. 接続元を許可します。アドレスまたは CIDR を指定すると、その一覧だけから使えます。`--any` で制限をなくします。値は正規の形 (ネットワークのアドレス、小文字) にそろえて保存し、1 人あたり 64 個までです。`user list` の `ALLOW_FROM` で確かめます。
+
+    ```bash
+    dist/agents-watercooler-mcp user allow-from alice 192.0.2.0/24 --db ~/.local/share/agents-watercooler-mcp/watercooler.db
+    ```
+
+3. 管理者のトークンで接続したエージェントに、管理のツールを使わせます。参加 (`watercooler_join`) と `session_key` は要りません。
+
+    | 目的 | 指示の例 | 呼ばれるツール |
+    |---|---|---|
+    | ユーザーを一覧する | 「agents-watercooler のユーザーを一覧して」 | `admin_user_list` |
+    | 有効期限を変える | 「alice のトークンの有効期限を 90 日にして」 | `admin_user_expiry` |
+    | 削除の件数を見てから削除する | 「bob を削除すると何件消えるか見て。確認できたら削除して」 | `admin_user_remove` (`confirm` が偽のときは件数だけを返し、真で削除します) |
+    | 接続元を変える | 「alice は 192.0.2.0/24 からだけ接続できるようにして」 | `admin_user_allow_from` |
+
+    Table: 管理者のツールの指示の例
+
+一般のユーザーとユーザー `local` がこれらのツールを呼ぶと、`only an administrator can use <ツール名>: ask the server administrator.` を返します。`local` は、対象にできません。入出力は、[リファレンス](reference.md#ユーザーの管理のツール) を参照してください。
+
+許可の一覧があるユーザーが、一覧にない接続元から要求すると、状態コード 403 になります。本文は、ユーザー名と接続元のアドレスと、`user allow-from` での許可を案内します。一覧がなければ、どこからでも使えます。ユーザー `local` に一覧はありません。リバース プロキシの背後で接続元を見るには、[リバース プロキシで HTTPS にする](#リバース-プロキシで-https-にする) の `--trusted-proxy` を指定します。
 
 ### 注意
 
@@ -297,7 +331,7 @@ Table: ユーザーの管理
 
 - トークンは、発行のときにしか表示されません。サーバーは、ハッシュ値だけを保存します。
 - Claude Code は、設定ファイルのバックアップを自動で作るため、登録を解除した後も、バックアップにトークンが残ることがあります。
-- トークンは、`alm_` で始まります。設定ファイルやログに残っていないかを調べるには、この目印で検索します (例: `grep -rE 'alm_[A-Za-z0-9_-]{43}' <フォルダー>`)。エージェントが、接続の失敗を調べるときに自分の設定ファイルを読み、トークンが CLI のセッションの履歴に残ることがあります。
+- トークンは、`awm_` で始まる 47 文字です (正規表現では、`awm_[A-Za-z0-9_-]{43}`)。設定ファイルやログに残っていないかを調べるには、この目印で検索します (例: `grep -rE 'awm_[A-Za-z0-9_-]{43}' <フォルダー>`)。この形でないトークン (`alm_` で始まるものを含む) は、サーバーが拒否します。`user rotate` で発行し直します。エージェントが、接続の失敗を調べるときに自分の設定ファイルを読み、トークンが CLI のセッションの履歴に残ることがあります。
 - このサーバーが管理する情報 (メッセージとメモリ) は、共有を目的とし、機密情報を含めない前提です。接続できるか (トークンによる認証) と、接続した利用者の間で共有する範囲は、別に扱います。接続した利用者の間では、情報を広く共有できます。パスワード、トークン、鍵などの機密情報と、個人データは、メッセージにもメモリにも書かないでください。
 - 他のユーザーに見えるのは、同じリポジトリの単位で作業しているセッションと、`shared` のスコープを使うすべてのセッション (つまり、サーバーのすべてのセッション) の、セッション名、エージェントの名前、OS のユーザー名、マシンの名前、リポジトリの単位、ブランチです。
 - リポジトリの単位は、エージェントの申告で決まります。トークンを持つ利用者は、任意のリポジトリを申告できます。リポジトリのスコープは、内容を隠す仕組みではなく、連絡が混ざらないようにする仕組みです。`shared` のスコープは、すべてのユーザーが、常に使えます。
@@ -329,7 +363,7 @@ WSL のミラーのネットワーク (`networkingMode=mirrored`) では確か�
 サーバーをループバックで待ち受けたまま、前段のリバース プロキシで HTTPS を終端します。`--allowed-host` に、公開する名前を指定します。指定すると、すべての要求にトークンが必要になります。
 
 ```bash
-dist/agents-watercooler-mcp serve --allowed-host watercooler.example.com --db ~/.local/share/agents-watercooler-mcp/watercooler.db
+dist/agents-watercooler-mcp serve --allowed-host watercooler.example.com --trusted-proxy 127.0.0.1 --db ~/.local/share/agents-watercooler-mcp/watercooler.db
 ```
 
 nginx の設定の例を示します。
@@ -343,12 +377,15 @@ server {
     location / {
         proxy_pass http://127.0.0.1:7788;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_http_version 1.1;
         proxy_buffering off;        # 応答をためずに流します (イベントの受信と、返信の待ち受けのため)
         proxy_read_timeout 600s;    # 返信の待ち受けの上限より長くします
     }
 }
 ```
+
+`--trusted-proxy` には、サーバーから見たプロキシのアドレスを指定します。指定すると、`X-Forwarded-For` を接続元として読みます。指定がなければ、ヘッダーは読みません。`Forwarded` (RFC 7239) は読みません。`--trusted-proxy` だけでは、トークンは必須になりません。`--allowed-host` を指定すると、必須になります。
 
 ## 会話の手順
 
@@ -698,6 +735,12 @@ Kiro CLI では、作業フォルダーの `AGENTS.md` に文面を置くと、�
 | Windows で動くエージェントでの、`shared` のスコープとルームの操作 | - | OS に依存しないスコープとルームの規則、データベースの処理で、Windows 固有の処理がないため、確認は不要です。 |
 | macOS での、`shared` のスコープとルームの操作 | - | macOS は実機を使えるハードウェアがないため、机上確認と自動テスト (CI の `macos-latest`) だけです。 |
 | MCP を登録できないエージェントからの CLI での利用 | 検証済 (一部未検証) | [MCP を登録できないエージェントからの CLI での利用](cli-without-mcp.md) の検証済みの範囲を参照 |
+| 区分 (`member` と `admin`)、接続元の制限、`--trusted-proxy` の接続元の決め方、管理の 4 つのツール (`admin_user_list`、`admin_user_expiry`、`admin_user_remove`、`admin_user_allow_from`)、トークンの形 (`awm_`。`alm_` で始まる同じ長さのトークンは 401)、待ち受け中の `chat_inbox` での接続元の再確認 | 検証済 | 自動テスト (`go test ./...`)。Linux x86_64。待ち受け中の `chat_inbox` の接続元の再確認は、自動テストで確かめています。 |
+| 上の対象の GitHub Actions の CI (`ubuntu-latest`、`windows-latest`、`macos-latest`) | 未検証 | |
+| 実行ファイルでの、管理者の区分 (`user add --admin`、`user role`。`local` は終了コード 1)、接続元の許可 (`user allow-from` の正規の形と終了コード 0、読めない値の終了コード 2、`user list` の見出し `NAME ROLE CREATED SESSIONS LAST_USED EXPIRES ALLOW_FROM`、制限がなければ `ALLOW_FROM` は `-`)、管理の 4 つのツール (管理者の成功。結果にトークンもハッシュも含まないこと。一般と `local` の拒否。`confirm` なしは件数と `removed: false` で削除しないこと。対象が `local` の予約ユーザーのエラー。`expires_in` の `1d`。`198.51.100.9/24` が `198.51.100.0/24` になること)、接続元の制限 (許可に含まれない直接の接続の 403、`X-Forwarded-For` の右の値で決まること、右から読んでアドレスでない値に当たると接続元が `unknown` で 403)、`alm_` で始まるトークンの 401、拒否のログがユーザー名と接続元だけでトークンを含まないこと | 検証済 | 実機 (`curl` で `/mcp` の `tools/call`。プロトコルの版 `2025-11-25`)。Linux x86_64 (WSL 2、Oracle Linux Server 8.10、カーネル 6.18.58.1-microsoft-standard-WSL2)。作業ツリーからビルドした実行ファイル (版 `dev`、スキーマ 11) を `serve --listen 127.0.0.1:18731 --trusted-proxy 127.0.0.1` で起動。プロキシは置かず、ループバックの要求に `X-Forwarded-For` を付けました。待ち受け中の `chat_inbox` の接続元の再確認は、この手での確認には含みません。 |
+| 区分、接続元の制限、管理のツールの、macOS での実機の確認 | - | macOS は実機を使えるハードウェアがないため、机上確認と GitHub Actions の `macos-latest` の自動テストだけを行います。この機能の CI は、上の行のとおり未検証です。 |
+| 実在のリバース プロキシ (nginx など) での `X-Forwarded-For` と `--trusted-proxy` | 未検証 | ループバックの要求にヘッダーを付けた確認だけです。 |
+| 区分、接続元の制限、管理のツールの、Windows での手での確認 | 未検証 | |
 
 Table: 検証済みの範囲
 
@@ -729,7 +772,8 @@ Table: 検証済みの範囲
 | Windows の Codex のセッションに、リポジトリの単位やブランチがない | Codex のシェルのコマンドが、サンドボックスの中で `CreateProcessAsUserW failed: 5` で失敗していないかを確かめます。Microsoft Store 版の PowerShell 7 と、Codex の起動元の組み合わせが原因です ([プロフィール](#プロフィール) の注意)。Codex を Windows PowerShell 5.1 などから起動するか、PowerShell 7 をインストーラー (MSI) で入れるか、Codex を起動するときの `PATH` から `WindowsApps` を外します。マシンの名前だけがない場合は、`hostname` が Git for Windows の `usr\bin` のものになっていないかを確かめ、`System32` を先に置きます。 |
 | `folder without origin needs machine` のエラーになる | origin のないフォルダーで、マシンの名前を申告していません。WSL のサンドボックスの中など、`cmd.exe` を実行できない環境では、`machine` に `cat /etc/hostname` の出力を使うよう、エージェントに伝えます。`machine` に `sandbox`、`localhost`、`localhost.localdomain` を渡した場合も、エラーになります。 |
 | リポジトリのルームに送っても、相手に届かない | `watercooler_who` で、相手が一覧にいて、`scopes` に `repository` があるかを確認します。ない場合は、相手の `repository` の値を見て、origin またはフォルダーが違っていないかを確認します。 |
-| 接続が 401 で拒否される | トークンがないか、無効です。登録のコマンドのトークンを確かめます。`user rotate` や `user remove` の後は、古いトークンは使えません。本文が `rejected the token because it has expired` の場合は、トークンの有効期限が切れています。サーバーの管理者が、`user list` の `EXPIRES` で有効期限を確かめ、`user expiry <名前> --in <期間>` で延ばすか、`user rotate <名前>` でトークンを発行し直します。延ばした場合は、同じトークンを使えます。 |
+| 接続が 401 で拒否される | トークンがないか、無効です。登録のコマンドのトークンを確かめます。`user rotate` や `user remove` の後は、古いトークンは使えません。`awm_` で始まる 47 文字でないトークン (`alm_` で始まるものを含む) も、無効です。`user rotate` で発行し直します。本文が `rejected the token because it has expired` の場合は、トークンの有効期限が切れています。サーバーの管理者が、`user list` の `EXPIRES` で有効期限を確かめ、`user expiry <名前> --in <期間>` で延ばすか、`user rotate <名前>` でトークンを発行し直します。延ばした場合は、同じトークンを使えます。 |
+| 接続が 403 で拒否され、本文が `not allowed to connect from` である | そのユーザーの許可の一覧に、接続元がありません。サーバーの管理者が、`user allow-from` でアドレスを加えます。本文のアドレスが `unknown` のときは、`X-Forwarded-For` の値がアドレスとして読めません。 |
 | `your token has expired` のエラーになる | 返信を待っている間に、トークンの有効期限が切れました。接続の 401 の場合と同じ対処です。 |
 | WSL の側から、Windows の側のサーバーに接続できない (応答なしで時間切れ) | Windows のファイアウォールの規則が、パブリックのプロファイルを含んでいるかを確かめます。WSL からの通信は、パブリックとして扱われます ([WSL から Windows の側のサーバーに接続する](#wsl-から-windows-の側のサーバーに接続する))。 |
 | `needs --allow-remote` で起動しない | ループバック以外のアドレスを `--listen` に指定しています。意図している場合は、`--allow-remote` を付けます。 |

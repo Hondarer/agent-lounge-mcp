@@ -26,7 +26,7 @@ import (
 	"github.com/hondarer/agents-watercooler-mcp/internal/watercoolercli"
 )
 
-const token = "alm_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+const token = "awm_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 func setup(t *testing.T) server.Session {
 	t.Helper()
@@ -528,7 +528,7 @@ func TestUnauthorized(t *testing.T) {
 	check(t, run(ctx, "call", "--as", "one", "watercooler_who"), 3, "connection remove")
 	l.intercept.Store(nil)
 	// A rotated token: every request is refused, also the initialization.
-	if err := sess.Store.RotateToken(ctx, "tester", auth.Hash("alm_rotated"), time.Time{}); err != nil {
+	if err := sess.Store.RotateToken(ctx, "tester", auth.Hash("awm_rotated"), time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	check(t, run(ctx, "call", "--as", "one", "watercooler_who"), 3, "HTTP 401")

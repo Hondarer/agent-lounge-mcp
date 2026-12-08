@@ -47,11 +47,11 @@
         - ✅ 4.1.2. トークンの接頭辞 (`internal/auth/auth.go`) と、接頭辞を含む既存の試験 (Grok が実施し、レビュー済み)
         - ✅ 4.1.3. 管理コマンド (`cmd/agents-watercooler-mcp/user.go`: `--admin`、`user role`、`user allow-from`、`user list` の列) (Grok が実施し、レビュー済み)
         - ✅ 4.1.4. `--trusted-proxy` (`internal/config/`、`main.go`) と接続元の判定・403 (`internal/server/auth.go`) (Grok が実施し、レビュー済み)
-        - 🔄 4.1.5. 管理のツール 4 つと `chat_inbox` の確認、`watercooler_help` の案内 (`internal/tools/`) (Grok が実施済み。Fable がレビュー中)
-        - ⏸️ 4.1.6. 試験 (最終仕様の 3.9) と、`go vet ./...`、`go test ./...`、自己試験
-        - ⏸️ 4.1.7. WSL での実行ファイルの手での確認 (受入条件 4)
-        - ⏸️ 4.1.8. `docs/ja/reference.md`、`docs/ja/user-guide.md` の更新
-        - ⏸️ 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `261206-agent-backlog-backlog.md` の BL-031 を更新)
+        - ✅ 4.1.5. 管理のツール 4 つと `chat_inbox` の確認、`watercooler_help` の案内 (`internal/tools/`) (Fable のレビューの指摘を修正。Q-034 の A を反映)
+        - ✅ 4.1.6. 試験 (最終仕様の 3.9) と、`go vet ./...`、`go test ./...`、自己試験 (各手順で追加。Fable の指摘の試験を含む)
+        - ✅ 4.1.7. WSL での実行ファイルの手での確認 (受入条件 4) (確認記録の 2 章)
+        - ✅ 4.1.8. `docs/ja/reference.md`、`docs/ja/user-guide.md` の更新 (Grok が作成し、レビュー済み。SKILL.md、README.md、cli-without-mcp.md を含む)
+        - 🔄 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `261206-agent-backlog-backlog.md` の BL-031 を更新) ← **CURRENT**
     - ⏸️ 4.2. BL-064 (最終仕様の 4 章。watercooler-sub-Win)
         - ⏸️ 4.2.1. watercooler-sub-Win への依頼 (準備、確認の項目)
         - ⏸️ 4.2.2. 結果の受領と確認記録 `261208-remaining-backlog-validation.md` への記録
@@ -62,7 +62,7 @@
         - ✅ 4.3.2. 仮想マシンの準備 (PowerShell 7 の MSI、Node.js、Codex) と、利用者による Codex のログイン (PowerShell 7.6.10 の MSI、Node.js v26.14.0、Codex 0.174.0。ログインは利用者)
         - ✅ 4.3.3. `hostname` の確認 (`read-only`、`workspace-write` の各 3 回) と確認記録への記録、報告の文面の更新 (SSH、デスクトップのセッション、同じ仮想マシンでの Store 版との比較、ホストでの切り分け。失敗の条件は起動元のパッケージ ID と `elevated`)
         - ✅ 4.3.4. チェックポイントへの復元と停止 (watercooler-sub-Win)、back-wsl への知らせ (利用者が watercooler-sub-Win のセッションで許可して実行。State は Off)
-        - 🔄 4.3.5. `docs/ja/user-guide.md` の更新、コミット、プッシュ、CI の確認 (対策元の BL-051 を更新) ← **CURRENT**
+        - ✅ 4.3.5. `docs/ja/user-guide.md` の更新、コミット、プッシュ、CI の確認 (対策元の BL-051 を更新) (コミット 8192317、CI 成功)
     - ⏸️ 4.4. BL-013 (最終仕様の 6 章)
         - ⏸️ 4.4.1. agy による `docs/en/reference.md` の英訳と確認
         - ⏸️ 4.4.2. agy による `docs/en/user-guide.md` の英訳と確認

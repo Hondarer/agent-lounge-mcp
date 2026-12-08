@@ -14,7 +14,8 @@ import (
 
 const (
 	// LocalUser is the user of the connections without a token (see package server). It is
-	// reserved: it cannot be added, removed or given a token.
+	// reserved: it cannot be added, removed, given a token, given another role, or given an
+	// allow list. It stays a member and may connect from anywhere.
 	LocalUser = "local"
 	// WatercoolerRoom is the room every scope has. It is the only room.
 	WatercoolerRoom = "watercooler"
@@ -222,12 +223,22 @@ func (s *Store) EnsureLocalUser(ctx context.Context) (User, error) {
 			return err
 		}
 		var created int64
-		if err := tx.QueryRowContext(ctx, "SELECT id, name, created_at FROM users WHERE name = ?", LocalUser).
-			Scan(&u.ID, &u.Name, &created); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT id, name, role, created_at FROM users WHERE name = ?", LocalUser).
+			Scan(&u.ID, &u.Name, &u.Role, &created); err != nil {
 			return err
 		}
 		u.CreatedAt = fromMillis(created)
-		_, err := tx.ExecContext(ctx,
+		// The server keeps this user for requests without a token. The allow list is the one
+		// just read, so it is not looked up again later. The role is always member: the user
+		// local stays a member even when the row says otherwise, so editing the row cannot
+		// make a connection without a token an administrator.
+		u.Role = RoleMember
+		sources, err := loadAllowedSources(ctx, tx, u.ID)
+		if err != nil {
+			return err
+		}
+		u.AllowedSources = sources
+		_, err = tx.ExecContext(ctx,
 			"INSERT INTO rooms (scope, user_id, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
 			ScopeUser, u.ID, WatercoolerRoom, now)
 		return err

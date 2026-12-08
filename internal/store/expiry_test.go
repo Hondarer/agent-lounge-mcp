@@ -29,16 +29,15 @@ func userSummary(t *testing.T, s *Store, name string) UserSummary {
 // time on, changed without changing the token, and not carried over by a rotation.
 func TestTokenExpiry(t *testing.T) {
 	ctx := context.Background()
-	s, local := openLocal(t)
+	s, _ := openLocal(t)
 	now := time.UnixMilli(1_800_000_000_000).UTC()
 	s.SetClock(func() time.Time { return now })
 	expiry := now.Add(time.Hour)
 
-	alice, err := s.AddUser(ctx, "alice", "hash-a", expiry)
-	if err != nil {
+	if _, err := s.AddUser(ctx, "alice", "hash-a", expiry); err != nil {
 		t.Fatal(err)
 	}
-	bob := addUser(t, s, "bob") // no expiry
+	addUser(t, s, "bob") // no expiry
 	if got := userSummary(t, s, "alice").TokenExpiresAt; !got.Equal(expiry) {
 		t.Errorf("listed expiry = %v, want %v", got, expiry)
 	}
@@ -49,46 +48,32 @@ func TestTokenExpiry(t *testing.T) {
 		t.Errorf("local's expiry = %v", got)
 	}
 
-	check := func(when string, want TokenState) {
+	check := func(when string, want error) {
 		t.Helper()
 		_, err := s.UserByTokenHash(ctx, "hash-a")
-		state, serr := s.TokenStatus(ctx, alice.ID, "hash-a")
-		if serr != nil || state != want {
-			t.Errorf("%s: status %v, %v, want %v", when, state, serr, want)
-		}
-		switch want {
-		case TokenOK:
-			if err != nil {
-				t.Errorf("%s: lookup: %v", when, err)
-			}
-		case TokenExpired:
-			if !errors.Is(err, ErrTokenExpired) {
-				t.Errorf("%s: lookup: %v, want ErrTokenExpired", when, err)
-			}
+		if !errors.Is(err, want) {
+			t.Errorf("%s: %v, want %v", when, err, want)
 		}
 	}
 	now = expiry.Add(-time.Millisecond)
-	check("just before the expiry", TokenOK)
+	check("just before the expiry", nil)
 	now = expiry
-	check("at the expiry", TokenExpired)
+	check("at the expiry", ErrTokenExpired)
 	// The other users are not affected.
 	if _, err := s.UserByTokenHash(ctx, "hash-bob"); err != nil {
 		t.Errorf("bob: %v", err)
-	}
-	if state, err := s.TokenStatus(ctx, bob.ID, "hash-bob"); err != nil || state != TokenOK {
-		t.Errorf("bob: %v, %v", state, err)
 	}
 
 	// Extended: the same token is valid again. Never: no expiry.
 	if err := s.SetTokenExpiry(ctx, "alice", now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	check("after the extension", TokenOK)
+	check("after the extension", nil)
 	if err := s.SetTokenExpiry(ctx, "alice", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(10000 * time.Hour)
-	check("without an expiry", TokenOK)
+	check("without an expiry", nil)
 	if got := userSummary(t, s, "alice").TokenExpiresAt; !got.IsZero() {
 		t.Errorf("listed expiry after never = %v", got)
 	}
@@ -108,8 +93,8 @@ func TestTokenExpiry(t *testing.T) {
 	if got := userSummary(t, s, "alice").TokenExpiresAt; !got.Equal(now.Add(time.Minute)) {
 		t.Errorf("expiry after rotate = %v", got)
 	}
-	if state, _ := s.TokenStatus(ctx, alice.ID, "hash-a"); state != TokenRevoked {
-		t.Errorf("old token after rotate: %v", state)
+	if _, err := s.UserByTokenHash(ctx, "hash-a"); !errors.Is(err, ErrNoSuchUser) {
+		t.Errorf("old token after rotate: %v", err)
 	}
 	if err := s.RotateToken(ctx, "alice", "hash-a3", time.Time{}); err != nil {
 		t.Fatal(err)
@@ -122,16 +107,16 @@ func TestTokenExpiry(t *testing.T) {
 		t.Errorf("expiry after rotate without one = %v", got)
 	}
 
-	// Removed: revoked, not expired.
+	// Removed: the token matches no user. It is not reported as expired.
 	if _, err := s.RemoveUser(ctx, "alice"); err != nil {
 		t.Fatal(err)
 	}
-	if state, _ := s.TokenStatus(ctx, alice.ID, "hash-a3"); state != TokenRevoked {
-		t.Errorf("removed: %v", state)
+	if _, err := s.UserByTokenHash(ctx, "hash-a3"); !errors.Is(err, ErrNoSuchUser) {
+		t.Errorf("removed: %v", err)
 	}
 	// local never has a valid token.
-	if state, _ := s.TokenStatus(ctx, local, "none:local"); state != TokenRevoked {
-		t.Errorf("local: %v", state)
+	if _, err := s.UserByTokenHash(ctx, "none:local"); !errors.Is(err, ErrNoSuchUser) {
+		t.Errorf("local: %v", err)
 	}
 }
 

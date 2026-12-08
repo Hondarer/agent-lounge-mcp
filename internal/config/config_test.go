@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -80,6 +81,11 @@ func TestTokenRequired(t *testing.T) {
 	cfg.RequireToken = true
 	if !cfg.TokenRequired() {
 		t.Error("--require-token does not require a token")
+	}
+	cfg = Default()
+	cfg.TrustedProxies = []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
+	if err := cfg.Validate(); err != nil || cfg.TokenRequired() {
+		t.Errorf("--trusted-proxy: %v, token required %v", err, cfg.TokenRequired())
 	}
 	cfg = Default()
 	cfg.AllowedHosts = []string{"watercooler.example.com"}

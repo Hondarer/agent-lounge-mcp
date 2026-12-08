@@ -26,7 +26,7 @@
 | [LADR-004](#ladr-004-bl-064-の-windows-の確認の範囲) | BL-064 の Windows の確認の範囲 | 2026-12-08 | [Q-003](261208-remaining-backlog-discussion.md#q-003-bl-064-の確認の範囲)、[Q-004](261208-remaining-backlog-discussion.md#q-004-windows-に残る旧名の登録と保存場所)、[Q-005](261208-remaining-backlog-discussion.md#q-005-windows-の確認で-cli-の設定に加わる記録の扱い) |
 | [LADR-005](#ladr-005-bl-051-の仮想マシンでの確認の方法) | BL-051 の仮想マシンでの確認の方法 | 2026-12-08 | [Q-006](261208-remaining-backlog-discussion.md#q-006-仮想マシン-test-bed-の操作の方法)、[Q-007](261208-remaining-backlog-discussion.md#q-007-仮想マシンに入れるもの)、[Q-008](261208-remaining-backlog-discussion.md#q-008-codex-の開発元への報告の送信)、[Q-017](261208-remaining-backlog-discussion.md#q-017-確認の後の仮想マシンの状態)、[Q-018](261208-remaining-backlog-discussion.md#q-018-test-bed-を戻す先)、[Q-026](261208-remaining-backlog-discussion.md#q-026-ssh-での確認の条件) |
 | [LADR-006](#ladr-006-bl-031-の権限の区分) | BL-031 の権限の区分 | 2026-12-08 | [Q-009](261208-remaining-backlog-discussion.md#q-009-bl-031-で扱う機能)、[Q-010](261208-remaining-backlog-discussion.md#q-010-権限の区分で分ける操作)、[Q-019](261208-remaining-backlog-discussion.md#q-019-管理者の区分の指定の方法)、[Q-020](261208-remaining-backlog-discussion.md#q-020-mcp-で提供する管理の操作)、[Q-021](261208-remaining-backlog-discussion.md#q-021-ユーザー-local-の権限の区分) |
-| [LADR-007](#ladr-007-bl-031-の接続元の制限) | BL-031 の接続元の制限 | 2026-12-08 | [Q-011](261208-remaining-backlog-discussion.md#q-011-接続元の制限の単位)、[Q-012](261208-remaining-backlog-discussion.md#q-012-リバース-プロキシ経由の接続元)、[Q-022](261208-remaining-backlog-discussion.md#q-022-プロキシ経由でのユーザーごとの接続元の制限)、[Q-028](261208-remaining-backlog-discussion.md#q-028-信頼するプロキシの指定の形) から [Q-032](261208-remaining-backlog-discussion.md#q-032-接続元の制限を設定していないユーザーの扱い) |
+| [LADR-007](#ladr-007-bl-031-の接続元の制限) | BL-031 の接続元の制限 | 2026-12-08 | [Q-011](261208-remaining-backlog-discussion.md#q-011-接続元の制限の単位)、[Q-012](261208-remaining-backlog-discussion.md#q-012-リバース-プロキシ経由の接続元)、[Q-022](261208-remaining-backlog-discussion.md#q-022-プロキシ経由でのユーザーごとの接続元の制限)、[Q-028](261208-remaining-backlog-discussion.md#q-028-信頼するプロキシの指定の形) から [Q-032](261208-remaining-backlog-discussion.md#q-032-接続元の制限を設定していないユーザーの扱い)、[Q-034](261208-remaining-backlog-discussion.md#q-034-読めない-x-forwarded-for-の扱い-q-030-の見直し) |
 | [LADR-008](#ladr-008-トークンの接頭辞) | トークンの接頭辞 | 2026-12-08 | [Q-013](261208-remaining-backlog-discussion.md#q-013-トークンの接頭辞-alm_)、[Q-023](261208-remaining-backlog-discussion.md#q-023-トークンの新しい接頭辞)、[Q-024](261208-remaining-backlog-discussion.md#q-024-旧い接頭辞のトークンの扱い) |
 | [LADR-009](#ladr-009-bl-013-の英訳) | BL-013 の英訳 | 2026-12-08 | [Q-014](261208-remaining-backlog-discussion.md#q-014-英訳する文書の範囲)、[Q-015](261208-remaining-backlog-discussion.md#q-015-readme-の言語の構成)、[Q-016](261208-remaining-backlog-discussion.md#q-016-英訳の作業の順序)、[Q-025](261208-remaining-backlog-discussion.md#q-025-agy-に英訳させる方法)、[Q-027](261208-remaining-backlog-discussion.md#q-027-github-の概要の英語化) |
 
@@ -215,7 +215,7 @@ BL-031 (トークンの運用) のうち、この案件で作る機能と、権�
 
 - 許可する接続元は、ユーザーごとに管理コマンドで指定し、データベースに保存します。接続元の制限を設定していないユーザーは、どこからでも使えます (今と同じ)。
 - 信頼するプロキシは、起動のオプション `--trusted-proxy` (アドレスまたは CIDR、くり返し指定可) で明示します。指定がなければ、`X-Forwarded-For` は読まず、直接の接続元で判定します。
-- 信頼するプロキシから届いた要求は、`X-Forwarded-For` を右から辿り、信頼するプロキシでない最初の値を接続元にします。すべて信頼するプロキシなら、最も左の値を接続元にします。ヘッダーがない場合と、値が壊れている場合は、直接の接続元 (プロキシのアドレス) を接続元にします。
+- 信頼するプロキシから届いた要求は、`X-Forwarded-For` を右から辿り、信頼するプロキシでない最初の値を接続元にし、その左は読みません。すべて信頼するプロキシなら、最も左の値を接続元にします。ヘッダーがない場合は、直接の接続元 (プロキシのアドレス) を接続元にします。右から辿る途中で読めない値に当たった場合は、接続元を「不明」とし、許可の一覧があるユーザーは拒否します (クライアントが書ける左側の値で、接続元をプロキシのアドレスにすり替えられないようにするため)。
 - `Forwarded` (RFC 7239) は読みません。
 
 ### 経緯
@@ -230,6 +230,7 @@ BL-031 (トークンの運用) のうち、この案件で作る機能と、権�
 | 2026-12-08 06:24 | [Q-030](261208-remaining-backlog-discussion.md#q-030-x-forwarded-for-がない場合の扱い) | A: 直接の接続元を接続元とする | なし | 決定を補足 (ヘッダーがない場合) |
 | 2026-12-08 06:24 | [Q-031](261208-remaining-backlog-discussion.md#q-031-forwarded-ヘッダーの扱い) | A: `X-Forwarded-For` だけを読む | なし | 決定を補足 (`Forwarded`) |
 | 2026-12-08 06:24 | [Q-032](261208-remaining-backlog-discussion.md#q-032-接続元の制限を設定していないユーザーの扱い) | A: どこからでも使える (今と同じ) | なし | 決定を補足 (未設定のユーザー) |
+| 2026-12-08 08:44 | [Q-034](261208-remaining-backlog-discussion.md#q-034-読めない-x-forwarded-for-の扱い-q-030-の見直し) | A: 右から辿って確定し、途中の読めない値は「不明」 | なし | 決定を変更 (Q-030 の、読めない値は直接の接続元とする扱いを置き換え。実装のレビューで見つかったすり抜けへの対処) |
 
 
 ## LADR-008 トークンの接頭辞
