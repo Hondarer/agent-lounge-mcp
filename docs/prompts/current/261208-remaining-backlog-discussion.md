@@ -1548,3 +1548,57 @@ A が選択され、補足はない。右から辿り、信頼するプロキシ
 **History**
 
 - 2026-12-08 08:20 JST: BL-031 の実装のレビュー (Fable) で見つかったすり抜けを受けて追加しました。
+
+### Q-035 Windows で Codex に信頼の指定が届かない件の扱い (BL-064)
+
+**Status**
+
+解決済み
+
+**Question**
+
+Windows では、確認用の harness が Codex に渡す信頼の指定 (`-c projects={...}`) が TOML として読まれず、Codex が起動しません。BL-064 をどう進めますか。
+
+**Context**
+
+- **起きたこと (watercooler-sub-Win の報告、Codex 0.174.0、Windows 11)**: 信頼の指定を付けると、Codex は ``invalid type: string "...", expected a map in `projects` `` で止まりました。Codex は、`-c` の値が TOML として読めないときに文字列として扱います。そのため、シナリオ 1 は unverified になり、設計 4.4 に従って作業を止めています。config.toml は変わっていません。
+- **原因の見立て**: 今の指定は、パスを JSON の文字列 (`"D:\\Users\\..."`) で書いています。`"` と `\` が、npm の `codex.cmd` を経由する間に崩れます。`agents.py` には、すでに「quotes do not survive the .cmd launcher of Codex on Windows」という注記があります。
+- **直し方の案 (A)**:
+  - パスを TOML のリテラル文字列 (`projects={'D:\Users\...\codex-with'={trust_level='trusted'}}`) で書きます。こうすると `"` も、エスケープの `\` も使いません。
+  - Python の `subprocess.list2cmdline` を通しても、この値は変わりません (確認済み)。`tomllib` でも、同じ表として読めます。
+  - パスに `'` を含む場合だけ、今の形に戻します。
+  - 修正後は、Linux で自己試験を通します。そのうえで watercooler-sub-Win に、Codex の (a) の信頼の指定ありの確認とシナリオ 1〜6 の再実行を依頼します。
+- **信頼の指定がない場合**: 「Trust this folder?」を答えないまま、指示を送っていました。Codex 0.174.0 の画面 (Agent Command Center) には、応答できる状態を示す文字列が先に出ます。harness はそれを見て、問いが描かれる前に、応答できる状態と判断したと考えられます。A で信頼の指定が届けば、この問いは出ません。そのため、この件は持ち越しの候補とします。
+- **ほかの 5 つの CLI**: 結果はすべて done です。手での登録は、Codex の再実行と関係しません。そのため、どちらの案でも先に進められます。登録すると、harness はその CLI を飛ばします。そのため、Codex は最後に登録します。
+
+**Answer**
+
+選択方式: 単一選択
+
+- [x] A: (推奨) 信頼の指定を TOML のリテラル文字列に直し、Windows で Codex の確認を再実行する。
+- [ ] B: 直さずに、Windows の Codex を BL-064 の未検証として持ち越す。ほかの 5 つの CLI の結果で文書を更新する。
+- [ ] C: その他
+- [ ] X: 意図不明 (詳細な質問内容に再生成すること)
+
+その他の回答 / 補足:
+
+回答者: Tetsuo Honda / 回答日時: 2026-12-08 12:41 JST (会話での回答「信頼の指定を直し、Windows で Codex の確認をやり直してください。」)
+
+**Assessment**
+
+A が選択された。`_codex_trust` のパスを TOML のリテラル文字列で書く (`'` を含むパスだけ基本文字列)。Linux で自己試験を通してからプッシュし、watercooler-sub-Win に Codex の (a) の信頼の指定ありの確認とシナリオ 1〜6 の再実行を依頼する。信頼の指定がない場合に問いより先に応答できる状態と判断する件は、持ち越しの候補とする。
+
+**Recommendation**
+
+推奨: A  
+優先した基準: 確認の対象である Codex を、Windows で検証済みにすることを優先しました。  
+理由: 修正は 1 つの関数の中で済み、Linux と macOS の動作 (値の意味) は変わりません。Codex の 5 時間の利用枠は、すでに回復しています。B では、BL-064 の主な対象である Codex の Windows の確認が残ります。
+
+**Related**
+
+[Q-033](#q-033-bl-051-のデスクトップのセッションでの確認)
+
+**History**
+
+- 2026-12-08 11:05 JST: watercooler-sub-Win の BL-064 の中断の報告を受けて追加しました。
+- 2026-12-08 12:41 JST: 利用者が A を選びました。

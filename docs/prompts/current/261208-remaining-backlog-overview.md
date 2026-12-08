@@ -53,7 +53,8 @@
         - ✅ 4.1.8. `docs/ja/reference.md`、`docs/ja/user-guide.md` の更新 (Grok が作成し、レビュー済み。SKILL.md、README.md、cli-without-mcp.md を含む)
         - ✅ 4.1.9. コミット、プッシュ、CI の確認と反映 (対策元 `261206-agent-backlog-backlog.md` の BL-031 を更新) (コミット a0cae40、CI 成功)
     - ⏸️ 4.2. BL-064 (最終仕様の 4 章。watercooler-sub-Win)
-        - 🔄 4.2.1. watercooler-sub-Win への依頼 (準備、確認の項目) (watercooler-sub-Win に依頼済み) ← **CURRENT**
+        - 🔄 4.2.1. watercooler-sub-Win への依頼 (準備、確認の項目) (Codex 以外の 5 つの CLI は全シナリオ done。Codex は信頼の指定が届かず中断)
+            - 🔄 4.2.1.1. Q-035 の A: `_codex_trust` を TOML のリテラル文字列に直し、Codex の確認の再実行を依頼 ← **CURRENT**
         - ⏸️ 4.2.2. 結果の受領と確認記録 `261208-remaining-backlog-validation.md` への記録
         - ⏸️ 4.2.3. `docs/ja/interactive-verification.md`、`docs/ja/user-guide.md`、`docs/ja/cli-without-mcp.md`、`SKILL.md` の検証済みの範囲の更新
         - ⏸️ 4.2.4. コミット、プッシュ、CI の確認 (対策元 `261206-codex-trust-backlog.md` の BL-064 を更新)
@@ -142,6 +143,9 @@
 | [Q-030](261208-remaining-backlog-discussion.md#q-030-x-forwarded-for-がない場合の扱い) | X-Forwarded-For がない場合の扱い (BL-031) | 解決済み | Q-029 | LADR-007 |
 | [Q-031](261208-remaining-backlog-discussion.md#q-031-forwarded-ヘッダーの扱い) | Forwarded ヘッダーの扱い (BL-031) | 解決済み | Q-022 | LADR-007 |
 | [Q-032](261208-remaining-backlog-discussion.md#q-032-接続元の制限を設定していないユーザーの扱い) | 接続元の制限を設定していないユーザーの扱い (BL-031) | 解決済み | Q-011 | LADR-007 |
+| [Q-033](261208-remaining-backlog-discussion.md#q-033-bl-051-のデスクトップのセッションでの確認) | BL-051 のデスクトップのセッションでの確認 | 解決済み | Q-026 | LADR-005 |
+| [Q-034](261208-remaining-backlog-discussion.md#q-034-読めない-x-forwarded-for-の扱い-q-030-の見直し) | 読めない X-Forwarded-For の扱い (BL-031) | 解決済み | Q-029、Q-030 | LADR-007 |
+| [Q-035](261208-remaining-backlog-discussion.md#q-035-windows-で-codex-に信頼の指定が届かない件の扱い-bl-064) | Windows で Codex に信頼の指定が届かない件の扱い (BL-064) | 解決済み | Q-033 | - |
 
 ## 対象成果物と合意版
 
@@ -178,6 +182,9 @@
 | 2026-12-08 07:31 | Q-033 の回答 | 対話で A。デスクトップのセッションでの確認を実施 |
 | 2026-12-08 07:31 以降 | BL-051 の追加の調査 | 利用者が、Store 版とインストーラー版の結果の差を試験の環境の問題と疑い、Fable による深掘りを指示。同じ仮想マシンでの比較で、成否はサンドボックスの方式 (`windows.sandbox`) と起動元のセッションで決まり、Store 版の失敗は `elevated` だけで再現。文書の変更を取り消し、確認記録の評価を書き直した |
 | 2026-12-08 07:56 | ホストでの切り分けの許可 | 利用者が、ホストで `codex sandbox` を `unelevated` と `elevated` で 1 回ずつ試すこと (ローカル ユーザーとファイアウォールの規則が作られる可能性を含む) を許可。watercooler-sub-Win に依頼 |
+| 2026-12-08 08:44 | Q-034 の回答 | A。BL-031 の実装で、右から辿る途中の読めない値を「不明」とする |
+| 2026-12-08 11:05 | BL-064 の中断 | watercooler-sub-Win から、Codex 以外の 5 つの CLI はすべて done、Codex は Windows で信頼の指定 (`-c projects=...`) が TOML として読まれず起動しないとの報告。設計 4.4 に従い中断し、Q-035 を追加 |
+| 2026-12-08 12:41 | Q-035 の回答 | 対話で A。`_codex_trust` を直し、Codex の確認をやり直す |
 
 ## 反映と検証の記録
 

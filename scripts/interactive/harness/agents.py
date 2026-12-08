@@ -172,9 +172,12 @@ def _codex_trust(cwd: str) -> list[str]:
     repository and, once answered, writes the folder into the user's config.toml. A project table
     given as an inline table makes the question unnecessary and writes nothing (observed with
     Codex 0.174.0); the dotted form projects."<path>".trust_level does not. The path is written
-    as a TOML basic string, which the JSON string syntax matches."""
-    path = json.dumps(str(Path(cwd).resolve()), ensure_ascii=False)
-    return ["-c", f'projects={{{path}={{trust_level="trusted"}}}}']
+    as a TOML literal string, which needs no double quotes or escapes: those do not survive the
+    .cmd launcher of Codex on Windows, and Codex then reads the whole value as a string. A path
+    with a single quote cannot be a literal string and is written as a basic string."""
+    path = str(Path(cwd).resolve())
+    key = f"'{path}'" if "'" not in path and path.isprintable() else json.dumps(path, ensure_ascii=False)
+    return ["-c", f"projects={{{key}={{trust_level='trusted'}}}}"]
 
 
 # Codex shows an update prompt at start-up when a newer version exists. The harness answers start-up

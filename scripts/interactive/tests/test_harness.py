@@ -858,13 +858,16 @@ class DefinitionTest(unittest.TestCase):
     @unittest.skipIf(tomllib is None, "tomllib needs Python 3.11 or later")
     def test_codex_trust_argument_is_a_toml_table_naming_the_folder(self):
         codex = DEFINITIONS["codex"]
-        names = ["plain"] if os.name == "nt" else ["plain", 'quote"and\\backslash', "日本語 space"]
+        names = ["plain"] if os.name == "nt" else ["plain", 'quote"and\\backslash', "日本語 space", "single'quote"]
         with tempfile.TemporaryDirectory() as tmp:
             for name in names:
                 folder = Path(tmp) / name
                 folder.mkdir()
                 value = codex.folder_arguments(str(folder))[1]
                 self.assertEqual(tomllib.loads(value), {"projects": {str(folder.resolve()): {"trust_level": "trusted"}}})
+                if "'" not in name and '"' not in name:
+                    # No double quotes or escapes: they do not survive the .cmd launcher on Windows.
+                    self.assertNotIn('"', value)
 
     def test_other_definitions_get_no_folder_arguments(self):
         with tempfile.TemporaryDirectory() as tmp:
