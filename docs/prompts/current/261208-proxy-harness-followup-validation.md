@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-08 20:09:56 JST
+最終更新日時: 2026-12-08 20:12:59 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-proxy-harness-followup-overview.md` (全体管理文書)、`261208-proxy-harness-followup-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -44,3 +44,60 @@
 - `docs/ja/cli-without-mcp.md` と `docs/en/cli-without-mcp.md` の終了コードの行を検証済にしました。
 - `docs/ja/user-guide.md` と `docs/en/user-guide.md` の即時終了の行を検証済に、Linux arm64 の行を - と理由 (arm64 の実機がなく試験の対象外。クロスビルドだけを確かめている) にしました。
 - 物理的なキーボードでの Ctrl+C の行は、4.5 で確かめます。
+
+## 2. BL-066 と BL-030 の一部 (最終仕様の 3 章、途中)
+
+### 2.1 環境
+
+- Linux x86_64 (WSL 2、Oracle Linux Server 8.10)。サーバーは 1 章と同じ実行ファイルを `serve --listen 127.0.0.1:18762 --allowed-host watercooler.test --trusted-proxy 127.0.0.1` で、新しい一時的なデータベースで起動しました。
+- nginx 1.31.9 (`docker.io/library/nginx`、podman 4.9.4、ルートレス、CNI、`--network host`)。`listen 18443 ssl;` と `listen [::]:18443 ssl;`、自己署名の証明書 (`watercooler.test`)。`location /` は利用ガイドの例と同じ指定です。
+- ユーザー: `free` (制限なし)、`winonly` (許可は Windows の側のアドレス `172.28.208.1/32`。WSL の既定のゲートウェイ)、`loonly` (許可は `127.0.0.1/32`)、`sender`。トークンは一時フォルダーのファイルにだけ置きました。
+- 要求は `curl` (7.61.1) で `https://watercooler.test:18443/mcp` に `tools/call` (`watercooler_info`) を送りました。名前は `--resolve` で接続元のアドレスに結び付けました。WSL の `eth0` のアドレスは `172.28.209.184` です。
+
+### 2.2 結果 (P1 から P5)
+
+| # | 接続元 | `free` | `winonly` | `loonly` |
+|---|---|---|---|---|
+| P1〜P3 | `127.0.0.1` | 200 | 403 (接続元 `127.0.0.1`) | 200 |
+| P1〜P3 | `::1` | 200 | 403 (接続元 `::1`) | 403 (接続元 `::1`) |
+| P1〜P3 | `172.28.209.184` | 200 | 403 (接続元 `172.28.209.184`) | 403 (接続元 `172.28.209.184`) |
+
+| # | 確認 | 結果 |
+|---|---|---|
+| P4 | `winonly` が `::1` と `172.28.209.184` から、`X-Forwarded-For: 172.28.208.1`、`10.0.0.1, 172.28.208.1`、2 行のヘッダー | すべて 403 (期待どおり) |
+| P4 | `winonly` が `127.0.0.1` から、同じ 3 通り | すべて 200 (期待と違う) |
+| P4 | `loonly` が `127.0.0.1` から、`X-Forwarded-For: 172.28.209.184` | 403 (接続元 `172.28.209.184`) |
+| P5 | トークンなし | 401 |
+| P5 | `Host: other.test` | 403 (`invalid Host header`) |
+
+- サーバーのログの拒否は 1 行ずつで、ユーザー名と接続元が書かれていました。401 の要求は、ログに行がありません。
+- P4 の `127.0.0.1` からの結果は、リファレンスの規則 (右から読み、信頼するプロキシでない最初の値を接続元とする) どおりです。nginx が右端に付け足す本物の接続元 `127.0.0.1` が、信頼するプロキシのアドレスと同じため読み飛ばされ、その左の偽の値が接続元になりました。
+- 試行: nginx の設定を `proxy_set_header X-Forwarded-For $remote_addr;` (上書き) にすると、`127.0.0.1` からの 2 通りの偽装 (1 つの値、2 行のヘッダー) は 403 になり、`loonly` の `127.0.0.1` からの要求と、`free` の `172.28.209.184` からの要求は 200 でした。試行の後、設定を元に戻しました。
+- 扱いを Q-013 で確認中です。P6 から P8 と、Windows のホストからの接続は未実施です。
+
+## 3. BL-067 Windows での手での確認 (最終仕様の 4 章)
+
+### 3.1 環境と方法
+
+- Windows 11 Pro for Workstations 10.0.26300 (x64)。watercooler-sub-Win が、`86a06fb` の複製から `CGO_ENABLED=0 go build -trimpath` で作った実行ファイル (版 `dev`、スキーマ 11)。Go 1.27.4 windows/amd64。`curl.exe` は Windows 付属のもの。Windows PowerShell 5.1.26100.10068 と PowerShell 7.7.0 (Store 版)。
+- 新しい一時的なデータベースで、`user add admin1 --admin`、`bob`、`carol`。トークンは一時フォルダーのファイルにだけ置き、`curl -H @ファイル` で渡しました。
+- サーバーは `serve --listen 127.0.0.1:18741 --trusted-proxy 127.0.0.1`。要求は `initialize`、`notifications/initialized`、`tools/call` の順 (プロトコルの版 `2025-11-25`)。
+
+### 3.2 結果
+
+16 項目は、前の案件の WSL の結果 (`261208-remaining-backlog-validation.md` の 2.2) と一致しました。
+
+| 確認 | 結果 |
+|---|---|
+| 1〜4 (`user allow-from` の正常と誤り、`user role local admin`、`user list` の見出しと値) | WSL と同じ (終了コード 0、2、1。見出し `NAME ROLE CREATED SESSIONS LAST_USED EXPIRES ALLOW_FROM`) |
+| 5、6 (`admin_user_list` の管理者、member、local) | 管理者は成功 (4 件、トークンとハッシュなし)。carol と local は `only an administrator can use admin_user_list: ask the server administrator.` |
+| 7〜10 (bob の `X-Forwarded-For` の 4 通り) | なしは 403 (接続元 `127.0.0.1`)、`192.0.2.5` は成功、`nope, 192.0.2.5` は成功、`192.0.2.5, nope` は 403 (接続元 `unknown`) |
+| 11 (`alm_` の接頭辞のトークン) | 401。`WWW-Authenticate: Bearer error="invalid_token"` |
+| 12〜15 (管理のツール) | `admin_user_remove` は `removed: false` で削除しない。local への `admin_user_allow_from` は予約ユーザーのエラー。`admin_user_expiry` (`1d`) は 1 日後。`198.51.100.9/24` は `198.51.100.0/24` に整えて保存し、その後の carol の直接の要求は 403 |
+| 16 (ログ) | 拒否は 1 行ずつ、ユーザー名と接続元。`awm_` と `alm_` は 0 件。401 の要求はログに行がない (WSL でも同じ。2.2) |
+| A (`--listen [::1]:18742`) | 許可を `127.0.0.1/32` にした bob は 403 (本文とログの接続元は `::1`)。制限のない admin1 は成功 |
+| B (`http://localhost:18743/mcp`) | admin1 とトークンなし (local) のどちらも成功 |
+| C (`user list`、Windows PowerShell 5.1 と PowerShell 7.7.0、ConPTY の 120 桁の画面) | 文字化けなし、2 つの表示は同じ、終了コード 0。出力はタブ区切り (リファレンスの仕様) で、8 桁ごとのタブ位置で列がそろわない。扱いを Q-014 で確認中 |
+
+- 片付け: 3 つのサーバーを止め、一時フォルダー (実行ファイル、データベース、トークンのファイル、ログ) を削除しました。ホストの設定は変えていません。
+
