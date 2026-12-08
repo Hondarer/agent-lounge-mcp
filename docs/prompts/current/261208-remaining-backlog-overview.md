@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 全体管理文書 (overview)
-最終更新日時: 2026-12-08 18:33:52 JST
+最終更新日時: 2026-12-08 18:43:05 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `../past/261206-codex-trust-backlog.md` (対策元の残課題一覧。BL-064 を対策します)、`../past/261206-agent-backlog-backlog.md` (対策元の残課題一覧。BL-051、BL-031、BL-013 を対策します)。
@@ -191,6 +191,7 @@
 | 2026-12-08 18:20 | agy の作業の再開 | agy の利用の上限の回復を待ち、reference.md、cli-without-mcp.md、interactive-verification.md の指摘の修正と、README 2 つの併記を並行して再開 |
 | 2026-12-08 18:25 | BL-013 の英訳の確認 | 3 文書の修正は 13:33 までに済んでいたことを確認。README 2 つの併記が完了。構成、リンク、日本語の側の文面を確かめ、確認記録の 4 章に記録 |
 | 2026-12-08 18:33 | BL-013 の完了と整理 | コミット 4fca7ed (CI 成功)、GitHub の概要を設定。受入条件の確認、簡易 ADR の最終確認、残課題一覧の整理を行い、対策元の 2 案件の記録を `../past/` へ移動。第 3 ゲートへ |
+| 2026-12-08 18:43 | Windows の後片付け | 利用者の指示で、watercooler-sub-Win が 6 つの CLI の MCP の登録を消した。Setup.exe は終わっていた。確認記録の 3.6 に記録 |
 
 ## 反映と検証の記録
 

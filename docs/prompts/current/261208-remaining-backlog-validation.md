@@ -1,7 +1,7 @@
 <!--
 生成元: agree-before-implement スキル
 文書種別: 確認記録 (validation)
-最終更新日時: 2026-12-08 18:25:39 JST
+最終更新日時: 2026-12-08 18:43:05 JST
 最終更新エージェント: claude code / セッション ID: session_01KJc53SFtsDSvJhYc36ibNF
 稼働 OS: Linux (WSL)
 上流文書: `261208-remaining-backlog-overview.md` (全体管理文書)、`261208-remaining-backlog-design.md` (最終仕様)。いずれも削除されている場合があります。
@@ -238,13 +238,25 @@ Start Codex from a shell that is not a packaged app (Windows PowerShell 5.1 or c
 | agy | `trustedWorkspaces` 5 → 6 (+1。(a) の指定なしの実行による) | +1 |
 | Kiro CLI | `workspace-roots` 5 → 5 (+0) | `~/.kiro/settings/mcp.json` +1 |
 
-取り決めに従い、記録はすべて残しています。
+取り決めに従い、信頼の記録はすべて残しています。MCP サーバーの登録は、利用者の指示で、作業の後に消しました (3.6)。
 
 ### 3.5 評価
 
 - 最終仕様 4.2 の合格の条件は、Codex の信頼の指定なしの応答を除いて、すべて満たしました。
 - Codex の信頼の指定は、`c06ac5d` の修正 (TOML のリテラル文字列) で、Windows でも効きました。修正後の形は、Linux x86_64 (WSL 2) でも Codex 0.174.0 で確かめました。新しい Git のリポジトリで問いが出ず、応答が完了し、`config.toml` は変わりませんでした。
 - 次の件は、残課題一覧 `261208-remaining-backlog-backlog.md` の BL-068 に持ち越します。指定がない場合に、Codex 0.174.0 の「Trust this folder?」が描かれる前に ready と判定する件です。指定が効く今の基盤では、この画面は出ません。
+
+### 3.6 作業の後の片付け (利用者の指示)
+
+利用者の指示「Windows の各 CLI に加えた登録は、削除可能なら削除して。setup.exeの終了も同様」に従い、watercooler-sub-Win が行いました。
+
+- MCP サーバーの登録 `agents-watercooler` を、各 CLI の削除コマンドで消しました。対象は Claude Code (`--scope user`)、Copilot CLI、Grok、agy、Kiro CLI (`--scope global`)、Codex です。事後に、6 つの CLI の一覧で `agents-watercooler` と `agent-lounge` はどちらも 0 件です。
+- CLI の方式の登録は、(b) の確認の最後の `connection remove` で消えていました。`connection list` は空です。
+- 残したもの:
+    - 信頼の記録 (Q-005)。件数は 3.4 の確認の後と同じです。
+    - BL-064 より前からある Codex の `node_repl`。
+    - Kiro CLI の `~/.kiro/settings/mcp.json`。BL-064 の登録で作られたファイルで、中身は `{"mcpServers": {}}` です。削除のコマンドでも残る作りのため、消すかは利用者の判断に任せます。
+- BL-051 のホストでの試行の後に残っていた `Setup.exe` (PID 46300、65364) は、すでに終わっていました。名前が Setup のプロセスはなく、止める操作は行っていません。
 
 ## 4. BL-013 英訳
 
