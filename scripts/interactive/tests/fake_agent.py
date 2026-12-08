@@ -24,6 +24,11 @@ seconds, drawing only symbols, before it removes it.
 "pathaccess" asks, like Copilot CLI, to allow access to a path ("Allow path access" above
 "Do you want to allow this?"), then replies. "urlaccess" asks the same question under another
 title and waits for a key that never comes, like "stuck".
+
+FAKE_LATE_TRUST, when set to a number of seconds, prints the ready line, waits that long, then
+asks "Trust this folder?" and waits for Enter. It then prints late-trust-answered and the ready
+line again. A line "quit" ends it without that marker. This is the question Codex can draw
+after its ready screen.
 """
 
 import os
@@ -45,16 +50,34 @@ def _access(title: str, what: str) -> str:
             "> 1. Yes\r\n  2. Yes, and remember this for this session\r\n  3. No (Esc)\r\n")
 
 
-def main() -> None:
-    dialog = os.environ.get("FAKE_DIALOG")
-    if dialog:
-        # "1" shows the default question; any other value is the screen itself ("|" ends a line).
-        out("Do you trust this folder?\r\n  No, exit\r\n> Yes, I trust this folder\r\n" if dialog == "1"
-            else dialog.replace("|", "\r\n") + "\r\n")
-        if not sys.stdin.readline():
-            return
-        out("\x1b[2J\x1b[H")
+def _ready() -> None:
     out("\x1b[1mFake Agent\x1b[0m\r\n\x1b[2m? for shortcuts\x1b[0m\r\n")
+
+
+def main() -> None:
+    late = os.environ.get("FAKE_LATE_TRUST")
+    if late:
+        # The ready line first, then the trust question. The delay is the value in seconds
+        # (the self-test uses about 1, and a longer delay for a question that follows a quiet
+        # ready screen).
+        _ready()
+        time.sleep(float(late))
+        out("Trust this folder?\r\n> 1. Yes, I trust this folder\r\n")
+        line = sys.stdin.readline()
+        if not line or line.strip() == "quit":
+            return
+        out("\x1b[2J\x1b[Hlate-trust-answered\r\n")
+        _ready()
+    else:
+        dialog = os.environ.get("FAKE_DIALOG")
+        if dialog:
+            # "1" shows the default question; any other value is the screen itself ("|" ends a line).
+            out("Do you trust this folder?\r\n  No, exit\r\n> Yes, I trust this folder\r\n" if dialog == "1"
+                else dialog.replace("|", "\r\n") + "\r\n")
+            if not sys.stdin.readline():
+                return
+            out("\x1b[2J\x1b[H")
+        _ready()
     while True:
         out("\x1b[36m>\x1b[0m ")
         line = sys.stdin.readline()

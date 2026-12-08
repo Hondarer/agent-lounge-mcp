@@ -23,12 +23,16 @@ class Result:
     started: str = field(default_factory=lambda: time.strftime("%Y-%m-%dT%H:%M:%S%z"))
     seconds: float = 0
 
-    def write(self, base: Path) -> Path:
+    def folder(self, base: Path) -> Path:
+        """The folder of this scenario run under base (created when missing)."""
         path = base / self.scenario / self.agent
         if self.trial > 1:
             path /= f"trial-{self.trial}"
-        path /= "result.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def write(self, base: Path) -> Path:
+        path = self.folder(base) / "result.json"
         path.write_text(json.dumps(asdict(self), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return path
 

@@ -100,6 +100,15 @@ class Definition:
     folder_args: Callable[[str], Sequence[str]] | None = None
     # Settings that name the working folder, added to the settings file of the interactive screen.
     folder_settings: Callable[[str], dict] | None = None
+    # After the ready text is seen, wait until the output has been quiet for this many seconds
+    # (at most four times as long) and look again, so a start-up dialog drawn only then is still
+    # answered. 0 returns as soon as the ready text is on the screen, so a CLI that does not
+    # need the wait does not start more slowly.
+    ready_settle: float = 0
+    # Arguments that name the model, added to the start-up arguments of the interactive screen
+    # and of a one-shot run. None when this CLI has no such argument. Kiro CLI selects its
+    # model through its adapter, not here.
+    model_args: Callable[[str], list[str]] | None = None
 
     def interactive_args(self, registered: bool = True) -> list[str]:
         """Arguments of the interactive screen; the server-dependent ones only when registered."""
@@ -163,6 +172,11 @@ def _agy_register(url: str, token: str) -> list[str]:
     return args + (["--header", f"Authorization: Bearer {token}"] if token else []) + [SERVER, url]
 
 
+def _agy_model(model: str) -> list[str]:
+    """agy's interactive screen takes the model as --model."""
+    return ["--model", model]
+
+
 # Unquoted: Codex reads a value that is not TOML as a string, and quotes do not survive the
 # .cmd launcher of Codex on Windows.
 _CODEX_APPROVE = f"mcp_servers.{SERVER}.default_tools_approval_mode=approve"
@@ -218,6 +232,11 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
                  ("Yes, allow Codex to work in this folder", [ENTER]),
                  ("Trust this folder?", [ENTER])],
         folder_args=_codex_trust,
+        # Codex 0.174.0 on Windows can draw a screen that already contains the ready text and
+        # only afterwards ask "Trust this folder?" when the trust setting (folder_args) did not
+        # take effect. Returning at the ready text would send the instruction to that question.
+        # ready_settle keeps watching; other CLIs stay at 0 so their start is unchanged.
+        ready_settle=3,
         instruction_files=["AGENTS.md"],
         busy=["esc to interrupt"],
         done=["Worked for"],
@@ -270,6 +289,7 @@ DEFINITIONS: dict[str, Definition] = {d.name: d for d in [
         busy=["esc to cancel"],
         settings={"permissions": {"allow": [f"mcp({SERVER}/*)"]}},
         folder_settings=_agy_trust,
+        model_args=_agy_model,
     ),
     Definition(
         name="kiro", title="Kiro CLI", executable="kiro-cli",
@@ -402,6 +422,10 @@ class Agent:
                                                        trust_all_tools=self.trust_all_tools)
         else:
             agent_args = [*self.d.interactive_args(self.registered), *self.d.folder_arguments(self.cwd)]
+            # The model is an option of the interactive screen. Kiro's model is applied above,
+            # through its adapter, and is not repeated here.
+            if self.model and self.d.model_args:
+                agent_args += list(self.d.model_args(self.model))
         self.term = open_terminal()
         # The environment replaces the inherited one, so that removed variables stay removed.
         settings = self.d.settings_args(self.cwd, trust_folder=True)
@@ -410,8 +434,15 @@ class Agent:
         deadline = time.monotonic() + timeout
         since = 0
         answered: set[str] = set()
+        # Set once the ready text has been seen and ready_settle is still to elapse. A CLI can
+        # draw that text and only then ask a start-up question (Codex asks "Trust this folder?"
+        # after the ready screen when its trust setting did not apply).
+        after_ready = False
         while time.monotonic() < deadline:
-            self.term.wait_quiet(2, min(15, max(1, deadline - time.monotonic())))
+            if after_ready:
+                self.term.wait_quiet(self.d.ready_settle, self.d.ready_settle * 4)
+            else:
+                self.term.wait_quiet(2, min(15, max(1, deadline - time.monotonic())))
             # The screen as it looks now, and the output since the last answer: a program may
             # leave a dialog on the screen for a moment after it was answered.
             text = self.term.display() + "\n" + self.term.text(since)
@@ -423,8 +454,19 @@ class Agent:
                     self.term.write(key)
                     time.sleep(0.7)
                 answered.add(dialog[0])
+                after_ready = False  # judge the ready text again after the answer
                 continue
+            if after_ready:
+                if self.term.closed():
+                    break  # the CLI ended while the screen settled
+                return self  # nothing unanswered followed the ready text
             if any(screen.contains(text, r, 0) for r in self.d.ready):
+                if self.d.ready_settle > 0:
+                    after_ready = True
+                    # The settle runs even when the ready text came just before the deadline,
+                    # and the deadline then moves by at most the settle's own limit.
+                    deadline = max(deadline, time.monotonic() + self.d.ready_settle * 4 + 1)
+                    continue
                 return self
             if self.term.closed():
                 break

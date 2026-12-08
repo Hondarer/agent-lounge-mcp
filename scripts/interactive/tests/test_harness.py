@@ -4,8 +4,10 @@ Windows (Windows needs pywinpty):
   python3 -m unittest discover -s scripts/interactive/tests
 """
 
+import argparse
 import dataclasses
 import http.server
+import io
 import json
 import os
 import queue
@@ -30,10 +32,12 @@ sys.path.insert(0, str(HERE.parent))
 from harness import screen, terminal  # noqa: E402
 from harness.agents import CTRL_U, DEFINITIONS, ENTER, Agent, AgentNotReady, Definition, clean_environment  # noqa: E402
 from harness.agents import _Prompts  # noqa: E402
+from harness.report import Result  # noqa: E402
 from harness.scenarios import unauthorized  # noqa: E402
-from harness.scenarios.common import answer, diagnostics, joins_of, new_lines, tools_called  # noqa: E402
+from harness.scenarios.common import Context, answer, diagnostics, joins_of, new_lines, tools_called  # noqa: E402
 from harness.watercooler import Client  # noqa: E402
 from harness.server import Server  # noqa: E402
+import verify  # noqa: E402
 
 
 class PlainTest(unittest.TestCase):
@@ -775,6 +779,36 @@ class LeftoversTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch("harness.scenarios.unauthorized.Path.home", return_value=Path(tmp)):
             self.assertEqual(unauthorized._leftovers(self.TOKEN), [])
 
+    def test_a_search_past_its_limit_marks_scenario_6_unverified_and_names_no_token(self):
+        real_read = Path.read_bytes
+
+        def slow(self):
+            time.sleep(0.06)
+            return real_read(self)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.make_home(Path(tmp))
+            result = Result(scenario="6-token-stopped", agent="codex")
+            result.reason = "the agent did not join with the valid token"
+            ctx = type("C", (), {"result": result})()
+            with patch("harness.scenarios.unauthorized.Path.home", return_value=Path(tmp)), \
+                    patch.object(Path, "read_bytes", slow):
+                unauthorized._save_leftovers(ctx, self.TOKEN, limit=0.1)
+        self.assertEqual(result.status, "unverified")
+        self.assertTrue(result.reason.startswith("the agent did not join with the valid token; "))
+        self.assertNotIn(self.TOKEN, result.reason)
+        self.assertNotIn("Bearer", result.reason)
+        self.assertNotIn(self.TOKEN, json.dumps(result.values))
+        self.assertNotIn("token_left_in", result.values)
+        # What was found before the limit is kept, as paths, under its own name.
+        partial = result.values["token_left_in_partial"]
+        self.assertIsInstance(partial, list)
+        self.assertTrue(all(p.startswith("<home>/") for p in partial), partial)
+        counted = result.reason.rsplit("(", 1)[1]
+        self.assertTrue(counted.endswith(" files checked)"))
+        self.assertGreaterEqual(int(counted.split(" ", 1)[0]), 1)
+        self.assertIn("the search for leftover tokens took longer than 0.1 s", result.reason)
+
 
 class DefinitionTest(unittest.TestCase):
     def test_codex_interactive_starts_with_the_update_check_off_and_one_shot_does_not(self):
@@ -829,7 +863,7 @@ class DefinitionTest(unittest.TestCase):
             has = any("default_tools_approval_mode" in a for a in captured["argv"])
             self.assertEqual(has, registered)
 
-    def _argv_of(self, definition, cwd):
+    def _argv_of(self, definition, cwd, model=""):
         captured = {}
 
         class Term:
@@ -839,7 +873,7 @@ class DefinitionTest(unittest.TestCase):
 
         with patch("harness.agents.open_terminal", return_value=Term()):
             with self.assertRaises(RuntimeError):
-                Agent(definition, cwd).start()
+                Agent(definition, cwd, model=model).start()
         return captured["argv"]
 
     def test_codex_trusts_the_working_folder_for_the_run_only_on_the_interactive_screen(self):
@@ -915,6 +949,40 @@ class DefinitionTest(unittest.TestCase):
 
     def test_codex_answers_the_trust_question_of_a_git_repository(self):
         self.assertIn(("Trust this folder?", [ENTER]), list(DEFINITIONS["codex"].dialogs))
+
+    def test_only_codex_waits_after_the_ready_screen(self):
+        for name, d in DEFINITIONS.items():
+            self.assertEqual(d.ready_settle, 3 if name == "codex" else 0, name)
+
+    def test_agy_model_is_an_argument_of_the_interactive_screen(self):
+        agy = DEFINITIONS["agy"]
+        self.assertEqual(agy.model_args("claude-sonnet-5-5-medium"), ["--model", "claude-sonnet-5-5-medium"])
+        for name, d in DEFINITIONS.items():
+            self.assertEqual(d.model_args is not None, name == "agy", name)
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            work.mkdir()
+            argv = self._argv_of(agy, str(work), model="claude-sonnet-5-5-medium")
+            self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5-medium")
+            # After the interactive arguments, before the settings file.
+            self.assertLess(argv.index("--model"), argv.index(agy.settings_option))
+            self.assertNotIn("--model", self._argv_of(agy, str(work)))
+            self.assertNotIn("--model", self._argv_of(DEFINITIONS["claude"], str(work), model="anything"))
+
+    def test_context_passes_the_model_to_the_agent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            agy = Context(definition=DEFINITIONS["agy"], base=base, binary="unused", listen="127.0.0.1:9",
+                          result=Result(scenario="1-x", agent="agy"), model="claude-sonnet-5-5-medium")
+            agent = agy.agent(agy.folder("work"))
+            self.assertEqual(agent.model, "claude-sonnet-5-5-medium")
+            self.assertIsNone(agent.adapter)
+            kiro = Context(definition=DEFINITIONS["kiro"], base=base, binary="unused", listen="127.0.0.1:9",
+                           result=Result(scenario="1-x", agent="kiro"), kiro_model="from-kiro")
+            kiro_agent = kiro.agent(kiro.folder("kwork"))
+            self.assertEqual(kiro_agent.model, "from-kiro")
+            kiro.close()
+            agy.close()
 
 
 class AgentTest(unittest.TestCase):
@@ -1077,6 +1145,190 @@ class AgentTest(unittest.TestCase):
         with self.assertRaises(AgentNotReady):
             a.start(timeout=6)
         self.assertIsNone(a.term)  # the CLI was ended
+
+    def _late_trust(self, delay: str, ready_settle: float) -> Definition:
+        return dataclasses.replace(fake(), dialogs=[("Trust this folder?", [ENTER])],
+                                   ready_settle=ready_settle, env={"FAKE_LATE_TRUST": delay})
+
+    def test_a_trust_question_one_second_after_ready_is_answered(self):
+        a = self.start(self._late_trust("1", 3))
+        self.assertIn("late-trust-answered", a.term.text())
+        reply = a.ask("Say hello.", timeout=20, settle=1)
+        self.assertTrue(reply.complete, reply.text)
+        a.quit()
+
+    def test_ready_settle_answers_a_trust_question_drawn_after_the_ready_screen(self):
+        # The ready text is accepted after 2s of quiet, and the question is drawn 3.5s after
+        # the ready line, so it is not on screen at that look. ready_settle (3s) is what sees it.
+        a = self.start(self._late_trust("3.5", 3))
+        self.assertIn("late-trust-answered", a.term.text())
+        reply = a.ask("Say hello.", timeout=20, settle=1)
+        self.assertTrue(reply.complete, reply.text)
+        a.quit()
+
+    def test_the_settle_runs_when_the_ready_text_comes_just_before_the_deadline(self):
+        # The ready text is accepted about 2 s after start, inside a 3 s timeout; the question
+        # comes 3.5 s after the ready line. The settle still runs and answers it.
+        a = Agent(self._late_trust("3.5", 3), self.tmp.name)
+        self.addCleanup(a.quit)
+        a.start(timeout=3)
+        self.assertIn("late-trust-answered", a.term.text())
+
+    def test_without_ready_settle_start_returns_at_the_ready_screen(self):
+        # Same delay as the test above. With ready_settle 0 the harness returns when the ready
+        # screen has gone quiet, before the question is drawn, and does not answer it.
+        a = self.start(self._late_trust("3.5", 0))
+        self.assertNotIn("Trust this folder?", a.term.text())
+        self.assertNotIn("late-trust-answered", a.term.text())
+        text = ""
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            text = a.term.text()
+            if "Trust this folder?" in text:
+                break
+            time.sleep(0.1)
+        self.assertIn("Trust this folder?", text)
+        self.assertNotIn("late-trust-answered", text)
+
+
+class VerifyRunTest(unittest.TestCase):
+    def _main(self, argv):
+        err = io.StringIO()
+        with patch("sys.argv", ["verify.py", *argv]), patch("sys.stderr", err):
+            code = verify.main()
+        return code, err.getvalue()
+
+    def test_model_option_is_parsed_and_rejected_for_a_cli_that_takes_none(self):
+        models, error = verify._model_requests(["agy=one", "kiro=two", "agy=three"])
+        self.assertEqual(error, "")
+        self.assertEqual(models, {"agy": "three", "kiro": "two"})
+        code, err = self._main(["run", "--server", "unused", "--model", "nope=x"])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown agent", err)
+        code, err = self._main(["run", "--server", "unused", "--model", "claude=haiku"])
+        self.assertEqual(code, 2)
+        self.assertIn("claude", err)
+        self.assertIn("no model", err)
+        code, err = self._main(["run", "--server", "unused", "--model", "agy"])
+        self.assertEqual(code, 2)
+        self.assertIn("NAME=MODEL", err)
+        code, err = self._main(["run", "--server", "unused", "--stack-after", "0"])
+        self.assertEqual(code, 2)
+        self.assertIn("--stack-after", err)
+        with tempfile.TemporaryDirectory() as tmp, patch("verify.shutil.which", return_value=None):
+            code = verify.run(argparse.Namespace(
+                out=tmp, server=sys.executable, test_server=None, agents="agy,kiro",
+                scenarios="1", trial=1, listen="127.0.0.1:9", stack_after=1800,
+                model=["agy=claude-sonnet-5-5-medium", "kiro=custom"]))
+        self.assertEqual(code, 0)
+
+    def test_stack_after_must_be_a_usable_number_of_seconds(self):
+        for value in ("inf", "nan", "1e30", "-1"):
+            code, err = self._main(["run", "--server", "unused", "--stack-after", value])
+            self.assertEqual(code, 2, value)
+            self.assertIn("--stack-after", err)
+
+    def test_a_stack_file_that_cannot_be_opened_does_not_stop_the_scenario(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "missing" / "stack.txt"
+            out = io.StringIO()
+            with patch("sys.stdout", out):
+                self.assertIsNone(verify._start_stack_dump(path, 10))
+            self.assertIn("runs without it", out.getvalue())
+            verify._end_stack_dump(path, None)  # nothing to end
+            self.assertFalse(path.exists())
+
+    def test_the_model_applies_to_a_one_shot_run(self):
+        seen = {}
+
+        def run(argv, timeout, **kwargs):
+            seen["argv"] = list(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp, patch("harness.terminal.run", side_effect=run):
+            ctx = Context(definition=DEFINITIONS["agy"], base=Path(tmp), binary="unused", listen="127.0.0.1:9",
+                          result=Result(scenario="6-x", agent="agy"), model="claude-sonnet-5-5-medium")
+            unauthorized._one_shot(ctx, "awm_secret", "prompt", Path(tmp))
+            ctx.close()
+        argv = seen["argv"]
+        self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5-medium")
+        self.assertLess(argv.index("--model"), argv.index("-p"))
+
+    def test_run_help_lists_model_and_stack_after(self):
+        out = io.StringIO()
+        with patch("sys.argv", ["verify.py", "run", "--help"]), patch("sys.stdout", out):
+            with self.assertRaises(SystemExit) as raised:
+                verify.main()
+        self.assertEqual(raised.exception.code, 0)
+        text = out.getvalue()
+        self.assertIn("--model", text)
+        self.assertIn("--stack-after", text)
+        self.assertIn("1800", text)
+
+    def _run_one(self, name, definition, scenario, model, title):
+        seen = {}
+
+        def function(ctx):
+            seen["model"] = ctx.model
+            seen["kiro_model"] = ctx.kiro_model
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.dict(verify.DEFINITIONS, {name: definition}), \
+                patch.dict(verify.SCENARIOS, {"1": (title, function if scenario is None else scenario, ())}), \
+                patch("verify.environment", return_value={"os": "test"}):
+            code = verify.run(argparse.Namespace(
+                out=tmp, server=sys.executable, test_server=None, agents=name,
+                scenarios="1", trial=1, listen="127.0.0.1:9", stack_after=30, model=model))
+            result_path = Path(tmp) / f"1-{title}" / name / "result.json"
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            # A scenario that ended before --stack-after leaves no stack.txt.
+            self.assertFalse((result_path.parent / "stack.txt").exists())
+        return code, seen, result
+
+    def test_run_records_the_selected_model(self):
+        agy = dataclasses.replace(DEFINITIONS["agy"], executable=sys.executable, local_agent_setup=True)
+        code, seen, result = self._run_one("agy", agy, None, ["agy=claude-sonnet-5-5-medium"], "model")
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, {"model": "claude-sonnet-5-5-medium", "kiro_model": ""})
+        self.assertEqual(result["values"]["selected_model"], "claude-sonnet-5-5-medium")
+        self.assertEqual(result["status"], "done")
+        kiro = dataclasses.replace(DEFINITIONS["kiro"], executable=sys.executable)
+        code, seen, result = self._run_one("kiro", kiro, None, ["kiro=custom-model"], "model")
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, {"model": "", "kiro_model": "custom-model"})
+        self.assertEqual(result["values"]["selected_model"], "custom-model")
+        self.assertEqual(result["values"]["engine"], "V3")
+
+    def test_a_stuck_scenario_writes_stack_txt_and_still_finishes(self):
+        def stall(ctx):
+            time.sleep(1.5)
+            ctx.result.values["finished"] = True
+
+        definition = dataclasses.replace(fake(), local_agent_setup=True)
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.dict(verify.DEFINITIONS, {"fake": definition}), \
+                patch.dict(verify.SCENARIOS, {"1": ("stall", stall, ())}), \
+                patch("verify.environment", return_value={"os": "test"}):
+            code = verify.run(argparse.Namespace(
+                out=tmp, server=sys.executable, test_server=None, agents="fake",
+                scenarios="1", trial=1, listen="127.0.0.1:9", stack_after=0.4, model=None))
+            stack = (Path(tmp) / "1-stall" / "fake" / "stack.txt").read_text(encoding="utf-8")
+            result = json.loads((Path(tmp) / "1-stall" / "fake" / "result.json").read_text(encoding="utf-8"))
+        self.assertEqual(code, 0)
+        self.assertIn("Timeout", stack)
+        self.assertIn("Thread", stack)
+        self.assertIn("stall", stack)
+        self.assertEqual(result["status"], "done")
+        self.assertTrue(result["values"]["finished"])
+
+    def test_result_folder_holds_result_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            result = Result(scenario="1-shutdown-notice", agent="codex", trial=2)
+            folder = result.folder(base)
+            self.assertEqual(folder, base / "1-shutdown-notice" / "codex" / "trial-2")
+            self.assertTrue(folder.is_dir())
+            self.assertEqual(result.write(base), folder / "result.json")
 
 
 if __name__ == "__main__":

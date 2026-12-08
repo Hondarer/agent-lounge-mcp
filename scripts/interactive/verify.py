@@ -5,8 +5,15 @@ This is a development and test tool of this repository; it is not part of the re
 See docs/ja/interactive-verification.md.
 
   verify.py run --server PATH [--agents claude,codex] [--scenarios 1,2] [--trial N] [--out DIR]
+                [--model NAME=MODEL] [--stack-after SECONDS]
   verify.py build-test-server --out FILE [--goos windows]   (needs Go; for scenario 4)
   verify.py summary DIR
+
+--model NAME=MODEL (repeatable) selects the model of a CLI that takes one on its interactive
+screen (agy, and Kiro CLI through the option it already has) and records it as selected_model.
+When a scenario is still running after --stack-after seconds (default 1800), the stacks of
+every thread of this process are written to stack.txt in that scenario's folder and the run
+continues.
 
 Every run works in a new check folder (under the system's temporary folder unless --out is
 given): databases, working folders of the CLIs, transcripts and results stay there. Each CLI
@@ -18,6 +25,7 @@ never replaced.
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import json
 import os
 import shutil
@@ -64,7 +72,67 @@ def _default_model(definition) -> str:
         return ""
 
 
+_STACK_AFTER_MAX = 7 * 24 * 3600
+
+
+def _start_stack_dump(path: Path, seconds: float):
+    """Arrange for every thread's stack to be written to path after seconds, and return the
+    open file, or None when that could not be arranged: the dump is a help for a run that
+    stops, and the scenario runs without it."""
+    try:
+        # Unbuffered: faulthandler writes straight to the file descriptor.
+        f = path.open("wb", buffering=0)
+    except OSError as e:
+        print(f"stack.txt could not be opened, the scenario runs without it: {e}", flush=True)
+        return None
+    try:
+        faulthandler.dump_traceback_later(seconds, exit=False, file=f)
+    except (OSError, ValueError, OverflowError, RuntimeError) as e:
+        f.close()
+        print(f"the stack dump could not be set, the scenario runs without it: {e}", flush=True)
+        return None
+    return f
+
+
+def _end_stack_dump(path: Path, f) -> None:
+    """Cancel the dump of _start_stack_dump, and remove the file when nothing was written."""
+    if f is None:
+        return
+    faulthandler.cancel_dump_traceback_later()
+    f.close()
+    try:
+        if path.stat().st_size == 0:
+            path.unlink()
+    except OSError:
+        pass
+
+
+def _model_requests(items: list[str] | None) -> tuple[dict[str, str], str]:
+    """NAME=MODEL entries from --model. The second value is an error message, or ""."""
+    chosen: dict[str, str] = {}
+    for item in items or []:
+        name, sep, model = item.partition("=")
+        if not sep or not name or not model:
+            return {}, f"--model must be NAME=MODEL, not {item!r}"
+        if name not in DEFINITIONS:
+            return {}, f"unknown agent: {name}"
+        # Kiro CLI has no model_args: its model is the option its adapter already passes.
+        if DEFINITIONS[name].model_args is None and name != "kiro":
+            return {}, f"{name}: this CLI takes no model argument (--model)"
+        chosen[name] = model
+    return chosen, ""
+
+
 def run(args: argparse.Namespace) -> int:
+    models, error = _model_requests(getattr(args, "model", None))
+    if error:
+        print(error, file=sys.stderr)
+        return 2
+    stack_after = float(getattr(args, "stack_after", 1800))
+    # faulthandler takes a finite timeout that fits its timer; a week is far past any scenario.
+    if not (0 < stack_after <= _STACK_AFTER_MAX):
+        print(f"--stack-after must be greater than 0 and at most {_STACK_AFTER_MAX:g}", file=sys.stderr)
+        return 2
     base = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="agents-watercooler-iv-"))
     base.mkdir(parents=True, exist_ok=True)
     binary = str(Path(args.server).resolve())
@@ -85,7 +153,10 @@ def run(args: argparse.Namespace) -> int:
             print(f"{name}: not installed, skipped", flush=True)
             continue
         local_setup = d.local_agent_setup
-        model = _default_model(d) if name == "kiro" else ""
+        chosen = models.get(name, "")
+        # Kiro keeps its own model handling: --model overrides the configured default, and the
+        # adapter passes it. Every other CLI uses model_args, and only when one was requested.
+        model = (chosen or _default_model(d)) if name == "kiro" else chosen
         if local_setup:
             print(f"{name}: using per-folder agent configuration (default model: {model or 'unconfirmed'})", flush=True)
         else:
@@ -116,12 +187,19 @@ def run(args: argparse.Namespace) -> int:
                         "permission_mode": "yolo",
                         "trust_all_tools": True,
                     })
+                elif model:
+                    result.values["selected_model"] = model
                 ctx = Context(definition=d, base=base, binary=binary, listen=args.listen, result=result,
                               test_binary=test_binary, test_passphrase=passphrase,
                               kiro_model=model if name == "kiro" else "",
+                              model="" if name == "kiro" else model,
                               kiro_trust_all_tools=name == "kiro")
                 began = time.monotonic()
                 print(f"{name}: scenario {number} ({title}) ...", flush=True)
+                # Past stack_after, every thread's stack is written to stack.txt and the scenario
+                # keeps going. The file is removed when the scenario ended before that.
+                stack_path = result.folder(base) / "stack.txt"
+                stack_file = _start_stack_dump(stack_path, stack_after)
                 try:
                     function(ctx)
                 except AgentNotReady as e:
@@ -131,6 +209,7 @@ def run(args: argparse.Namespace) -> int:
                     result.status, result.reason = "unverified", ctx.scrub(f"{type(e).__name__}: {e}")[:4000]
                     ctx.save("error.txt", traceback.format_exc())
                 finally:
+                    _end_stack_dump(stack_path, stack_file)
                     if d.approvals:
                         result.values["approvals"] = ctx.approvals()
                     ctx.close()
@@ -203,6 +282,10 @@ def main() -> int:
     r.add_argument("--trial", type=int, default=1, help="trial number (default: 1; later trials are saved separately)")
     r.add_argument("--listen", default="127.0.0.1:7799", help="address of the check server")
     r.add_argument("--out", help="check folder (default: a new temporary folder)")
+    r.add_argument("--model", action="append", default=None, metavar="NAME=MODEL",
+                   help="model for one CLI, as NAME=MODEL (repeatable; agy, and Kiro CLI)")
+    r.add_argument("--stack-after", type=float, default=1800,
+                   help="seconds before a scenario's stacks are written to stack.txt (default: 1800; the run continues)")
     b = sub.add_parser("build-test-server", help="build the executable of scenario 4 (needs Go)")
     b.add_argument("--out", required=True)
     b.add_argument("--goos", help="target operating system, such as windows")

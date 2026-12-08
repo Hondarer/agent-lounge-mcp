@@ -30,6 +30,21 @@ _CLI_HOMES = [".claude", ".claude.json", ".codex", ".copilot", ".grok", ".gemini
 _XDG_FOLDERS = [".config", ".cache", os.path.join(".local", "share"), os.path.join(".local", "state")]
 _CLI_NAMES = ("claude", "codex", "copilot", "grok", "gemini", "agy", "antigravity", "kiro")
 
+# How long the search for a leftover token may run. Past this, scenario 6 is unverified.
+_LEFTOVER_LIMIT = 120.0
+
+
+class LeftoverSearchTimeout(Exception):
+    """The search for leftover tokens passed its time limit. The message holds no token; found
+    holds the paths that held it before the limit (paths only)."""
+
+    def __init__(self, limit: float, checked: int, found: list[str]):
+        self.limit = limit
+        self.checked = checked
+        self.found = found
+        super().__init__(
+            f"the search for leftover tokens took longer than {limit:g} s ({checked} files checked)")
+
 
 def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float = 180) -> dict:
     env = clean_environment(cwd)
@@ -40,7 +55,11 @@ def _one_shot(ctx: Context, token: str, prompt: str, cwd: Path, timeout: float =
         env = adapter.environment(env, token_override=token)
     else:
         env["AGENTS_WATERCOOLER_TOKEN"] = token  # Codex reads the token from this variable
-        args = [*ctx.definition.one_shot_args(prompt), *ctx.definition.settings_args(str(cwd))]
+        d = ctx.definition
+        # The model requested with verify.py run --model applies to the one-shot run too, so
+        # that the recorded selected_model is the one this run used.
+        model = list(d.model_args(ctx.model)) if ctx.model and d.model_args else []
+        args = [*model, *d.one_shot_args(prompt), *d.settings_args(str(cwd))]
     began = time.monotonic()
     try:
         # terminal.run ends the whole process tree at the timeout: the CLI is often the child
@@ -79,21 +98,54 @@ def _cli_folders(home: Path) -> list[str]:
     return names
 
 
-def _leftovers(token: str) -> list[str]:
+def _leftovers(token: str, limit: float | None = None) -> list[str]:
     """Files under the CLI folders of the home folder that still hold token. Only paths are
-    returned: the token itself is never part of the result."""
+    returned: the token itself is never part of the result.
+
+    The walk stops after limit seconds (default _LEFTOVER_LIMIT). It then raises
+    LeftoverSearchTimeout, whose message names the limit and how many files were checked, not
+    the token, and which carries the paths found so far."""
+    if limit is None:
+        limit = _LEFTOVER_LIMIT
     home = Path.home()
     found = []
+    checked = 0
+    needle = token.encode()
+    deadline = time.monotonic() + limit
+
+    def out_of_time() -> None:
+        if time.monotonic() >= deadline:
+            raise LeftoverSearchTimeout(limit, checked, found)
+
     for name in _cli_folders(home):
+        out_of_time()
         root = home / name
         paths = [root] if root.is_file() else (root.rglob("*") if root.is_dir() else [])
         for path in paths:
+            out_of_time()
             try:
-                if path.is_file() and path.stat().st_size < 20_000_000 and token.encode() in path.read_bytes():
+                if not path.is_file():
+                    continue
+                checked += 1
+                if path.stat().st_size < 20_000_000 and needle in path.read_bytes():
                     found.append("<home>/" + path.relative_to(home).as_posix())
             except OSError:
                 continue
+            out_of_time()  # a slow read of the last file still counts as past the limit
     return found
+
+
+def _save_leftovers(ctx: Context, token: str, limit: float | None = None) -> None:
+    """Record where token remains. Past the time limit, scenario 6 is unverified."""
+    try:
+        ctx.result.values["token_left_in"] = _leftovers(token, limit)
+    except LeftoverSearchTimeout as exc:
+        # What was found before the limit is still a leftover: keep it, under its own name, so
+        # it is not read as the result of a complete search.
+        ctx.result.values["token_left_in_partial"] = exc.found
+        ctx.result.status = "unverified"
+        # An earlier reason (the join never happened, for example) stays. The token never does.
+        ctx.result.reason = f"{ctx.result.reason}; {exc}" if ctx.result.reason else str(exc)
 
 
 def token_stopped(ctx: Context) -> None:
@@ -129,4 +181,4 @@ def token_stopped(ctx: Context) -> None:
         d = ctx.definition
         if not d.local_agent_setup:
             terminal.run([command(d.executable), *d.unregister], 60, env=clean_environment())
-        v["token_left_in"] = _leftovers(token)
+        _save_leftovers(ctx, token)

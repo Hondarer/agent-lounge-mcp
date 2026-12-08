@@ -30,6 +30,9 @@ class Context:
     test_binary: str = ""  # executable built with a passphrase in its instructions (scenario 4)
     test_passphrase: str = ""
     kiro_model: str = ""
+    # Model for Definition.model_args on the interactive screen. Empty keeps the CLI's own
+    # default. Kiro CLI does not use this: its model stays in kiro_model.
+    model: str = ""
     kiro_trust_all_tools: bool = False
     secrets: list[str] = field(default_factory=list)  # tokens that must not reach the result files
     _servers: list[Server] = field(default_factory=list)
@@ -63,7 +66,7 @@ class Context:
                                      shell_permissions=shell_permissions,
                                      allow_hostname=allow_hostname)
                    if self.definition.local_agent_setup else None)
-        a = Agent(self.definition, str(cwd), adapter=adapter, model=self.kiro_model,
+        a = Agent(self.definition, str(cwd), adapter=adapter, model=self.model or self.kiro_model,
                   trust_all_tools=self.kiro_trust_all_tools)
         self._agents.append(a)
         return a
