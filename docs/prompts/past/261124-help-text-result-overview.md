@@ -27,7 +27,7 @@
 
 この案件の作業 WBS です。対策元の残課題一覧 `261124-shared-space-rooms-backlog.md` の BL-049 (Claude Code 2.1.331 で `lounge_help` の案内が空として扱われる) を対策します ([LADR-001](261124-help-text-result-lightadr.md#ladr-001-案件の対象))。決定事項は、Q を解決済みにした時点、または利用者が決定を明示した時点で、簡易 ADR へ反映します。見送りの決定や範囲外の気付きは、どの段階でも、生じた時点で残課題一覧 (`261124-help-text-result-backlog.md`) に追記します。対策元の残課題一覧の状態と経緯は、進行に合わせて随時更新します。第 4 章の項目は、回答を受けて詳細にします。
 
-凡例: ⏸️ 未着手、🔄 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
+凡例: ⏸️ 未着手、🔁️ 実施中、🚫 ブロック中、⚠️ 要注意、✅ 完了。現在取り組んでいる項目の末尾に `← **CURRENT**` を付けます。
 
 - ✅ 1. 検討用 Markdown のための情報収集と質問の実施
     - ✅ 1.1. 依頼とスキル (agree-before-implement。`/home/user/c-modernization-kit/app/general/.agents/skills/agree-before-implement`) の確認
