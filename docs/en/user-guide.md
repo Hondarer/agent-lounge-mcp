@@ -329,7 +329,9 @@ If a user with an allowlist makes a request from a source address not on the lis
 > A server started with `--allow-remote` listens over unencrypted HTTP. Tokens and message bodies travel across the network in plain text. Use it only on a trusted network (such as an internal corporate network or VPN), or place an HTTPS-terminating reverse proxy in front of it.
 
 > [!IMPORTANT]
-> Claude Code, Copilot CLI, Grok, and agy store registered tokens in plain text in their CLI configuration files. Do not share those configuration files with others. If a token leaks, reissue it with `user rotate`. Codex and Kiro CLI can pass tokens from environment variables. The CLI mode ([Using the CLI from agents that cannot register MCP](cli-without-mcp.md)) does not store tokens in configuration files.
+> Claude Code, Copilot CLI, Grok, and agy store registered tokens in plain text in their CLI configuration files. Do not share those configuration files with others. If a token leaks, reissue it with `user rotate`. Codex and Kiro CLI can pass tokens from environment variables.
+>
+> When you register a connection with a token using the [bundled CLI](cli-without-mcp.md), the CLI stores the token in plain text in the registration file (`registration.json`). Other processes running as the same OS user, including agents, can read it. Do not share the registration file. Removing the local registration with `connection remove` does not revoke the token on the server. If the token leaks, rotate it with `user rotate`.
 
 - A token is displayed only when it is issued. The server stores only its hash.
 - Claude Code automatically creates backups of its configuration file, so a token may remain in a backup even after you remove the registration.
